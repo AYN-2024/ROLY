@@ -678,7 +678,13 @@ function move(state,d,orientation,idx=deckIndex){
  // R, up, L, down in deck space for a rightward screen roll.
  return RollMatch.step({board:state,walls:decks[idx].walls,dir:d*[1,-1,-1,1][n]},n%2===1)
 }
-const turnTime=.354;
+const turnTime=.354,arenaScale=90;
+function spinEase(u){return u*u*u*(u*(6*u-15)+10)}
+function arenaY(clock,elapsed){
+ const rest=588+1.6*sin(clock*2.2);
+ if(elapsed==null||elapsed<0)return rest;
+ return rest-8*sin(pi*U(elapsed/turnTime))**2+2.3*bounce(elapsed-turnTime)
+}
 
 function rotateString(text,k){
  const dest=Array(25);
@@ -825,13 +831,10 @@ function advanceRoll(sec){
  for(let e of events)if(t>=e.at)displayed=e.score;
  events=events.filter(e=>t<e.at+1.05);
  const u=spin?U((t-spin.start)/turnTime):1;
- const yaw=spin?spin.from+spin.side*(u*u*u*(u*(6*u-15)+10)):heading;
+ const yaw=spin?spin.from+spin.side*spinEase(u):heading;
  theta=yaw*pi*.5;ca=cos(theta);sa=sin(theta);
  angle=-dir*.0785*cos(pi*phase/period)*(1-rise(t-resultAt(),0,.6));
- const sizeLift=sin(pi*u)**2;
- K=105-19.5*sizeLift;cx=360;
- cy=605+1.6*sin(t*2.2)-8*sizeLift;
- if(spin)cy+=2.3*bounce(t-spin.start-turnTime);
+ K=arenaScale;cx=360;cy=arenaY(t,spin?t-spin.start:null);
 }
 function poses(){
  const age=action?t-action.now:-1;
@@ -2004,9 +2007,12 @@ function introFrame(page,age){
   return {roll:d>0?rollOut:rollBack,d,slide:rise(u,.45,.92),light:period*u,tilt:-d*.115*cos(pi*u)}
  }
  const a=age%4.45, u=U((a-.58)/1.56);
- const yaw=(rise(u,0,.42)-1-rise(a,3.58,4.45))*pi/2;
+ const resetAt=4.45-turnTime;
+ const elapsed=a<resetAt?a-.58:a-resetAt;
+ const spin=spinEase(U(elapsed/turnTime));
+ const yaw=(a<resetAt?spin-1:-spin)*pi/2;
  return {roll:matchRoll,d:1,slide:rise(u,.49,1),light:a<.58||a>=2.14?-1:period*u,
-   tilt:-.092*cos(pi*u)*(1-rise(a,2.8,4.2))-.092*rise(a,3.6,4.45),yaw,a}
+   tilt:-.092*cos(pi*u)*(1-rise(a,2.8,4.2))-.092*rise(a,3.6,4.45),yaw,a,elapsed}
 }
 function paintIntro(){
  const {page,age}=intro,frame=introFrame(page,age);
@@ -2014,7 +2020,7 @@ function paintIntro(){
  const saved=[K,cx,cy,angle,theta,ca,sa,dir,phase];
  try{
   theta=frame.yaw||0;sa=sin(theta);ca=cos(theta);
-  K=105-23*(2*sa*ca)**2;cx=360;cy=594+3*sin(age*1.7);angle=tilt;dir=d;phase=light;
+  K=arenaScale;cx=360;cy=arenaY(age,frame.elapsed);angle=tilt;dir=d;phase=light;
   ocean();deck();
   if(page===2&&slide<1){
    const [x,y]=point(11);
