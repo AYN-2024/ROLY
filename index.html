@@ -244,7 +244,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(max-height:480px){#settings{padding:13px 18px;border-radius:17px}#settings .block{padding:6px 0}#settings h2{font-size:27px}#settings #done{height:41px}#settings p{margin:0 0 3px}}
 </style>
 <div id="stage">
-<canvas id="game" aria-label="ROLY Spin. Clear every tile on all twenty decks. Four numbered edges turn with the board. Gold marks the receiving edge. Guide starts on. Press Enter or tap the highlighted move. Use the gear to set Music, Sound FX and Guide. Press G to switch between guided and solo play. Decks one through five refill your ten spins if you run out. Unlimited automatic rolls. Start each deck with 10 board spins. Every three tiles cleared earn one more spin. Line up three tiles of the same color. Swipe, tap Left or Right, or use the arrow keys. Only turning the board uses a spin. H previews the next two rolls. U rewinds an out-of-reach position. S opens Settings. M toggles sound. P pauses. R restarts. Enter retries or advances after a result."></canvas>
+<canvas id="game" aria-label="ROLY Spin. Clear every tile on all twenty decks. Four numbered edges turn with the board. Gold marks the receiving edge. Guide starts on. Press Enter or tap the highlighted move. Use the gear to set Music, Sound FX and Guide. Press G to switch between guided and solo play. Decks one through five refill your ten spins if you run out. Unlimited automatic rolls. Start each deck with 10 board spins. Every three tiles cleared earn one more spin. Line up three tiles of the same color. Swipe, tap Left or Right, or use the arrow keys. Only turning the board uses a spin. Deck two pauses for a fast turn. Tap Left, then quickly tap Right. H previews the next two rolls. U rewinds an out-of-reach position. S opens Settings. M toggles sound. P pauses. R restarts. Enter retries or advances after a result."></canvas>
 <button id="settingsButton" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="Settings" title="Settings (S)">
  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linejoin="round">
   <path d="M9.8 2h4.4l.6 2.5 1.5.9 2.5-.8 2.2 3.8-1.9 1.8v3.6l1.9 1.8-2.2 3.8-2.5-.8-1.5.9-.6 2.5H9.8l-.6-2.5-1.5-.9-2.5.8L3 15.6l1.9-1.8v-3.6L3 8.4l2.2-3.8 2.5.8 1.5-.9Z"/><circle cx="12" cy="12" r="3.35"/>
@@ -704,7 +704,7 @@ function openSound(){
 }
 function reset(i,now){
  lesson=lastSafe=advice=null;follow=trial=0;wantDemo=false;
- deckIndex=(i+decks.length)%decks.length;
+ deckIndex=(i+decks.length)%decks.length;fastTurn=deckIndex===1;
  usedGuide=guiding;
  t=now;state=decks[deckIndex].b;goal=decks[deckIndex].g;
  score=displayed=0;heading=queued=0;dir=1;rollId=0;events=[];trail=null;
@@ -724,6 +724,7 @@ function beginTurn(now){
  scheduleGuide(now)
 }
 function startSpin(side,now){
+ if(fastTurn&&!lesson&&rollId===2)fastTurn=false;
  // Only a rotation that actually starts costs a spin. Queuing is free.
  spinsLeft--;
  spin={side,start:now,from:heading};
@@ -1039,6 +1040,41 @@ function route(b=state,d=dir,h=heading,n=score,budget=spinsLeft,idx=deckIndex){
 // Re-evaluate the three legal choices at each landing. While a turn is in
 // flight, a new tap affects the following roll and its post-match balance.
 let lesson=null, lastSafe=null, follow=0, trial=0, wantDemo=false, advice=null;
+// Deck 2 uses the real turn buttons. Wait at each decision until the player
+// taps, but also accept the second tap while the first roll is moving.
+let fastTurn=false;
+function skipFastTurn(){
+ if(!fastTurn||!guideHold||guiding||trial||lesson)return;
+ fastTurn=false;follow=0;releaseGuide();render(t)
+}
+function fastTurnPrompt(){
+ const opening=rollId===1&&guideHold;
+ const title=opening?'TRY A FAST TURN':queued?'RIGHT QUEUED':guideHold?'NOW TAP RIGHT':'TAP RIGHT NOW';
+ const copy=opening?'Tap LEFT, then quickly tap RIGHT.':
+   queued?'Nice! Watch the two gaps close.':
+   guideHold?'Take your time. The board will wait.':'Tap while the board is turning.';
+ heavy(title,360,934,51,queued?gold:mint,'center',622,ink,3);
+ label(copy,360,986,33,ice,'Geo','center',650)
+}
+function fastTurnButtons(){
+ const first=rollId===1&&guideHold;
+ const next=first?-1:1;
+ for(const side of [-1,1]){
+  const x=360+side*161;
+  if(!queued&&side===next)rect(x-155,1020,310,149,38,null,mint,5);
+  opacity(first||side===next?1:.52,()=>uiButton(side,next));
+  const cx=x+side*121;
+  round(cx,1037,26,26,ink,side===next?mint:gold,4);
+  label(side===-1?'1':'2',cx,1050,36,side===next?mint:gold,'TitleBar')
+ }
+ if(guideHold){
+  if(!guiding&&!trial){
+   coachFooter('');
+   rect(43,1181,216,79,24,'#102d47','#587891',2.5);
+   label('SKIP TIP',151,1234,37,ice,'TitleBar')
+  }else coachFooter(first?'One turn per roll.':'Right closes both gaps.')
+ }else label(queued?'Each tap controls a different roll.':'You can also wait for the next roll.',360,1229,30,ice,'Geo','center',642)
+}
 const keySide=k=>'L.R'.indexOf(k)-1;
 const directionName=k=>k==='L'?'Left':k==='R'?'Right':'Wait';
 function snapshotRoll(){
@@ -1256,10 +1292,11 @@ function guideTip(){
  return {side,copy,edge,clear,seq};
 }
 function scheduleGuide(now){
+ if(fastTurn&&!lesson&&!spin){guideStop=now;return}
  guideStop=!lesson&&(guiding||trial)&&!spin?(rollId===1?max(now,t):now+.3):Infinity;
 }
 function holdGuide(){
- usedGuide=true;displayed=score;guideHold=true;guideStop=Infinity;tip=guideTip();activeTouch=null;events=[]
+ if(!fastTurn||guiding||trial)usedGuide=true;displayed=score;guideHold=true;guideStop=Infinity;tip=guideTip();activeTouch=null;events=[]
 }
 function releaseGuide(){
  if(guideHold){
@@ -1270,6 +1307,11 @@ function releaseGuide(){
 }
 function toggleGuide(){
  if(lesson)endDemo();
+ if(fastTurn){
+  trial=0;guiding=!guiding;if(guiding)usedGuide=true;
+  try{window.localStorage.setItem(guideKey,guiding?'1':'0')}catch{}
+  render(t);return
+ }
  if(trial&&!guiding)releaseGuide();
  trial=follow=0;
  if(paused&&!settings.open)return;
@@ -1289,13 +1331,14 @@ function guidedMove(side){
  if(tip.side===null){selectDeck(deckIndex,true);return}
  if(side!==tip.side)return;
  if(trial)trial--;
- follow=side&&tip.seq[1]&&tip.seq[1]!=='.'&&(guiding||trial)?keySide(tip.seq[1]):0;
+ follow=side&&tip.seq[1]&&tip.seq[1]!=='.'&&(guiding||trial||fastTurn)?keySide(tip.seq[1]):0;
  releaseGuide();
  if(side)input(side);
  render(t);
 }
 
 function guideControls(){
+ if(fastTurn){fastTurnButtons();return}
  if(guideHold&&tip.side===null){
   lessonButton(199,1089,294,'RETRY',false);
   lessonButton(521,1089,294,'REWIND',true);
@@ -1395,7 +1438,7 @@ function controls(){
    label(lost?'Clear 3 tiles to earn another spin.':completed.size+' of '+decks.length+' decks cleared  •  '+solo.size+' solo',360,1211,29,'#c2dff6')
   });return
  }
- if((guiding||guideHold||trial)&&!finished()){guideControls();return}
+ if((fastTurn||guiding||guideHold||trial)&&!finished()){guideControls();return}
  opacity((finished()||!spinsLeft)?.47:1,()=>{uiButton(-1);uiButton(1)});
  if(showRetryHint()){
   coachFooter('Tap here to retry.',true,true);return
@@ -1476,6 +1519,7 @@ function deckHeader(){
 }
 const bonusText=n=>'+'+n+(n===1?' SPIN':' SPINS');
 function showRoll(){
+ if(fastTurn){fastTurnPrompt();return}
  if(!finished()&&noRoute&&!spin&&!action){
   heavy(lossCopy(),360,960,47,'#ffb49c','center',621,ink,3);return
  }
@@ -1610,11 +1654,20 @@ function command(d){
  if(guideHold&&tip.side===null){if(d>0)rewindSafe();else selectDeck(deckIndex);return}
  if(guideHold){guidedMove(!tip.side?0:d);return}
  if(queueSuggested(d)){render(t);return}
- if(guiding||trial)return;
+ if(fastTurn||guiding||trial)return;
  input(d);render(t)
 }
 function press(e){
- if(e.button>0||e.isPrimary===false)return;
+ if(e.button>0)return;
+ if(e.isPrimary===false){
+  // The right thumb can land before the player lifts the left one.
+  if(e.pointerType==='touch'&&fastTurn&&!lesson&&!settings.open&&!paused&&
+     (follow===1||(rollId===2&&guideHold))){
+   const [x,y]=screenPoint(e);
+   if(x>=360&&y>984&&y<1172){e.preventDefault();command(1)}
+  }
+  return
+ }
  e.preventDefault();activeTouch=null;
  const [x,y]=screenPoint(e);
  if(settings.open)return;
@@ -1638,6 +1691,8 @@ function press(e){
   return
  }
  if(y>=1172&&y<=1276){
+  if(fastTurn&&!guideHold)return;
+  if(fastTurn&&guideHold&&x>=28&&x<=274&&!guiding&&!trial){skipFastTurn();return}
   if(showRetryHint()){
    if(x>=455)rewindSafe();else selectDeck(deckIndex);
    return
