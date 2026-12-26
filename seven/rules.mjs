@@ -1,9 +1,9 @@
-// Makes seven/index.html, Flick and spin with one pool of 7 moves, from lab/index.html.
-// Run from anywhere: node lab/build.mjs && node seven/build.mjs
-import {readFileSync,writeFileSync} from 'node:fs';
+// The main game's rules: one pool of 7 moves, earned refills and decks 5 to 20.
+// shell/build.mjs runs this over lab/index.html, which keeps 10 spins and 10 flicks.
+import {readFileSync} from 'node:fs';
 const at=p=>new URL(p,import.meta.url),read=p=>readFileSync(at(p),'utf8');
 const set=JSON.parse(read('decks.json'));
-let game=read('../lab/index.html');
+export function sevenMoves(game){
 // Each change must match the game exactly once, so a changed game stops the build
 // instead of producing a broken page.
 function swap(from,to){
@@ -11,11 +11,10 @@ function swap(from,to){
  if(n!==1)throw new Error(`Expected 1 match, found ${n}: ${from.slice(0,90)}`);
  game=game.replace(from,()=>to)
 }
-swap('<title>ROLY tests</title>','<title>ROLY 7 moves test</title>');
 // Decks 1 to 4 keep their boards. The rest are new.
 swap('// The illustrated rules are a separate',read('controls.js').replace('DECKS',JSON.stringify(set.map(({line,fewest,...d})=>d)))+'\n// The illustrated rules are a separate');
 swap(" order.forEach((d,i)=>decks[i]=mode==='mix'&&i>4&&i<labRefillTo?{...d,practice:true}:d);"," order.forEach((d,i)=>decks[i]=sevenDecks[i-4]||d);");
-swap("progressKey='roly.lab.'+mode+(mode==='mix'?'.v2':'.v1');","progressKey='roly.seven.v2';sevenLoad();");
+swap("progressKey='roly.lab.'+mode+(mode==='mix'?'.v2':'.v1');","progressKey='roly.shell.seven.v1';sevenLoad();");
 const list=(name,from,values)=>{
  const old=game.match(new RegExp(`const ${name}=(\\[.*\\]);`))[1];
  const now=JSON.parse(old.replace(/'/g,'"'));values.forEach((v,i)=>now[from+i]=v);
@@ -76,12 +75,9 @@ swap("' if(labMode==='mix'&&!labTilt.seen)return 'Tap to turn. Swipe the board t
 swap('Tap Spin Left or Spin Right. You get 10 spins.','Tap Spin Left or Spin Right. You get 7 moves.');
 swap('From deck 4 the tiles fly that way. You get 10 flicks.','From deck 4 the tiles fly that way.');
 swap('They clear and earn a move back. Clear every tile to win.','A clear gives 1 move back. Clear all the tiles to earn a refill.');
-swap('<button id="homeTests" type="button">Other tests</button>','<button id="homeTests" type="button" style="display:none">Other tests</button>');
-swap(' <button id="labBack" type="button">CHANGE TEST</button>\n <button id="howToPlay" type="button">HOW TO PLAY</button>',' <button id="labBack" type="button" style="display:none">CHANGE TEST</button>\n <button id="howToPlay" type="button" style="display:none">HOW TO PLAY</button>');
-swap(" if(only&&only!=='mix'&&labTests[only])labMenu();else labHome()"," labHome()");
 if(game.includes('pansLeft')){
- // What is left sits in code this page never reaches, so it must not name a missing count.
+ // What is left sits in code this game never reaches, so it must not name a missing count.
  game=game.replaceAll('pansLeft','spinsLeft')
 }
-writeFileSync(at('index.html'),game);
-console.log('seven/index.html written');
+return game
+}

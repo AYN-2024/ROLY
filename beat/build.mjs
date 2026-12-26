@@ -13,8 +13,9 @@ function swap(from,to){
 swap('<title>ROLY</title>','<title>ROLY on the beat</title>\n<meta name="robots" content="noindex">');
 // Own saves. The first visit brings the main game's decks and best scores along.
 swap("'roly.shell.mixer.v1'","'roly.beat.mixer.v1'");
-swap("progressKey='roly.shell.'+mode","progressKey='roly.beat.'+mode");
-swap("const from='roly.lab.mix.v2',to='roly.shell.mix.v2'","const from='roly.shell.mix.v2',to='roly.beat.mix.v2'");
+swap("progressKey='roly.shell.seven.v1'","progressKey='roly.beat.seven.v1'");
+swap("const to='roly.shell.seven.v1'","const to='roly.beat.seven.v1'");
+swap("const test='roly.seven.v2'","const test='roly.shell.seven.v1'");
 // The switch, under the music volume.
 swap('<output for="musicVolume" id="musicValue">100%</output></div>\n',`<output for="musicVolume" id="musicValue">100%</output></div>
   <div class="row"><span class="item">On the beat</span>
@@ -39,7 +40,7 @@ swap("  snd(dir>0?'landR':'landL',now,.85);","  if(!beatOn)snd(dir>0?'landR':'la
 swap(" snd('match2',popAt-.212,.77);"," if(!beatOn)snd('match2',popAt-.212,.77);");
 swap(" snd(dir>0?'lockR':'lockL',now,.91);"," if(!beatOn)snd(dir>0?'lockR':'lockL',now,.91);");
 swap("if(!lesson)snd('spawn3',victory-.01,.85)","if(!lesson&&!beatOn)snd('spawn3',victory-.01,.85)");
-swap(' labReset();labMoved=0;',' beatRestart();labReset();labMoved=0;');
+swap(' sevenEarned=false;labReset();',' beatRestart();sevenEarned=false;labReset();');
 swap(' guideHold=false;tip=null;follow=0;wantDemo=false;advice=null;\n',' guideHold=false;tip=null;follow=0;wantDemo=false;advice=null;beatRestart();\n');
 // A way into the mixer: the old loop gets its own volume, and cues can be timed exactly.
 swap(' let ac,bed,loop,',' let ac,bed,old,loop,');

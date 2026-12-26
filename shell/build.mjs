@@ -1,9 +1,10 @@
-// Makes the main page, ../index.html: Flick and spin inside the AYN Beirut game shell,
-// from lab/index.html.
+// Makes the main page, ../index.html: 7 moves to spin or flick, inside the AYN Beirut
+// game shell, from lab/index.html and the rules in seven/.
 // Run from anywhere: node lab/build.mjs && node shell/build.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
+import {sevenMoves} from '../seven/rules.mjs';
 const at=p=>new URL(p,import.meta.url),read=p=>readFileSync(at(p),'utf8');
-let game=read('../lab/index.html');
+let game=sevenMoves(read('../lab/index.html'));
 // Each change must match the game exactly once, so a changed game stops the build
 // instead of producing a broken page.
 function swap(from,to){
@@ -31,7 +32,6 @@ swap("'roly.lab.mixer.v1'","'roly.shell.mixer.v1'");
 swap("'roly.lab.none'","'roly.shell.none'");
 swap("'roly.lab.guide'","'roly.shell.guide'");
 swap("'roly.lab.intro'","'roly.shell.intro'");
-swap("progressKey='roly.lab.'+mode","progressKey='roly.shell.'+mode");
 swap("const only=new URL(window.location.href).searchParams.get('try');","const only='mix';");
 // Play opens the deck picked on the home or decks screen.
 swap(' selectDeck(first,false)\n}',' selectDeck(shellPick,false)\n}');
