@@ -25,7 +25,8 @@ phone=$(xcrun simctl list devices available -j |
   node -e 'const all=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat(),d=all.find(x=>x.name===process.argv[1]);if(!d){console.error("No simulator named "+process.argv[1]+". Available: "+all.map(x=>x.name).join(", "));process.exit(1)}console.log(d.udid)' "$model")
 xcrun simctl bootstatus "$phone" -b
 xcrun simctl install "$phone" "$bundle"
-running(){ xcrun simctl spawn "$phone" launchctl list | grep -q "$app"; }
+# Reads the whole list first: grep -q in the pipe would close it early and look like a failure.
+running(){ local all; all=$(xcrun simctl spawn "$phone" launchctl list); [[ $all == *"$app"* ]]; }
 
 xcrun simctl launch --console-pty "$phone" "$app" > "$log" 2>&1 &
 for _ in $(seq 60); do grep -q ROLYCHECK "$log" && break; sleep 5; done

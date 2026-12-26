@@ -5,7 +5,7 @@ app=com.aynbeirut.roly.test
 mkdir -p screenshots
 
 shot(){ adb exec-out screencap -p > "screenshots/$1.png"; }
-in_front(){ adb shell dumpsys activity activities | grep -E 'ResumedActivity' | grep -q "$app"; }
+in_front(){ local top; top=$(adb shell dumpsys activity activities | grep ResumedActivity || true); [[ $top == *"$app"* ]]; }
 fail(){ echo "FAILED: $1"; shot failure; adb logcat -d | tail -300 > screenshots/logcat.txt; exit 1; }
 back(){ adb shell input keyevent BACK; sleep 2; }
 open_app(){
