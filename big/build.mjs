@@ -1,4 +1,4 @@
-// Makes big/index.html, Pan and spin on 9x9 and 7x7 boards, from lab/index.html.
+// Makes big/index.html, Pan and spin on 7x7, 9x9 and 11x11 boards, from lab/index.html.
 // Run from anywhere: node lab/build.mjs && node big/build.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
 const at=p=>new URL(p,import.meta.url),read=p=>readFileSync(at(p),'utf8');
@@ -37,7 +37,7 @@ swap('function labStuckText(){',"function labStuckText(){\n return 'Too few tile
 swap('const labPanFrom=3,','const labPanFrom=0,');
 swap('const labTeach=()=>labPans()','const labTeach=()=>false&&labPans()');
 swap('const order=mode===\'mix\'?labOrder.map(n=>labDecks[n-1]):labDecks;\n order.forEach((d,i)=>decks[i]=d);','');
-swap("progressKey='roly.lab.'+mode+(mode==='mix'?'.v2':'.v1');","progressKey='roly.big.'+side+'.v1';");
+swap("progressKey='roly.lab.'+mode+(mode==='mix'?'.v2':'.v1');","progressKey='roly.big.'+side+'.v2';");
 // Drawing.
 swap('const {stroke,box}=view;','let {stroke,box}=view;');
 swap('along=(slot-Math.sign(slot)*.5)*1.22;\n  lampMounts','along=0;\n  lampMounts');
@@ -67,12 +67,14 @@ swap('for(let j=-2;j<=2;j++){\n        const u=j*.139*r;','for(let j=-2;j<=2;j+=
 swap('for(let i of [-1,1])for(let j of [-1,1]){\n     const [u,v]','if(!o.lite)for(let i of [-1,1])for(let j of [-1,1]){\n     const [u,v]');
 swap('  stroke(i-.44,j-.465,','  if(side<6)stroke(i-.44,j-.465,');
 swap('  stroke(i-.44,j+.46,','  if(side<6)stroke(i-.44,j+.46,');
+swap("pos(z+.01,.694,.082,grad(top,bot,p[2],p[1]),p[3],.017);","pos(z+.01,.694,.082,o.lite?p[1]:grad(top,bot,p[2],p[1]),p[3],.017);");
+swap(' for(let i=-h;i<=h;i++)for(let j=-h;j<=h;j++){\n',' for(let i=-h;i<=h;i++)for(let j=-h;j<=h;j++){\n  if(bigHidden(i,j))continue;\n');
 // Page.
 swap('Clear every tile to win.','Reach the number at the top to win.');
 swap('From deck 4 the tiles fly that way.','The tiles fly that way.');
-swap('<button id="homePlay" type="button">PLAY</button>','<button id="homePlay" type="button">PLAY 9 x 9</button>\n <button id="homeSmall" type="button">PLAY 7 x 7</button>');
+swap('<button id="homePlay" type="button">PLAY</button>','<button id="homePlay" type="button">PLAY 9 x 9</button>\n <div id="homeSizes"><button id="homeSmall" type="button">7 x 7</button><button id="homeLarge" type="button">11 x 11</button></div>');
 swap('<button id="homeTests" type="button">Other tests</button>','<button id="homeTests" type="button" style="display:none">Other tests</button>');
-swap('#homeNote{','#homeSmall{min-height:58px;margin-top:14px;border:2px solid #59dcce;border-radius:20px;background:#113c52;color:#f5fbff;font:700 30px/1 TitleBar,Impact,sans-serif;cursor:pointer}\n#homeNote{');
+swap('#homeNote{','#homeSizes{display:flex;gap:12px;margin-top:14px}\n#homeSizes button{flex:1;min-height:58px;border:2px solid #59dcce;border-radius:20px;background:#113c52;color:#f5fbff;font:700 30px/1 TitleBar,Impact,sans-serif;cursor:pointer}\n#homeNote{');
 swap(' <button id="labBack" type="button">CHANGE TEST</button>\n <button id="howToPlay" type="button">HOW TO PLAY</button>',' <button id="labBack" type="button">CHANGE BOARD SIZE</button>\n <button id="howToPlay" type="button" style="display:none">HOW TO PLAY</button>');
 swap("ui('homePlay').textContent=deckIndex?'PLAY DECK '+(deckIndex+1):'PLAY';","");
 swap("ui('homePlay').addEventListener('click',()=>labStart('mix'));","ui('homePlay').addEventListener('click',()=>bigStart(9));");
