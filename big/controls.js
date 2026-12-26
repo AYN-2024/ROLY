@@ -22,7 +22,7 @@ function bigSize(n){
 // The board fills the screen width while it rests. Its corners would leave the
 // screen during a turn, so the view pulls back and returns within the same turn.
 const bigScale=()=>604/(side+.5);
-const bigZoom=()=>bigScale()*min(1,1.04/(abs(cos(theta))+abs(sin(theta))));
+const bigZoom=()=>bigScale()*min(1,1.01/(abs(cos(theta))+abs(sin(theta))));
 // Lost for certain only when too few tiles are left in colors that can still match.
 function bigWatch(){
  const can=['B','R','Y'].map(k=>state.split(k).length-1).filter(n=>n>2).reduce((a,b)=>a+b,0);
@@ -30,6 +30,11 @@ function bigWatch(){
  if(noRoute)return;
  labSafe.push({state,dir,heading,score,spinsLeft,rollId,pansLeft});
  if(labSafe.length>40)labSafe.shift()
+}
+// A square under a resting tile cannot be seen, so its floor is not drawn.
+function bigHidden(x,y){
+ if(action||path.toss||t<born+.2||t>=startSlide)return false;
+ return state[(y+(side-1)/2)*side+x+(side-1)/2]!=='.'
 }
 function bigGoal(count){
  const w=340*count/goal;
@@ -41,4 +46,5 @@ function bigResult(){
  return (labMoved===labBests[deckIndex]?'Best yet: '+moves(labMoved):'You '+labMoved+'  •  Best '+labBests[deckIndex])+'  •  '+left+' left'
 }
 ui('homeSmall').addEventListener('click',()=>bigStart(7));
+ui('homeLarge').addEventListener('click',()=>bigStart(11));
 function bigStart(n){bigSize(n);labStart('mix')}
