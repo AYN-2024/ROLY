@@ -88,6 +88,12 @@ swap(' const tapSide=turnTarget(x,y);',` if(labMode==='pan'){
  const tapSide=turnTarget(x,y);`);
 // Start on the test menu instead of the intro.
 swap('if(showIntroAtLaunch){\n advance(0);startIntro(false)\n}\nanimate();','advance(0);labOpen();');
+swap('if(!intro)openHome();','');
+swap("ui('homePlay').addEventListener('click',()=>{ui('home').hidden=true;resume()});","ui('homePlay').addEventListener('click',()=>labStart('mix'));");
+// Pan and spin shares the home page, with one more rule and a way to the other tests.
+swap(' </ul>\n <button id="homePlay" type="button">PLAY</button>',read('home.html'));
+swap('You start with 10 spins.','You get 10 spins.');
+swap('They clear and earn you a spin.','They clear and earn a move back.');
 swap('// The illustrated rules are a separate',read('controls.js')+'\n// The illustrated rules are a separate');
 writeFileSync(new URL('./index.html',import.meta.url),game);
 console.log('lab/index.html written');

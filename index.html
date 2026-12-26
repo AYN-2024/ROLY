@@ -253,6 +253,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #settings button:active{filter:brightness(.94)}
 @media(max-height:480px){#settings{padding:13px 18px;border-radius:17px}#settings .block{padding:6px 0}#settings h2{font-size:27px}#settings #done{height:41px}#settings p{margin:0 0 3px}}
 </style>
+<style>
+#home{position:fixed;inset:0;z-index:5;box-sizing:border-box;overflow:auto;touch-action:pan-y;padding:max(20px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom));background:linear-gradient(#0c6084,#0a3c60 45%,#061328);color:#f5fbff;font:700 17px/1.3 Geo,sans-serif}
+#home[hidden]{display:none}
+#home>div{max-width:420px;min-height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center}
+#home h1{margin:0 0 14px;font:700 64px/1 TitleBar,Impact,sans-serif;transform:skew(-7deg);text-shadow:0 5px #071225}
+#home h1 b{color:#ffda52}#home h1 i{font-style:normal;color:#ff746b}
+#home ul{list-style:none;margin:0 0 18px;padding:0}
+#home li{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid #34526b}
+#home li:last-child{border:0}
+#home li svg{flex:none;width:64px;height:64px}
+#home strong{display:block;font:700 25px/1.1 TitleBar,Impact,sans-serif;color:#5ffcdc}
+#home button{cursor:pointer;touch-action:manipulation}
+#home button:focus-visible{outline:3px solid #ffda4e;outline-offset:3px}
+#homePlay{width:100%;min-height:66px;border:2px solid #ffec9c;border-radius:22px;background:linear-gradient(#fff2ac,#ffda50 50%,#ffae30);box-shadow:0 6px #91611c;color:#06172c;font:700 36px/1 TitleBar,Impact,sans-serif}
+#homePlay:active{transform:translateY(4px);box-shadow:0 2px #91611c}
+#settingsButton{z-index:6}
+@media(max-height:620px){#home h1{font-size:46px;margin-bottom:4px}#home li{padding:6px 0}#home li svg{width:48px;height:48px}#home strong{font-size:21px}#home ul{margin-bottom:10px}#homePlay{min-height:54px}}
+</style>
+<div id="home" hidden><div>
+ <h1>R<b>O</b>L<i>Y</i></h1>
+ <ul id="homeNotes">
+  <li><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(9 32 32)"><rect x="5" y="20" width="54" height="28" rx="6" fill="#203653" stroke="#688aa4" stroke-width="2.5"/><path d="M54.5 25v5M54.500 38v5" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/><rect x="29" y="25" width="18" height="18" rx="4" fill="#269aff" stroke="#d7f9ff" stroke-width="2"/><path d="M13 30h9M13 38h9" stroke="#bbecff" stroke-width="3" stroke-linecap="round"/></g></svg>
+   <div><strong>The tray rolls by itself</strong>Tiles slide one square toward the gold lights.</div></li>
+  <li><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="20" width="24" height="24" rx="5" fill="#203653" stroke="#688aa4" stroke-width="2.5" transform="rotate(20 32 32)"/><path d="M12 38a21 21 0 1 0 4-19" fill="none" stroke="#ffda52" stroke-width="5" stroke-linecap="round"/><path d="M15 8v12h12" fill="none" stroke="#ffda52" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   <div><strong>You turn it</strong>Tap Spin Left or Spin Right. You start with 10 spins.</div></li>
+  <li><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#269aff" stroke="#d7f9ff" stroke-width="2"><rect x="3" y="23" width="18" height="18" rx="4"/><rect x="23" y="23" width="18" height="18" rx="4"/><rect x="43" y="23" width="18" height="18" rx="4"/></g><path d="M12 27l5 5-5 5-5-5zM32 27l5 5-5 5-5-5zM52 27l5 5-5 5-5-5z" fill="#fff"/><path d="M3 50h58" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/></svg>
+   <div><strong>Line up 3 of a color</strong>They clear and earn you a spin. Clear every tile to win.</div></li>
+ </ul>
+ <button id="homePlay" type="button">PLAY</button>
+</div></div>
 <div id="stage">
 <canvas id="game" aria-label="ROLY Spin. Clear every tile on all twenty decks. Gold lights climb from the bottom of the side that tiles slide toward. Guide starts on. Press Enter or tap the highlighted move. Use the gear to set Music, Sound FX and Guide. Press G to switch between guided and solo play. Decks one through five refill your ten spins if you run out. Unlimited automatic rolls. Start each deck with 10 board spins. Every three tiles cleared earn one more spin. Line up three tiles of the same color. Swipe, tap Spin Left or Spin Right, or use the arrow keys. Rolls are free. Metal blocks stop tiles. Spin right on Deck one. Spin left on Deck two. On Deck three press Enter to watch the demo. Tap Left then Right before the tiles slide to queue your second spin. H previews the next two rolls. U rewinds an out-of-reach position. S opens Settings. M toggles sound. P pauses. R restarts. Enter retries or advances after a result."></canvas>
 <div id="introButtons" hidden>
@@ -2141,6 +2171,20 @@ if(showIntroAtLaunch){
  advance(0);startIntro(false)
 }
 animate();
+// The home page holds the rules on one screen, one tap from the board.
+function openHome(){
+ pause();
+ ui('homePlay').textContent=deckIndex?'PLAY DECK '+(deckIndex+1):'PLAY';
+ ui('home').hidden=false
+}
+ui('homePlay').addEventListener('click',()=>{ui('home').hidden=true;resume()});
+window.addEventListener('keydown',e=>{
+ // Game keys wait until the board is showing. Enter still presses Play.
+ if(ui('home').hidden||settings.open)return;
+ e.stopImmediatePropagation();
+ if(e.key==='Enter'&&e.target!==ui('homePlay')&&e.target!==gear&&!e.repeat){e.preventDefault();ui('homePlay').click()}
+},true);
+if(!intro)openHome();
 if(document.fonts)Promise.all([document.fonts.load('bold 65px TitleBar'),document.fonts.load('bold 39px Geo')]).then(()=>render(t)).catch(()=>{});
 
 })();
