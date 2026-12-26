@@ -22,18 +22,20 @@ swap("const introKey='roly.intro.v1'","const introKey='roly.lab.intro'");
 swap("guideDefault=storage.getItem(guideKey)!=='0'","guideDefault=false");
 swap('usedGuide=false,guideDefault=true','usedGuide=false,guideDefault=false');
 swap('openingTip=deckIndex<3;fastIntro=deckIndex===2','openingTip=fastIntro=false');
-swap(' noRoute=!canWin(state,dir,heading,score,spinsLeft,deckIndex);rememberRoll();',' noRoute=false;');
+swap(' noRoute=!canWin(state,dir,heading,score,spinsLeft,deckIndex);rememberRoll();',' labWatch();');
+swap('function rewindSafe(){','function rewindSafe(){\n return labRewind();');
+swap('function lossCopy(){','function lossCopy(){\n return labStuckText();');
 swap('function toggleGuide(){','function toggleGuide(){\n return;');
 swap('function watchDemo(){','function watchDemo(){\n return;');
 swap('function offer(){','function offer(){\n return null;');
 // Game loop.
 swap(' const {tiles,matches,removed}=path;\n const winning',' labPushed=null;\n const {tiles,matches,removed}=path;\n const winning');
 swap(' }else path=move(state,dir,heading);\n scheduleGuide(now)',' }else path=move(state,dir,heading);\n labTurnBegins();\n scheduleGuide(now)');
-swap(' beginTurn(t);\n if(audioReady)snd',' labReset();beginTurn(t);\n if(audioReady)snd');
+swap(' beginTurn(t);\n if(audioReady)snd',' labReset();noRoute=false;beginTurn(t);\n if(audioReady)snd');
 swap(' if(action||spin||t>=startSlide){\n  queued=side;'," if(labMode==='pan')return;\n if(action||spin||path.held!=null||t>=startSlide){\n  queued=side;");
 swap('    dir*=-1;beginTurn(waitUntil);continue','    const keep=action.keep,before=angle;\n    if(!keep)dir*=-1;\n    beginTurn(waitUntil);if(keep)labRestart=before;continue');
 swap(' if(guideHold)sec=t;\n while(true){',' let labRestart=null;\n if(guideHold)sec=t;\n labHold(sec);\n while(true){');
-swap(' K=arenaScale;cx=360;cy=arenaY(t,spin?t-spin.start:null);\n}',' if(labRestart!=null)labSmooth(labRestart);\n labAngle();labFollow();\n K=arenaScale;cx=360;cy=arenaY(t,spin?t-spin.start:null)+labLift();\n}');
+swap(' K=arenaScale;cx=360;cy=arenaY(t,spin?t-spin.start:null);\n}',' if(labRestart!=null)labSmooth(labRestart);\n labAngle();labFollow();labThink();\n K=arenaScale;cx=360;cy=arenaY(t,spin?t-spin.start:null)+labLift();\n}');
 // A flick can land mid-roll. Ease the tray into its next roll instead of snapping.
 swap('   if(sec<landAt)break;\n   settle(landAt)',"   if(sec<landAt)break;\n   const tossed=path.toss&&labMode==='mix'?angle:null;\n   settle(landAt);if(tossed!=null&&!action)labRestart=tossed");
 // Drawing.
