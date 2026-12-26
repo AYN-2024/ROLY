@@ -150,6 +150,100 @@ function labFly(way,now){
  startSlide=now;landAt=now+.52;
  snd(by>0?'slideR':'slideL',now,.98);labBuzz(12)
 }
+// Tell the player when the deck can no longer be won. The published solver does not
+// know the new moves, so this searches them, a little every frame. It only speaks
+// when it has tried everything: an unfinished search says nothing.
+let labScan=null,labSafe=[];
+const labShort=b=>['B','R','Y'].some(k=>{const n=b.split(k).length-1;return n>0&&n<3});
+function labWatch(){
+ const now={state,dir,heading,score,spinsLeft,rollId};
+ // A lost deck stays lost, so an earlier answer still holds.
+ if(noRoute){labScan=null;return}
+ if(labShort(state)){noRoute=true;labScan=null;return}
+ labScan=labFlicks()?labSearch(now):null;
+ labSafe.push(now);if(labSafe.length>40)labSafe.shift()
+}
+function* labSearch(s){
+ const walls=decks[deckIndex].walls,practice=decks[deckIndex].practice,still=labMode==='pan';
+ const tiles=b=>25-(b.split('.').length-1),slides=new Map();
+ const slide=(b,g)=>{
+  const k=b+g;let v=slides.get(k);
+  if(v===undefined){v=RollMatch.step({board:b,walls,dir:g<2?1:-1},g%2===1).state.board;slides.set(k,v)}
+  return v
+ };
+ // Boards wait in piles by tiles left, so the search heads for a clear board first.
+ const best=new Map(),piles=Array.from({length:26},()=>[]);
+ const add=(b,g,left)=>{
+  if(labShort(b))return;
+  const k=b+g;
+  if((best.get(k)??-1)>=left)return;
+  best.set(k,left);piles[tiles(b)].push([b,g,left])
+ };
+ // g counts quarter turns of the slide on the board: right, down, left, up.
+ add(s.state,still?0:mod4((s.dir>0?0:2)-s.heading),s.spinsLeft);
+ for(;;){
+  const pile=piles.find(p=>p.length);
+  if(!pile)return false;
+  const [b,g,left]=pile.pop();
+  if(best.get(b+g)>left)continue;
+  const go=(way,next,cost)=>{
+   if(cost>left)return false;
+   const to=slide(b,way);
+   if(to===emptyDeck)return true;
+   const had=goal-tiles(b),has=goal-tiles(to);
+   let rest=left-cost+floor(has/tilesPerSpin)-floor(had/tilesPerSpin);
+   if(!rest&&practice)rest=startingSpins;
+   if(rest||has>had)add(to,next,rest);
+   return false
+  };
+  if(still){
+   for(let w=0;w<4;w++)if(go(w,0,1))return true
+  }else for(const turn of [0,1,-1]){
+   const h=mod4(g-turn),next=mod4(h+2),cost=abs(turn);
+   if(go(h,next,cost))return true;
+   for(let w=0;w<4;w++)if(go(w,next,cost+1))return true
+  }
+  yield
+ }
+}
+function labThink(){
+ if(!labScan||paused||finished())return;
+ const end=performance.now()+4;
+ while(performance.now()<end){
+  const r=labScan.next();
+  if(!r.done)continue;
+  labScan=null;
+  if(!r.value){noRoute=true;labSafe.pop()}
+  return
+ }
+}
+function labRewind(){
+ if(!noRoute||finished()||!labSafe.length)return;
+ // A few rolls before the mistake, so there is time to see it coming.
+ const back=labSafe[max(0,labSafe.length-3)];
+ labReset();noRoute=false;restoreRoll(back,t);render(t)
+}
+function labStuckText(){
+ const count=['B','R','Y'].map(k=>state.split(k).length-1),i=count.findIndex(n=>n>0&&n<3);
+ if(i>=0)return 'Only '+count[i]+' '+['blue','red','yellow'][i]+' left. You need 3.';
+ return labTrapped()?'These tiles can never line up.':'Not enough spins left to win.'
+}
+// Would more spins help? Only asked once the deck is known to be lost.
+let labTrapFor='',labTrapIs=false;
+function labTrapped(){
+ if(labTrapFor===state)return labTrapIs;
+ const seen=new Set([state]),line=[state];
+ labTrapFor=state;labTrapIs=true;
+ for(const b of line){
+  if(line.length>1500){labTrapIs=false;break}
+  for(const [dir,pitch] of [[1,false],[1,true],[-1,false],[-1,true]]){
+   const to=RollMatch.step({board:b,walls:decks[deckIndex].walls,dir},pitch).state.board;
+   if(to===emptyDeck){labTrapIs=false;return false}
+   if(!seen.has(to)&&!labShort(to)){seen.add(to);line.push(to)}
+  }
+ }
+ return labTrapIs
+}
 // How far a tile has travelled, plus how high it is above the tray.
 function labPose(o,slide,x,y,a,b){
  let px=lerp(x,a,slide),py=lerp(y,b,slide),lift=0;
@@ -190,7 +284,6 @@ function labAngle(){
 }
 const labLift=()=>labFlicks()?1.4*max(-20,min(20,labTilt.y)):0;
 function labTurnBegins(){
- labTilt.shown=null;
  if(labGrab&&labGrab.roll===rollId-1&&labGrab.to==null)labGrab=null;
  if(labMode==='pan'){
   startSlide=landAt=startAt+1e9;
@@ -201,7 +294,7 @@ function labTurnBegins(){
   t=startAt;labPush(q,by);t=was
  }
 }
-function labReset(){labNote=labGrab=labPushed=labPushNext=labJolt=null;labTossNext=0}
+function labReset(){labScan=null;labSafe=[];labNote=labGrab=labPushed=labPushNext=labJolt=null;labTossNext=0}
 // Remember where a held tile is about to land, so a slow finger still pushes it.
 function labFollow(){
  if(labGrab&&labGrab.roll===rollId&&!action){
@@ -223,6 +316,7 @@ function labMeter(){
 }
 function labText(){
  if(finished())return;
+ if(noRoute&&!spin&&!action)return;
  if(labMode==='tilt')labMeter();
  const y=labMode==='tilt'?917:960;
  if(labNote&&t<labNote.until&&!action)heavy(labNote.text,360,y,labNote.text.length>12?38:46,labNote.color,'center',622,ink,3)
