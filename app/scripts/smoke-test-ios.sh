@@ -5,8 +5,10 @@ app=com.aynbeirut.roly
 bundle=build/simulator/Build/Products/Debug-iphonesimulator/App.app
 mkdir -p screenshots
 
+# Named, because foldable models have two displays and screenshots need just one.
+model='iPhone 17'
 phone=$(xcrun simctl list devices available -j |
-  node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter(x=>/^iPhone/.test(x.name));if(!d.length)process.exit(1);console.log(d.at(-1).udid)')
+  node -e 'const all=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat(),d=all.find(x=>x.name===process.argv[1]);if(!d){console.error("No simulator named "+process.argv[1]+". Available: "+all.map(x=>x.name).join(", "));process.exit(1)}console.log(d.udid)' "$model")
 xcrun simctl bootstatus "$phone" -b
 xcrun simctl install "$phone" "$bundle"
 
