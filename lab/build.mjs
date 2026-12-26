@@ -67,6 +67,10 @@ swap('function guideControls(){','function guideControls(){\n if(labTeaching){la
 swap('function showRoll(){','function showRoll(){\n if(labTeaching){labTeachText();return}');
 // Drawing.
 swap('  const px=lerp(x,a,slide),py=lerp(y,b,slide);\n  return {x:px,','  const [px,py,lift]=labPose(o,slide,x,y,a,b);\n  return {lift,x:px,');
+// A flicked tile turns over in the air, so its underside needs drawing too.
+swap('P:(x,y,z=0)=>P(x,y,z+elevation)','face:()=>labFace(),P:(x,y,z=0)=>labPoint(x,y,z)');
+swap("    pos(.009,.92,.118,'#0814285e',null,0,.075);\n    pos(.022,","    const face=o.face();\n    if(!face)pos(.009,.92,.118,'#0814285e',null,0,.075);\n    if(face>=0)pos(.022,");
+swap('    pos(z,.902,.125,grad(',"    if(face<0){pos(.016,.891,.11,p[3],p[4],.036);pos(.014,.62,.08,null,p[2],.03);return}\n    pos(z,.902,.125,grad(");
 swap(' for(let e of ft)if(e.size>.005)box(e.x,e.y,e.color,e.size,false,false,e.flash*.59);',' for(let e of ft)if(e.size>.005)labBox(e);');
 swap('  lane[i].lit=elapsed>=i*period/4',"  lane[i].lit=labMode!=='pan'&&elapsed>=i*period/4");
 swap("guiding?'GUIDED':'SOLO'","guiding?'GUIDED':labTests[labMode]?.name||'SOLO'");

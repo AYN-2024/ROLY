@@ -382,15 +382,39 @@ function labPose(o,slide,x,y,a,b){
  }
  return [px,py,lift]
 }
+// One full flip in the air on a flick, tumbling the way the tile travels.
+let labTurning=null;
+function labFlip(e){
+ if(labMode!=='mix'||!path.toss||action)return null;
+ const k=U((t-startSlide)/(landAt-startSlide))*1.12-.012*(e.from%5+floor(e.from/5)),turn=TAU*S((k-.06)/.88);
+ if(turn<=0||turn>=TAU)return null;
+ // The flick is a screen direction. Turn it into a board direction, as labFly does.
+ const dx=path.toss%5,dy=Math.trunc(path.toss/5),n=mod4(heading),u=[1,0,-1,0][n],v=[0,1,0,-1][n];
+ return {x:e.x,y:e.y,u:dx*u+dy*v,v:dy*u-dx*v,turn}
+}
+function labPoint(x,y,z){
+ const f=labTurning;
+ if(!f)return P(x,y,z+elevation);
+ // Turn around the middle of the tile's body.
+ const a=(x-f.x)*f.u+(y-f.y)*f.v,h=z-.14,far=a*cos(f.turn)+h*sin(f.turn)-a;
+ return P(x+far*f.u,y+far*f.v,.14+h*cos(f.turn)-a*sin(f.turn)+elevation)
+}
+// 0 at rest, 1 while the lid of a turning tile faces the player, -1 for its underside.
+function labFace(){
+ const f=labTurning;
+ if(!f)return 0;
+ const o=labPoint(f.x,f.y,.275),a=labPoint(f.x+.3,f.y,.275),b=labPoint(f.x,f.y+.3,.275);
+ return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])>0?1:-1
+}
 function labBox(e){
  if(e.lift>.01){
   // A shadow stays on the tray under a flying tile.
   const [x,y]=P(e.x,e.y,.01),s=K*(.44-.1*e.lift);
   opacity(.42-.16*e.lift,()=>round(x,y,s,s*.76,'#04101f'))
  }
- elevation=e.lift||0;
+ elevation=e.lift||0;labTurning=labFlip(e);
  box(e.x,e.y,e.color,e.size,false,false,e.flash*.59);
- elevation=0;
+ elevation=0;labTurning=null;
  if(labGrab&&labGrab.roll===rollId&&labGrab.from===e.from)
   rounded(e.x,e.y,.3,.95,.95,.13,null,white,4)
 }
