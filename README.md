@@ -2,7 +2,7 @@
 
 [Play ROLY](https://ayn-2024.github.io/ROLY/)
 
-Clear every tile across 20 decks. The tray rolls by itself. Tap Left or Right to turn it, and from deck 4 flick your phone, or swipe the board, to send the tiles flying. You get 7 moves to spend on either, and every deck you clear earns a refill to save. Use the gear for music and sound effects.
+Clear every tile across 20 decks. The tray rolls by itself. Tap Left or Right to turn it, and from deck 4 flick your phone, or swipe the board, to send the tiles flying. You get 7 moves to spend on either, and the moves you have left after a deck are saved. Every 7 saved moves make a refill. Use the gear for music and sound effects.
 
 Progress is saved in this browser on this device.
 

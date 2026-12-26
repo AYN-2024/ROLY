@@ -40,7 +40,7 @@ swap("  snd(dir>0?'landR':'landL',now,.85);","  if(!beatOn)snd(dir>0?'landR':'la
 swap(" snd('match2',popAt-.212,.77);"," if(!beatOn)snd('match2',popAt-.212,.77);");
 swap(" snd(dir>0?'lockR':'lockL',now,.91);"," if(!beatOn)snd(dir>0?'lockR':'lockL',now,.91);");
 swap("if(!lesson)snd('spawn3',victory-.01,.85)","if(!lesson&&!beatOn)snd('spawn3',victory-.01,.85)");
-swap(' sevenEarned=false;labReset();',' beatRestart();sevenEarned=false;labReset();');
+swap(' sevenEarned=0;labReset();',' beatRestart();sevenEarned=0;labReset();');
 swap(' guideHold=false;tip=null;follow=0;wantDemo=false;advice=null;\n',' guideHold=false;tip=null;follow=0;wantDemo=false;advice=null;beatRestart();\n');
 // A way into the mixer: the old loop gets its own volume, and cues can be timed exactly.
 swap(' let ac,bed,loop,',' let ac,bed,old,loop,');
