@@ -52,6 +52,7 @@ swap('for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){','for(let i=-h;i<=h;i++)for(
 swap('rounded(sx*2.61,sy*2.61,','rounded(sx*m,sy*m,');
 swap('P(sx*2.61,sy*2.61,','P(sx*m,sy*m,');
 swap("q=o.from%5+floor(o.from/5);","q=(o.from%side+floor(o.from/side))*5/side;");
+swap(".012*(e.from%5+floor(e.from/5))",".012*(e.from%side+floor(e.from/side))*5/side");
 swap("' / 20',360","' / '+String(decks.length).padStart(2,'0'),360");
 swap("heavy('DECK '+","heavy('BOARD '+");
 swap("label('CLEAR ALL',106","label('CLEAR',106");
