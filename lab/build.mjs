@@ -1,10 +1,10 @@
-// Makes lab/index.html from the published game plus controls.js and menu.html.
+// Makes lab/index.html from the classic game (classic/index.html) plus controls.js and menu.html.
 // Run from anywhere: node lab/build.mjs
 // Each change must match the game exactly once, so a changed game stops the build
 // instead of producing a broken test page.
 import {readFileSync,writeFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
-let game=read('../index.html');
+let game=read('../classic/index.html');
 function swap(from,to){
  const n=game.split(from).length-1;
  if(n!==1)throw new Error(`Expected 1 match, found ${n}: ${from.slice(0,90)}`);
@@ -31,7 +31,7 @@ swap('function offer(){','function offer(){\n if(!labClassic())return null;');
 // Game loop.
 swap(' const {tiles,matches,removed}=path;\n const winning',' labPushed=null;\n const {tiles,matches,removed}=path;\n const winning');
 swap(' }else path=move(state,dir,heading);\n scheduleGuide(now)',' }else path=move(state,dir,heading);\n labTurnBegins();\n scheduleGuide(now)');
-swap(' beginTurn(t);\n if(audioReady)snd',' labReset();noRoute=labSkipTeach=false;labRefill();beginTurn(t);\n if(audioReady)snd');
+swap(' beginTurn(t);\n if(audioReady)snd',' labReset();labMoved=0;noRoute=labSkipTeach=false;labRefill();beginTurn(t);\n if(audioReady)snd');
 swap(' if(action||spin||t>=startSlide){\n  queued=side;'," if(labMode==='pan')return;\n if(action||spin||path.held!=null||t>=startSlide){\n  queued=side;");
 swap('    dir*=-1;beginTurn(waitUntil);continue','    const keep=action.keep,before=angle;\n    if(!keep)dir*=-1;\n    beginTurn(waitUntil);if(keep)labRestart=before;continue');
 swap(' if(guideHold)sec=t;\n while(true){',' let labRestart=null;\n if(guideHold)sec=t;\n labHold(sec);\n while(true){');
@@ -42,6 +42,11 @@ swap('   if(sec<landAt)break;\n   settle(landAt)',"   if(sec<landAt)break;\n   c
 swap('  if(!spinsLeft&&decks[deckIndex].practice){\n','  if(!labMoves()&&decks[deckIndex].practice){\n   labRefill();\n');
 swap('  if(!spinsLeft){queued=0;defeat=now+.34;return}','  if(!labMoves()){queued=0;defeat=now+.34;return}');
 swap(' const earned=floor((score+removed)/tilesPerSpin)-floor(score/tilesPerSpin);',' const earned=labEarned(removed,floor((score+removed)/tilesPerSpin)-floor(score/tilesPerSpin));\n const pays=path.pays,pans=pays?pays[1]-pansLeft:0;');
+// Moves used, and the best per deck.
+swap(' spin={side,start:now,from:heading};',' labMoved++;spin={side,start:now,from:heading};');
+swap('function markClear(){\n if(state!==emptyDeck)return;','function markClear(){\n if(state!==emptyDeck)return;\n labBest();');
+swap("label(completed.size===decks.length?'All 20 cleared!':score+' tiles  •  '+(usedGuide?'Guided':'Solo'),0,108,36,ice)","label(labResult(),0,108,36,labMode==='mix'&&!usedGuide&&labMoved===labFewest[deckIndex]?gold:ice,'Geo','center',394)");
+swap(' turnIcon(-107,0,1,20,gold,7.5);',' labBonusIcon();');
 swap('winning,earned,credited:false}','winning,earned,pays,credited:false}');
 swap('when:popAt,earned}','when:popAt,earned,pans}');
 swap('    spinsLeft+=action.earned;','    labCredit();');
