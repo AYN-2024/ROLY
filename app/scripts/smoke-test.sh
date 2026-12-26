@@ -37,7 +37,7 @@ check 'Back returns from the deck list' "$(id home).dataset.view === 'home'"
 # Deck 4 is the first one that uses a flick. The game goes in only if motion readings arrive.
 page "$(id shellDecksOpen).click()"
 page "$(id shellDecks).children[3].click()"
-page "window.readings = 0; addEventListener('deviceorientation', e => { if (e.beta != null) { readings++; window.firstReading ??= performance.now() - tapped } })"
+page "window.readings = 0; window.tapped = Infinity; addEventListener('deviceorientation', e => { if (e.beta != null) { readings++; if (performance.now() > tapped) window.firstReading ??= performance.now() - tapped } })"
 page "window.tapped = performance.now(); $(id homePlay).click()"; sleep 4
 echo "motion: $(page "JSON.stringify({readings, firstReadingMs: window.firstReading, home: !$(id home).hidden, warned: $(id lab).dataset.warned, note: $(id homeNote).textContent})")"
 # Readings come only when something changes, and slowly on an emulator, so any reading counts here.
