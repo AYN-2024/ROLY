@@ -7,12 +7,14 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
-    // Sends the game its own Escape shortcut, only while a dialog is open.
-    private static final String CLOSE_DIALOG = """
+    // Presses the game's own close or back button, if Settings or the deck list is open.
+    private static final String GO_BACK = """
         (() => {
-          if (!document.querySelector('dialog[open]')) return false;
-          window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', cancelable: true}));
-          return true;
+          const id = x => document.getElementById(x), home = id('home');
+          const button = id('settings')?.open ? id('closeSettings')
+            : home && !home.hidden && home.dataset.view === 'decks' ? id('shellBack') : null;
+          button?.click();
+          return !!button;
         })()
         """;
 
@@ -21,7 +23,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
-        // Back closes Settings. Anywhere else it leaves the app, keeping the current deck in memory.
+        // Back closes Settings or the deck list. Anywhere else it leaves the app, keeping the current deck in memory.
         getOnBackPressedDispatcher()
             .addCallback(
                 this,
@@ -30,8 +32,8 @@ public class MainActivity extends BridgeActivity {
                     public void handleOnBackPressed() {
                         getBridge()
                             .getWebView()
-                            .evaluateJavascript(CLOSE_DIALOG, closed -> {
-                                if (!"true".equals(closed)) moveTaskToBack(true);
+                            .evaluateJavascript(GO_BACK, handled -> {
+                                if (!"true".equals(handled)) moveTaskToBack(true);
                             });
                     }
                 }

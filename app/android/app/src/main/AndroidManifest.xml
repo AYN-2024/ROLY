@@ -39,4 +39,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The game buzzes on flicks. Android grants this without asking. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

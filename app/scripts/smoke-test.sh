@@ -1,33 +1,58 @@
 #!/usr/bin/env bash
-# Installs the test build on a running 1080x2400 emulator and checks launch, Settings and Back.
+# Installs the test build on a running emulator and checks launch, Back, phone motion and a flick deck.
 set -euo pipefail
 app=com.aynbeirut.roly
 mkdir -p screenshots
 
 shot(){ adb exec-out screencap -p > "screenshots/$1.png"; }
-open_app(){ adb shell am start -W -n "$app/.MainActivity"; sleep 8; }
 in_front(){ adb shell dumpsys activity activities | grep -E 'ResumedActivity' | grep -q "$app"; }
 fail(){ echo "FAILED: $1"; shot failure; adb logcat -d | tail -300 > screenshots/logcat.txt; exit 1; }
-# The gear, found from the canvas: 1080x1920, centred on the screen.
-tap_gear(){ adb shell input tap 677 354; sleep 2; }
+back(){ adb shell input keyevent BACK; sleep 2; }
+open_app(){
+  adb shell am start -W -n "$app/.MainActivity"; sleep 8
+  adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof "$app" | tr -d '\r')"
+}
+page(){ node scripts/in-app.mjs "$1"; }
+# check <what should be true> <expression>
+check(){ local got; got=$(page "$2"); [ "$got" = true ] || fail "$1 (got $got)"; echo "ok: $1"; }
+id(){ echo "document.getElementById('$1')"; }
 
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
 
 open_app; in_front || fail 'app did not open'
-shot 1-launch
+check 'the home page shows' "!$(id home).hidden && !$(id splash)"
+shot 1-home
 
-tap_gear; shot 2-settings
-adb shell input keyevent BACK; sleep 2
-in_front || fail 'Back left the app instead of closing Settings'
-shot 3-settings-closed
+page "$(id shellGear).click()"; sleep 1
+check 'Settings opens' "$(id settings).open"
+back; in_front || fail 'Back left the app instead of closing Settings'
+check 'Back closes Settings' "!$(id settings).open"
 
-adb shell input keyevent BACK; sleep 2
+page "$(id shellDecksOpen).click()"; sleep 1; shot 2-decks
+back; in_front || fail 'Back left the app instead of the deck list'
+check 'Back returns from the deck list' "$(id home).dataset.view === 'home'"
+
+# Deck 4 is the first one that uses a flick. The game goes in only if motion readings arrive.
+page "$(id shellDecksOpen).click()"
+page "$(id shellDecks).children[3].click()"
+page "addEventListener('deviceorientation', e => { if (e.beta != null) window.readings = (window.readings || 0) + 1 })"
+page "$(id homePlay).click()"; sleep 4
+check 'phone motion reaches the game' "window.readings > 10 && $(id home).hidden && !$(id lab).dataset.warned"
+check 'the app may vibrate' "navigator.vibrate(1)"
+shot 3-deck-4
+# Stand the phone up, let the game take that as its rest position, then tip it toward the player.
+adb emu sensor set acceleration 0:9.8:0; sleep 5
+shot 4-before-flick
+adb emu sensor set acceleration 0:0:9.8; sleep 1
+shot 5-after-flick
+
+back
 if in_front; then fail 'Back did not leave the app'; fi
-
 open_app; in_front || fail 'app did not come back'
-shot 4-returned
+check 'the deck is still open on return' "$(id home).hidden"
+shot 6-returned
 
-if adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught"; then fail 'errors in the log'; fi
-echo 'Launch, Settings and Back all work.'
+if adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught|requires VIBRATE"; then fail 'errors in the log'; fi
+echo 'Launch, Back, motion and return all work.'
