@@ -55,10 +55,17 @@ jobs:
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug bundleRelease
 
+      - name: Check the test app
+        run: |
+          mkdir -p dist && cp android/app/build/outputs/apk/debug/app-debug.apk dist/ROLY-Test.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs dist/ROLY-Test.apk
+          "$tools/aapt2" dump badging dist/ROLY-Test.apk | grep -E "^package|dkVersion|^application:|testOnly|native-code"
+      # Not zipped, so a phone can open the download directly.
       - uses: actions/upload-artifact@v7
         with:
-          name: roly-test-apk
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: app/dist/ROLY-Test.apk
+          archive: false
       - uses: actions/upload-artifact@v7
         with:
           name: roly-store-bundle

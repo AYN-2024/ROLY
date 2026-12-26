@@ -6,14 +6,14 @@ Packs the game in [`../index.html`](../index.html) as an app with [Capacitor](ht
 
 GitHub builds both apps on every change to the game or this folder. Open **Actions > Android app**, pick a run, and download:
 
-- `roly-test-apk`: install this on an Android phone to try it. Uninstall the previous test build first, which erases its progress.
+- `ROLY-Test.apk`: install this on an Android phone to try it. It is a separate app named ROLY Test, and new test builds install over old ones.
 - `roly-store-bundle`: the file for Google Play. It is unsigned until the upload key is set.
 
 **iPhone app** builds the iPhone version on a GitHub Mac and opens it on a simulated iPhone. Those builds are unsigned, so they do not install on a real iPhone. That needs an Apple Developer account and TestFlight.
 
 ## Set the Android upload key once
 
-Create the key on your own computer and back it up. Never commit it.
+Create the key on your own computer and back it up. Never commit it. (`test.keystore` in the repository signs only the test app.)
 
 ```
 keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000

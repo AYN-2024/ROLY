@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the test build on a running emulator and checks launch, Back, phone motion and a flick deck.
 set -euo pipefail
-app=com.aynbeirut.roly
+app=com.aynbeirut.roly.test
 mkdir -p screenshots
 
 shot(){ adb exec-out screencap -p > "screenshots/$1.png"; }
@@ -9,7 +9,7 @@ in_front(){ adb shell dumpsys activity activities | grep -E 'ResumedActivity' | 
 fail(){ echo "FAILED: $1"; shot failure; adb logcat -d | tail -300 > screenshots/logcat.txt; exit 1; }
 back(){ adb shell input keyevent BACK; sleep 2; }
 open_app(){
-  adb shell am start -W -n "$app/.MainActivity"; sleep 8
+  adb shell am start -W -n "$app/com.aynbeirut.roly.MainActivity"; sleep 8
   adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof "$app" | tr -d '\r')"
 }
 page(){ node scripts/in-app.mjs "$1"; }

@@ -23,6 +23,13 @@ android {
     // The upload key never goes in the repository. Without it the release build is unsigned.
     def uploadKey = System.getenv("UPLOAD_KEYSTORE")
     signingConfigs {
+        // Only for the test app. Every test build shares this key, so a new one installs over the last.
+        debug {
+            storeFile = file('test.keystore')
+            storePassword = 'android'
+            keyAlias = 'test'
+            keyPassword = 'android'
+        }
         if (uploadKey) {
             upload {
                 storeFile = file(uploadKey)
@@ -33,6 +40,10 @@ android {
         }
     }
     buildTypes {
+        // Its own app ID keeps the test app apart from the one installed from Google Play.
+        debug {
+            applicationIdSuffix ".test"
+        }
         release {
             if (uploadKey) signingConfig = signingConfigs.upload
             minifyEnabled true
