@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ROLY Spin</string>
+    <string name="title_activity_main">ROLY Spin</string>
+    <string name="package_name">io.github.ayn2024.roly</string>
+    <string name="custom_url_scheme">io.github.ayn2024.roly</string>
+</resources>

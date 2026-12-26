@@ -1,0 +1,19 @@
+{
+  "name": "roly-spin-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mobile app wrapper for ROLY Spin",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "sync": "node scripts/copy-game.mjs && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}
