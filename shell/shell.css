@@ -53,16 +53,17 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
 @keyframes ayn-lit{from{opacity:0}}
 .ayn-line{color:var(--ice);font-size:1.4rem}
 
-/* home */
+/* home: the name and Play. The notes are a page of their own, opened from Settings */
+#home .ayn-title{margin:auto 0;font-size:13rem}
 #home #homeNotes{list-style:none;margin:auto 0;padding:.4rem 1.6rem;border:.2rem solid #497390;border-radius:1.8rem;background:linear-gradient(#174763f2,#0d3150f2 50%,#07203af2);box-shadow:0 .5rem #04152c}
 #home #homeNotes li{display:flex;align-items:center;gap:1.2rem;padding:.8rem 0;border:0;font:700 1.35rem/1.25 Geo,sans-serif;color:#dbeefa;text-wrap:pretty}
 #home #homeNotes li+li{border-top:.1rem solid #3d6480}
 #home #homeNotes svg{flex:none;width:5rem;height:5rem}
 #home #homeNotes strong{display:block;margin-bottom:.1rem;font:700 2.1rem/1.1 TitleBar,Impact,sans-serif;color:var(--mint)}
-#home #homeNote{margin:0 0 1.4rem;font:700 1.25rem/1.3 Geo,sans-serif;color:var(--ice);text-align:center;text-wrap:balance}
+#home #homeNote,#home .ayn-tip{margin:0 0 1.4rem;font:700 1.25rem/1.3 Geo,sans-serif;color:var(--ice);text-align:center;text-wrap:balance}
 .ayn-dock{display:grid;grid-template-columns:1fr 2fr;gap:1.4rem;padding-bottom:.6rem}
-#home[data-view=home] .on-decks,#home[data-view=decks] .on-home{display:none}
-#home[data-view=decks] .ayn-dock{grid-template-columns:1fr}
+#home:not([data-view=home]) .on-home,#home:not([data-view=decks]) .on-decks,#home:not([data-view=help]) .on-help,#home[data-view=home] .off-home,#home[data-view=help] .off-help{display:none}
+#home:not([data-view=home]) .ayn-dock{grid-template-columns:1fr}
 
 /* decks: squares of the board. Mint is cleared, gold is the one Play opens */
 .ayn-grid{flex:1;min-height:0;max-height:46rem;margin:auto 0;padding:1.6rem 0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);gap:1.1rem}
@@ -74,4 +75,4 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
 .ayn-grid small{font:700 1.15rem/1 Geo,sans-serif}
 
 @media(prefers-reduced-motion:reduce){#splash *,#home *,.ayn-meter i::after{animation:none!important;transition:none!important}}
-#settings #labBack[hidden]~#done{margin-top:14px}
+#settings #labBack[hidden]+#howToPlay{margin-top:14px}
