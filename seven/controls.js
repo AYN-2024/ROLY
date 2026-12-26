@@ -1,4 +1,4 @@
-// One pool of 7 moves, and refills the player earns. build.mjs places this inside the
+// One pool of 7 moves, and refills the player earns. rules.mjs places this inside the
 // game's own closure. Clearing a deck for the first time earns one refill. Saved refills
 // carry over from deck to deck, with no limit. One is used when the moves run out.
 const sevenDecks=DECKS;

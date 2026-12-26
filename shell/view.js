@@ -42,14 +42,32 @@ function shellHome(){
  labHome();shellShow('home');ui('homeNote').textContent='';
  if(warned)ui('lab').dataset.warned=warned
 }
-function shellOpen(){
- // Anyone who played this game on the test page keeps their decks and best scores.
+// First visit since 7 moves became the main game. Someone who played its test page keeps
+// everything. From the 10 spins and 10 flicks game only decks 1 to 4 count, since the
+// others are new boards, and each of those brings the refill it now earns.
+function shellCarry(){
  try{
-  const from='roly.lab.mix.v2',to='roly.shell.mix.v2',store=window.localStorage;
-  if(!store.getItem(to)&&store.getItem(from))for(const end of ['','.best']){
-   const v=store.getItem(from+end);if(v)store.setItem(to+end,v)
+  const to='roly.shell.seven.v1',store=window.localStorage,read=k=>JSON.parse(store.getItem(k)||'null');
+  if(store.getItem(to))return;
+  const test='roly.seven.v2',mine=read(test),all=new Set(mine?.all),solo=new Set(mine?.solo);
+  const best=read(test+'.best')||[];
+  let refills=Number(store.getItem(test+'.refills'))||0;
+  for(const old of ['roly.shell.mix.v2','roly.lab.mix.v2']){
+   const was=read(old),wasBest=read(old+'.best')||[];
+   for(const i of was?.all||[])if(i<4){
+    if(!all.has(i)){all.add(i);refills++}
+    if(was.solo?.includes(i))solo.add(i);
+    if(wasBest[i]&&!(best[i]<=wasBest[i]))best[i]=wasBest[i]
+   }
   }
+  if(!all.size)return;
+  store.setItem(to,JSON.stringify({all:[...all],solo:[...solo]}));
+  store.setItem(to+'.best',JSON.stringify(best));
+  store.setItem(to+'.refills',String(refills))
  }catch{}
+}
+function shellOpen(){
+ shellCarry();
  labLoad('mix');shellPick=firstOpen();shellShow('home');
  ui('shellBack').addEventListener('click',shellBack);
  ui('shellHelpDone').addEventListener('click',shellLeaveHelp);
