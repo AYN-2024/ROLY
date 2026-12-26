@@ -6,7 +6,7 @@ Packs the game in [`../index.html`](../index.html) as an app with [Capacitor](ht
 
 GitHub builds both apps on every change to the game or this folder. Open **Actions > Android app**, pick a run, and download:
 
-- `ROLY-Test.apk`: install this on an Android phone to try it. It is a separate app named ROLY Test, and new test builds install over old ones.
+- [`ROLY-Test.apk`](https://github.com/AYN-2024/ROLY/releases/download/android-test/ROLY-Test.apk): always the newest tested build, public. Install this on an Android phone to try it. It is a separate app named ROLY Test, and new test builds install over old ones.
 - `roly-store-bundle`: the file for Google Play. It is unsigned until the upload key is set.
 
 **iPhone app** builds the iPhone version on a GitHub Mac and opens it on a simulated iPhone. Those builds are unsigned, so they do not install on a real iPhone. That needs an Apple Developer account and TestFlight.

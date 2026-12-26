@@ -8,6 +8,11 @@ on:
   pull_request:
     paths: [index.html, 'app/**', .github/workflows/android.yml]
 
+# A newer push to the same pull request replaces the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -91,3 +96,28 @@ jobs:
           name: emulator-screenshots
           path: app/screenshots
           if-no-files-found: ignore
+
+  # One public link that always holds the newest tested build:
+  # https://github.com/AYN-2024/ROLY/releases/download/android-test/ROLY-Test.apk
+  publish-test-app:
+    needs: build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: publish-test-app
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ROLY-Test.apk
+          path: dist
+          skip-decompress: true
+      - run: |
+          test "$(head -c 2 dist/ROLY-Test.apk)" = PK
+          gh release view android-test > /dev/null 2>&1 || gh release create android-test --prerelease \
+            --title "ROLY Test for Android" \
+            --notes "Test build. Download ROLY-Test.apk on an Android phone and open it to install."
+          gh release upload android-test dist/ROLY-Test.apk --clobber
