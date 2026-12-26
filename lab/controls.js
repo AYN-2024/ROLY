@@ -1,6 +1,9 @@
 // ROLY control tests. build.mjs places this file inside the game's own closure,
 // so it can read and change the live game state. Only the /lab/ page has it.
 const labTests={
+ mix:{name:'PAN + SPIN',from:0,title:'Pan and spin',
+  how:'The tray rolls by itself. Tap to turn it left or right, and flick your phone to send the tiles flying.',cost:'Each turn or flick costs 1 spin. You can also swipe the board.',
+  hint:'Tap to turn. Flick your phone to toss.',motion:true},
  tilt:{name:'TILT',from:3,title:'Hold the tray',
   how:'The tray rolls by itself. Tilt your phone the other way and the tiles stay put.',cost:'Each hold costs 1 spin.',
   hint:'Tilt against the roll to hold the tiles.',motion:true},
@@ -12,6 +15,8 @@ const labTests={
   hint:'Flick your phone. The tiles fly that way.',motion:true}
 };
 const labStep={left:-1,right:1,up:-5,down:5};
+// The tray only waits in 'pan'. A turn there would change nothing, so 'mix' keeps the roll.
+const labFlicks=()=>labMode==='pan'||labMode==='mix';
 let labMode='',labNote=null,labGrab=null,labPushed=null,labPushNext=null,labTossNext=0,labJolt=null,labStarting=false;
 
 // Phone attitude. x is the lean to the right, y is the top edge coming up, in degrees,
@@ -31,7 +36,7 @@ function labReadTilt(e){
  // Follow slow changes of grip. A deliberate tilt moves the baseline far less.
  const k=1-exp(-dt/(max(abs(o.x),abs(o.y))<6?.8:2.5));
  o.base[0]+=o.x*k;o.base[1]=labWrap(o.base[1]+o.y*k);
- if(labMode==='pan')labFlick(now)
+ if(labFlicks())labFlick(now)
 }
 function labFlick(now){
  const o=labTilt,ax=abs(o.x),ay=abs(o.y);
@@ -58,7 +63,7 @@ function labBroke(){
  if(spinsLeft>0)return false;
  labSay('No spins left for that.','#ff9382');return true
 }
-function labSmooth(before){labJolt={by:before-angle,at:t}}
+function labSmooth(before){labJolt={by:before-labLean()-angle,at:t}}
 
 // 1. Tilt: level the tray before the tiles have gone far and they stay.
 function labHold(sec){
@@ -129,16 +134,19 @@ function labPush(q,by){
 
 // 3. Pan: nothing moves until the player flicks. Every tile leaves the tray.
 function labToss(way){
- if(labMode!=='pan'||paused||finished()||lesson)return;
+ if(!labFlicks()||paused||finished()||lesson)return;
  const by=labStep[way];
- if(action||path.toss){labTossNext=by;return}
+ if(action||path.toss||labMode==='mix'&&t>=startSlide){labTossNext=by;return}
  labFly(by,t)
 }
-function labFly(by,now){
+function labFly(way,now){
  if(labBroke())return;
  spinsLeft--;
+ // The flick is a screen direction. The board may be turned any way under it.
+ const dx=way%5,dy=Math.trunc(way/5),n=mod4(heading),u=[1,0,-1,0][n],v=[0,1,0,-1][n];
+ const by=dx*u+dy*v+5*(dy*u-dx*v);
  path=RollMatch.step({board:state,walls:decks[deckIndex].walls,dir:Math.sign(by)},abs(by)===5);
- path.toss=by;path.sound=true;
+ path.toss=way;path.sound=true;
  startSlide=now;landAt=now+.52;
  snd(by>0?'slideR':'slideL',now,.98);labBuzz(12)
 }
@@ -174,20 +182,20 @@ function labBox(e){
  if(labGrab&&labGrab.roll===rollId&&labGrab.from===e.from)
   rounded(e.x,e.y,.3,.95,.95,.13,null,white,4)
 }
+const labLean=()=>labMode==='tilt'||labFlicks()?.0052*max(-22,min(22,labTilt.x))*(1-rise(t-resultAt(),0,.6)):0;
 function labAngle(){
- const end=1-rise(t-resultAt(),0,.6);
- if(labMode==='pan')angle=.0052*max(-22,min(22,labTilt.x))*end;
- if(labMode==='tilt')angle+=.0052*max(-22,min(22,labTilt.x))*end;
+ if(labMode==='pan')angle=0;
+ angle+=labLean();
  if(labJolt)angle+=labJolt.by*(1-S((t-labJolt.at)/.3))
 }
-const labLift=()=>labMode==='pan'?1.4*max(-20,min(20,labTilt.y)):0;
+const labLift=()=>labFlicks()?1.4*max(-20,min(20,labTilt.y)):0;
 function labTurnBegins(){
  labTilt.shown=null;
  if(labGrab&&labGrab.roll===rollId-1&&labGrab.to==null)labGrab=null;
  if(labMode==='pan'){
   startSlide=landAt=startAt+1e9;
-  if(labTossNext){const by=labTossNext;labTossNext=0;labFly(by,startAt)}
  }
+ if(labTossNext){const way=labTossNext;labTossNext=0;labFly(way,startAt)}
  if(labPushNext){
   const {q,by}=labPushNext,was=t;labPushNext=null;
   t=startAt;labPush(q,by);t=was
@@ -230,6 +238,7 @@ function labControls(){
 }
 function labHint(){
  if(labMode==='pan'&&!labTilt.seen)return 'Swipe the board. The tiles fly that way.';
+ if(labMode==='mix'&&!labTilt.seen)return 'Tap to turn. Swipe the board to toss.';
  if(labMode==='tilt'&&!labTilt.seen)return 'No motion here. Open this on a phone.';
  return labTests[labMode]?.hint||''
 }
@@ -258,7 +267,7 @@ async function labStart(mode){
  labStarting=false;
  if(!ok&&!box.dataset.warned){
   box.dataset.warned='1';
-  note.textContent='Motion is off, so tilting will not work. On iPhone, close this tab, open the link again in Safari and tap Allow. Or tap the test again to play '+(mode==='pan'?'by swiping.':'without it.');
+  note.textContent='Motion is off, so tilting will not work. On iPhone, close this tab, open the link again in Safari and tap Allow. Or tap the test again to play '+(mode==='pan'||mode==='mix'?'by swiping.':'without it.');
   return
  }
  box.hidden=true;gear.hidden=false;
@@ -290,8 +299,9 @@ function labOpen(){
 }
 window.addEventListener('keydown',e=>{
  // Arrow keys flick the pan on a computer.
- const way={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];
- if(labMode==='pan'&&way&&!paused&&!settings.open&&!e.repeat){
+ // With spins in play, left and right arrows turn the tray and I J K L flick.
+ const way=(labMode==='pan'?{ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}:{j:'left',l:'right',i:'up',k:'down'})[e.key];
+ if(labFlicks()&&way&&!paused&&!settings.open&&!e.repeat){
   e.preventDefault();e.stopImmediatePropagation();advance(time());labToss(way)
  }
  if(!ui('lab').hidden)e.stopImmediatePropagation()

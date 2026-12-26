@@ -34,18 +34,20 @@ swap(' if(action||spin||t>=startSlide){\n  queued=side;'," if(labMode==='pan')re
 swap('    dir*=-1;beginTurn(waitUntil);continue','    const keep=action.keep,before=angle;\n    if(!keep)dir*=-1;\n    beginTurn(waitUntil);if(keep)labRestart=before;continue');
 swap(' if(guideHold)sec=t;\n while(true){',' let labRestart=null;\n if(guideHold)sec=t;\n labHold(sec);\n while(true){');
 swap(' K=arenaScale;cx=360;cy=arenaY(t,spin?t-spin.start:null);\n}',' if(labRestart!=null)labSmooth(labRestart);\n labAngle();labFollow();\n K=arenaScale;cx=360;cy=arenaY(t,spin?t-spin.start:null)+labLift();\n}');
+// A flick can land mid-roll. Ease the tray into its next roll instead of snapping.
+swap('   if(sec<landAt)break;\n   settle(landAt)',"   if(sec<landAt)break;\n   const tossed=path.toss&&labMode==='mix'?angle:null;\n   settle(landAt);if(tossed!=null&&!action)labRestart=tossed");
 // Drawing.
 swap('  const px=lerp(x,a,slide),py=lerp(y,b,slide);\n  return {x:px,','  const [px,py,lift]=labPose(o,slide,x,y,a,b);\n  return {lift,x:px,');
 swap(' for(let e of ft)if(e.size>.005)box(e.x,e.y,e.color,e.size,false,false,e.flash*.59);',' for(let e of ft)if(e.size>.005)labBox(e);');
 swap('  lane[i].lit=elapsed>=i*period/4',"  lane[i].lit=labMode!=='pan'&&elapsed>=i*period/4");
 swap("guiding?'GUIDED':'SOLO'","guiding?'GUIDED':labTests[labMode]?.name||'SOLO'");
 swap(' opacity((finished()||!spinsLeft)?.47:1,()=>{uiButton(-1);uiButton(1)});',' if(!labControls())opacity((finished()||!spinsLeft)?.47:1,()=>{uiButton(-1);uiButton(1)});');
-swap('rollId<=3)msg=decks[deckIndex].hint;','(rollId<=4||labMode===\'pan\'))msg=labHint();');
+swap('rollId<=3)msg=decks[deckIndex].hint;','(rollId<=4||labFlicks()))msg=labHint();');
 swap("'One spin left. Waiting is free.'","labMode==='pan'?'One flick left.':'One spin left. Waiting is free.'");
 swap('showRoll();controls();paintSpinBonus()','showRoll();labText();controls();paintSpinBonus()');
 // Touch.
 swap('   activeTouch={id:e.pointerId,x,y};','   activeTouch={id:e.pointerId,x,y};labGrab=labTileAt(x,y);');
-swap(' if(abs(dx)>=44&&abs(dx)>abs(dy)*.9){',` if(labGrab||labMode==='pan'){
+swap(' if(abs(dx)>=44&&abs(dx)>abs(dy)*.9){',` if(labGrab||labFlicks()){
   if(Math.hypot(dx,dy)<30)return;
   activeTouch=null;advance(time());
   if(labGrab)labPushSwipe(dx,dy);
