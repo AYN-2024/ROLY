@@ -1,16 +1,16 @@
 // ROLY control tests. build.mjs places this file inside the game's own closure,
 // so it can read and change the live game state. Only the /lab/ page has it.
 const labTests={
- mix:{name:'PAN + SPIN',from:0,title:'Pan and spin',
+ mix:{name:'FLICK+SPIN',from:0,title:'Flick and spin',
   how:'The tray rolls by itself. Tap to turn it. From deck 4, flick your phone to send the tiles flying.',cost:'10 spins and 10 flicks. You can also swipe the board.',
-  hint:'Tap to turn. Flick your phone to toss.',motion:true},
+  hint:'Tap to turn. Flick your phone to move the tiles.',motion:true},
  tilt:{name:'TILT',from:3,title:'Hold the tray',
   how:'The tray rolls by itself. Tilt your phone the other way and the tiles stay put.',cost:'Each hold costs 1 spin.',
   hint:'Tilt against the roll to hold the tiles.',motion:true},
  push:{name:'PUSH',from:3,title:'Push one tile',
   how:'Put a finger on a tile and flick it one square, any direction.',cost:'Each push costs 1 spin.',
   hint:'Flick one tile to push it a square.'},
- pan:{name:'PAN',from:0,title:'Flip the pan',
+ pan:{name:'FLICK',from:0,title:'Flick only',
   how:'The tray waits for you. Flick your phone left, right, up or down and the tiles fly that way.',cost:'Each flick costs 1 spin. You can also swipe the board.',
   hint:'Flick your phone. The tiles fly that way.',motion:true}
 };
@@ -22,9 +22,13 @@ const labFlicks=()=>labMode==='pan'||labPans();
 const labPanFrom=3,labFull=10;
 const labClassic=()=>labMode==='mix'&&deckIndex<labPanFrom;
 const labPans=()=>labMode==='mix'&&deckIndex>=labPanFrom;
-let pansLeft=0,labTeaching=false;
+let pansLeft=0,labTeaching=false,labWrong=-9;
 // Deck order for pan and spin, easiest first by scripted play with both moves.
 const labOrder=[1,2,3,4,5,7,10,12,14,8,13,11,6,18,16,9,20,19,15,17],labDecks=[...decks];
+// Fewest moves, spins plus flicks, that can clear each deck in this order. Found by
+// exhaustive search. Decks 1 to 3 have spins only.
+const labFewest=[1,1,2,2,2,2,3,3,3,2,3,3,2,3,5,3,4,4,4,4];
+let labMoved=0,labBests=[];
 let labMode='',labNote=null,labGrab=null,labPushed=null,labPushNext=null,labTossNext=0,labJolt=null,labStarting=false;
 
 // Phone attitude. x is the lean to the right, y is the top edge coming up, in degrees,
@@ -96,13 +100,30 @@ function labHoldTeach(){
  labTeaching=true;guideHold=true;guideStop=Infinity;tip={side:99};
  activeTouch=null;displayed=score;events=[];return true
 }
+// The lesson only takes a flick down. Any other flick gets a sound and a reminder.
+// The game clock is stopped here, so this keeps its own time and draws itself.
+const labWrongAge=()=>performance.now()/1000-labWrong;
+function labRefuse(){
+ const drawing=labWrongAge()<1.1;
+ labWrong=performance.now()/1000;
+ snd('landR',t,.5);labBuzz(18);
+ if(drawing)return;
+ const draw=()=>{
+  if(!labTeaching||paused)return;
+  render(t);
+  if(labWrongAge()<1.1)requestAnimationFrame(draw)
+ };
+ draw()
+}
 function labTeachText(){
- heavy(rollId===1?'NEW: FLICK THE PAN':'AND AGAIN',360,934,51,mint,'center',622,ink,3);
+ const wrong=labWrongAge()<1.1;
+ heavy(wrong?'FLICK DOWN':rollId===1?'NEW: THE FLICK':'AND AGAIN',360,934,51,wrong?'#ff9382':mint,'center',622,ink,3);
  label(labTilt.seen?'Flick your phone toward you. The tiles fly down.':'Swipe down on the board. The tiles fly down.',360,986,33,ice,'Geo','center',650)
 }
 function labTeachControls(){
  inactiveTurn(-1);inactiveTurn(1);
- scope(()=>{c.translate(360,856);c.rotate(pi/2);chevron(0,0,1,22,mint,11)});
+ const age=labWrongAge(),wrong=age<1.1;
+ scope(()=>{c.translate(360,856+(wrong?16*abs(sin(age*9))*(1-age/1.1):0));c.rotate(pi/2);chevron(0,0,1,wrong?28:22,wrong?'#ff9382':mint,11)});
  label('Flicks have their own count. You get 10.',360,1220,33,ice)
 }
 function labPanRow(){
@@ -122,6 +143,26 @@ function labBonus(){
  if(!labPans())return bonusText(trail.earned);
  const s=trail.earned,p=trail.pans;
  return s&&p?'+1 BOTH':s?'+1 SPIN':'+1 FLICK'
+}
+// The badge shows the same sign as the counter it fills.
+function labBonusIcon(){
+ const flick=labPans()&&trail.pans,spins=!flick||trail.earned;
+ if(spins)turnIcon(flick?-122:-107,0,1,flick?15:20,gold,flick?6:7.5);
+ if(flick)scope(()=>{c.translate(spins?-84:-107,0);c.rotate(-pi/2);chevron(0,0,1,spins?12:16,'#7fd4ff',spins?6:8)})
+}
+// Best score: spins and flicks used, counting any that were undone with Rewind.
+const labBestKey=()=>progressKey+'.best';
+function labBest(){
+ if(labMode!=='mix'||usedGuide)return;
+ labBests[deckIndex]=min(labBests[deckIndex]??Infinity,labMoved);
+ try{window.localStorage.setItem(labBestKey(),JSON.stringify(labBests))}catch{}
+}
+function labResult(){
+ if(labMode!=='mix')return completed.size===decks.length?'All 20 cleared!':score+' tiles  •  '+(usedGuide?'Guided':'Solo');
+ const fewest=labFewest[deckIndex],moves=n=>n+(n===1?' move':' moves');
+ if(usedGuide)return 'Guided  •  Perfect is '+moves(fewest);
+ if(labMoved===fewest)return 'PERFECT!  '+moves(labMoved);
+ return 'You '+labMoved+'  •  Best '+labBests[deckIndex]+'  •  Perfect '+fewest
 }
 function labSmooth(before){labJolt={by:before-labLean()-angle,at:t}}
 
@@ -196,17 +237,24 @@ function labPush(q,by){
 function labToss(way){
  if(!labFlicks()||paused||finished()||lesson)return;
  if(labTeaching){
-  if(way!=='down')return;
-  labTeaching=false;releaseGuide()
+  if(way!=='down'){labRefuse();return}
+  labTeaching=false;labWrong=-9;releaseGuide()
  }
  const by=labStep[way];
- if(action||path.toss||labMode==='mix'&&t>=startSlide){labTossNext=by;return}
+ if(action||path.toss||labMode==='mix'&&t>=startSlide){
+  // Too late for this roll, so it waits for the next one. FLICK READY says so.
+  const due=labPans()?path.toss||path.removed>3:path.removed;
+  if(!due&&labBroke())return;
+  if(!labTossNext){snd('landR',t,.38);labBuzz(8)}
+  labTossNext=by;return
+ }
  labFly(by,t)
 }
 function labFly(way,now){
  if(labBroke())return;
  if(labPans())pansLeft--;else spinsLeft--;
  tally('flick');
+ labMoved++;
  // The flick is a screen direction. The board may be turned any way under it.
  const dx=way%5,dy=Math.trunc(way/5),n=mod4(heading),u=[1,0,-1,0][n],v=[0,1,0,-1][n];
  const by=dx*u+dy*v+5*(dy*u-dx*v);
@@ -390,6 +438,7 @@ function labText(){
  if(noRoute&&!spin&&!action)return;
  if(labMode==='tilt')labMeter();
  const y=labMode==='tilt'?917:960;
+ if(labTossNext){heavy('FLICK READY',360,y,46,gold,'center',622,ink,3);return}
  if(labNote&&t<labNote.until&&!action)heavy(labNote.text,360,y,labNote.text.length>12?38:46,labNote.color,'center',622,ink,3)
 }
 function labControls(){
@@ -404,7 +453,7 @@ function labControls(){
 function labHint(){
  if(labMode==='pan'&&!labTilt.seen)return 'Swipe the board. The tiles fly that way.';
  if(labClassic())return decks[deckIndex].hint;
- if(labMode==='mix'&&!labTilt.seen)return 'Tap to turn. Swipe the board to toss.';
+ if(labMode==='mix'&&!labTilt.seen)return 'Tap to turn. Swipe the board to flick.';
  if(labMode==='tilt'&&!labTilt.seen)return 'No motion here. Open this on a phone.';
  return labTests[labMode]?.hint||''
 }
@@ -413,10 +462,12 @@ function labLoad(mode){
  progressKey='roly.lab.'+mode+(mode==='mix'?'.v2':'.v1');
  const order=mode==='mix'?labOrder.map(n=>labDecks[n-1]):labDecks;
  order.forEach((d,i)=>decks[i]=d);
- completed.clear();solo.clear();
+ completed.clear();solo.clear();labBests=[];
  try{
   const saved=JSON.parse(window.localStorage.getItem(progressKey)||'null');
   for(const i of saved?.all||[])if(decks[i]){completed.add(i);solo.add(i)}
+  const best=JSON.parse(window.localStorage.getItem(labBestKey())||'null');
+  if(Array.isArray(best))best.forEach((n,i)=>{if(decks[i]&&Number.isInteger(n)&&n>=labFewest[i])labBests[i]=n})
  }catch{}
  let first=labTests[mode].from;
  while(completed.has(first)&&first<decks.length-1)first++;
