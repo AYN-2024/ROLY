@@ -17,9 +17,8 @@ function between(from,to){
  return game.slice(a,b+to.length)
 }
 // The notes come from the shared home page, so a change to the rules text lands here too.
-const notes=between('<ul id="homeNotes">','</ul>').slice('<ul id="homeNotes">'.length,-'</ul>'.length)
- // Titles only. New players skip sentences, and the first decks show each move.
- .replace(/<\/strong>[^<]*/g,'</strong>').replace('You turn it','Tap to turn it');
+// They sit under Settings, How to Play. New players start on deck 1, which shows each move.
+const notes=between('<ul id="homeNotes">','</ul>').slice('<ul id="homeNotes">'.length,-'</ul>'.length);
 
 swap('<title>ROLY tests</title>','<title>ROLY</title>');
 swap('<meta name="robots" content="noindex">\n','');
@@ -37,7 +36,9 @@ swap("const only=new URL(window.location.href).searchParams.get('try');","const 
 // Play opens the deck picked on the home or decks screen.
 swap(' selectDeck(first,false)\n}',' selectDeck(shellPick,false)\n}');
 swap("ui('labBack').addEventListener('click',labMenu);","ui('labBack').addEventListener('click',shellHome);");
-swap(" ui('howToPlay').hidden=ui('guideRow').hidden=!!intro;"," ui('howToPlay').hidden=ui('labBack').hidden=!!intro||!ui('home').hidden;\n ui('guideRow').hidden=!!intro;");
+swap(" ui('howToPlay').hidden=ui('guideRow').hidden=!!intro;"," ui('howToPlay').hidden=!!intro;ui('labBack').hidden=!!intro||!ui('home').hidden;\n ui('guideRow').hidden=!!intro;");
+// How to Play opens the notes. The older pages only teach spinning.
+swap('settings.close();gear.blur();openSound();startIntro(true);animate()','shellHelp()');
 swap("if(e.key==='Enter'&&e.target!==ui('homePlay')&&e.target!==gear","if(e.key==='Enter'&&!e.target.closest?.('button')");
 swap('advance(0);labOpen();','advance(0);labOpen();shellOpen();');
 swap('// The illustrated rules are a separate',read('view.js')+'\n// The illustrated rules are a separate');

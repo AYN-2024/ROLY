@@ -1,9 +1,9 @@
-// The AYN shell around ROLY: opening screen, home, decks and settings.
+// The AYN shell around ROLY: opening screen, home, decks, how to play and settings.
 // build.mjs places this inside the game's own closure. It never touches the rules.
-let shellPick=0,shellNote='';
+let shellPick=0,shellFrom='';
 function shellRefresh(){
  ui('shellCount').textContent=completed.size+' / '+decks.length;
- ui('homePlay').firstChild.textContent='PLAY DECK '+(shellPick+1);
+ ui('homePlay').firstChild.textContent=shellPick||completed.size?'PLAY DECK '+(shellPick+1):'PLAY';
  ui('shellDecks').replaceChildren(...decks.map((d,i)=>{
   const b=document.createElement('button'),done=completed.has(i);
   b.type='button';b.className=done?'done':'';b.textContent=i+1;
@@ -19,17 +19,30 @@ function shellRefresh(){
  }))
 }
 function shellShow(view){ui('home').dataset.view=view;shellRefresh()}
+// The notes open over the home screen or over a game, and go back to where they came from.
+function shellHelp(){
+ shellFrom=ui('home').hidden?paused?'paused':'playing':ui('home').dataset.view;
+ closeSettings();
+ if(shellFrom==='playing')pause();
+ ui('shellHelpDone').firstChild.textContent=ui('home').hidden?'BACK TO GAME':'GOT IT';
+ gear.hidden=true;ui('home').hidden=false;shellShow('help')
+}
+function shellLeaveHelp(){
+ if(shellFrom==='home'||shellFrom==='decks'){shellShow(shellFrom);return}
+ ui('home').hidden=true;gear.hidden=false;
+ if(shellFrom==='playing')resume();else render(t)
+}
+function shellBack(){if(ui('home').dataset.view==='help')shellLeaveHelp();else shellShow('home')}
 // Going home keeps the deck you were on, or moves on if you had just cleared it.
 function shellHome(){
  if(settings.open)settings.close();
  shellPick=victory<Infinity?firstOpen():deckIndex;
  // Someone already playing by swiping is not told about motion a second time.
  const warned=ui('lab').dataset.warned;
- labHome();shellShow('home');ui('homeNote').textContent=shellNote;
+ labHome();shellShow('home');ui('homeNote').textContent='';
  if(warned)ui('lab').dataset.warned=warned
 }
 function shellOpen(){
- shellNote=ui('homeNote').textContent;
  // Anyone who played this game on the test page keeps their decks and best scores.
  try{
   const from='roly.lab.mix.v2',to='roly.shell.mix.v2',store=window.localStorage;
@@ -38,7 +51,8 @@ function shellOpen(){
   }
  }catch{}
  labLoad('mix');shellPick=firstOpen();shellShow('home');
- ui('shellBack').addEventListener('click',()=>shellShow('home'));
+ ui('shellBack').addEventListener('click',shellBack);
+ ui('shellHelpDone').addEventListener('click',shellLeaveHelp);
  ui('shellDecksOpen').addEventListener('click',()=>shellShow('decks'));
  ui('shellGear').addEventListener('click',openSettings);
  ui('home').addEventListener('pointerdown',e=>{if(e.target.closest('button'))labBuzz(8)});
@@ -49,7 +63,12 @@ function shellOpen(){
  splash.addEventListener('pointerdown',leave);
  window.addEventListener('keydown',e=>{
   if(splash.isConnected){e.preventDefault();e.stopImmediatePropagation();leave();return}
-  if(e.key==='Escape'&&!ui('home').hidden&&!settings.open)shellShow('home')
+  if(ui('home').hidden||settings.open)return;
+  const help=ui('home').dataset.view==='help';
+  if(e.key==='Escape'||help&&e.key==='Enter'&&!e.target.closest?.('button')){
+   // The game under the notes must not see the key that closed them.
+   e.preventDefault();e.stopImmediatePropagation();shellBack()
+  }
  },true);
  setTimeout(leave,1400)
 }
