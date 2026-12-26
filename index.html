@@ -254,7 +254,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(max-height:480px){#settings{padding:13px 18px;border-radius:17px}#settings .block{padding:6px 0}#settings h2{font-size:27px}#settings #done{height:41px}#settings p{margin:0 0 3px}}
 </style>
 <div id="stage">
-<canvas id="game" aria-label="ROLY Spin. Clear every tile on all twenty decks. Gold lights climb from the bottom of the side that tiles slide toward. Guide starts on. Press Enter or tap the highlighted move. Use the gear to set Music, Sound FX and Guide. Press G to switch between guided and solo play. Decks one through five refill your ten spins if you run out. Unlimited automatic rolls. Start each deck with 10 board spins. Every three tiles cleared earn one more spin. Line up three tiles of the same color. Swipe, tap Spin Left or Spin Right, or use the arrow keys. Rolls are free. Metal blocks stop tiles. Spin right on Deck one. Spin left on Deck two. On Deck three press Enter to watch the demo. Tap Left then Right before the tiles slide to queue your second spin. H previews the next two rolls. U rewinds an out-of-reach position. S opens Settings. M toggles sound. P pauses. R restarts. Enter retries or advances after a result."></canvas>
+<canvas id="game" aria-label="ROLY Spin. Clear every tile on all twenty decks. Gold lights climb from the bottom of the side that tiles slide toward. Guide is on for decks one through five, then turns off unless you switch it on. Press Enter or tap the highlighted move. Use the gear to set Music, Sound FX and Guide. Press G to switch between guided and solo play. Decks one through five refill your ten spins if you run out. Unlimited automatic rolls. Start each deck with 10 board spins. Every three tiles cleared earn one more spin. Line up three tiles of the same color. Swipe, tap Spin Left or Spin Right, or use the arrow keys. Rolls are free. Metal blocks stop tiles. Spin right on Deck one. Spin left on Deck two. On Deck three press Enter to watch the demo. Tap Left then Right before the tiles slide to queue your second spin. H previews the next two rolls. U rewinds an out-of-reach position. S opens Settings. M toggles sound. P pauses. R restarts. Enter retries or advances after a result."></canvas>
 <div id="introButtons" hidden>
  <span id="tourMessage" aria-live="polite"></span>
  <button id="tourNext" type="button" aria-describedby="tourMessage" aria-label="Watch a roll"></button>
@@ -284,7 +284,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div id="guideRow" class="block guideRow">
   <div class="row"><span class="item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.8"/><path d="m16.5 7.5-2.3 6.7-6.7 2.3 2.3-6.7z"/></svg>Guide</span>
    <button id="guideToggle" type="button" role="switch" aria-label="Guide" aria-checked="true"></button></div>
-  <p>Pause at each suggested move.</p>
+  <p>Shows each move on decks 1 to 5. Turn it on to use it on any deck.</p>
  </div>
  <button id="retryAudio" type="button" hidden>Tap to retry audio</button>
  <button id="howToPlay" type="button">HOW TO PLAY</button>
@@ -697,26 +697,42 @@ function rotateString(text,k){
 }
 
 
-const progressKey='roly.twenty.ramp.v3',guideKey='roly.twenty.ramp.guide.v3';
+const progressKey='roly.twenty.ramp.v3',guideKey='roly.twenty.ramp.guide.v3',bestKey='roly.twenty.ramp.best.v3';
 const completed=new Set(),solo=new Set();
-let usedGuide=false,guideDefault=true;
+let usedGuide=false,guideChoice=null;
+// Guide teaches the first five decks, then hands over. A player who sets the
+// switch keeps that choice on every deck.
+const guidedDecks=5;
+const guideFor=i=>guideChoice??i<guidedDecks;
+// Fewest spins that can clear each deck, found by exhaustive search.
+const fewestSpins=[1,1,2,3,3,3,5,4,5,6,5,7,7,7,8,8,7,7,9,8];
+const bestSpins=Array(decks.length).fill(null);
 try{
  const storage=window.localStorage;
- guideDefault=storage.getItem(guideKey)!=='0';
+ const choice=storage.getItem(guideKey);
+ if(choice!==null)guideChoice=choice!=='0';
  const valid=i=>Number.isInteger(i)&&i>=0&&i<decks.length;
  const saved=JSON.parse(storage.getItem(progressKey)||'null');
  if(saved){
   for(const i of saved.all||[])if(valid(i))completed.add(i);
   for(const i of saved.solo||[])if(completed.has(i))solo.add(i)
  }
+ const best=JSON.parse(storage.getItem(bestKey)||'null');
+ if(Array.isArray(best))best.forEach((n,i)=>{if(valid(i)&&Number.isInteger(n)&&n>=fewestSpins[i])bestSpins[i]=n})
 }catch{}
 function firstOpen(){const j=decks.findIndex((d,i)=>!completed.has(i));return j<0?0:j}
 function markClear(){
  if(state!==emptyDeck)return;
+ const before=completed.size;
  completed.add(deckIndex);
- if(!usedGuide)solo.add(deckIndex);
- try{window.localStorage.setItem(progressKey,JSON.stringify({all:[...completed],solo:[...solo]}))}catch{}
+ finishedAll=before<decks.length&&completed.size===decks.length;
+ if(!usedGuide){
+  solo.add(deckIndex);
+  bestSpins[deckIndex]=min(bestSpins[deckIndex]??Infinity,spinsUsed)
+ }
+ try{window.localStorage.setItem(progressKey,JSON.stringify({all:[...completed],solo:[...solo]}));window.localStorage.setItem(bestKey,JSON.stringify(bestSpins))}catch{}
 }
+let spinsUsed=0,finishedAll=false;
 let deckIndex=0, state, score, phase, heading, spin, queued, dir, path, action, startAt, startSlide, landAt, victory, events, displayed, lastTap, tapSide, rollId, trail, goal, born, waitUntil, lastSpin, paused=false;
 let theta=0,ca=1,sa=0;
 let audioReady=false;
@@ -732,7 +748,7 @@ function reset(i,now){
  t=now;state=decks[deckIndex].b;goal=decks[deckIndex].g;
  score=displayed=0;heading=queued=0;dir=1;rollId=0;events=[];trail=null;
  born=t;defeat=victory=Infinity;lastTap=lastSpin=-100;tapSide=0;
- spinsLeft=startingSpins;refillUntil=-1;
+ spinsLeft=startingSpins;refillUntil=-1;spinsUsed=0;finishedAll=false;
  beginTurn(t);
  if(audioReady)snd('spawn2',now,.76)
 }
@@ -749,7 +765,7 @@ function beginTurn(now){
 function startSpin(side,now){
  if(openingTip&&!lesson&&(deckIndex<2||rollId===2))openingTip=false;
  // Only a rotation that actually starts costs a spin. Queuing is free.
- spinsLeft--;
+ spinsLeft--;spinsUsed++;
  spin={side,start:now,from:heading};
  heading+=side;
  lastSpin=now;
@@ -836,7 +852,10 @@ function advanceRoll(sec){
  angle=-dir*.0785*cos(pi*phase/period)*(1-rise(t-resultAt(),0,.6));
  K=arenaScale;cx=360;cy=arenaY(t,spin?t-spin.start:null);
 }
+// A tile that cannot slide leans into whatever stops it, then settles back.
+const blockedNudge=.085;
 function poses(){
+ const n=mod4(heading),push=dir*[1,-1,-1,1][n],pushX=n%2?0:push,pushY=n%2?push:0;
  const age=action?t-action.now:-1;
  const slide=action?1:progress({start:startSlide-startAt},phase,period);
  const layer=path.tiles;
@@ -848,7 +867,8 @@ function poses(){
   const entry=U((t-born)/.19);
   const bornProgress=1;
   const size=(E(bornProgress)+.068*sin(pi*bornProgress))*(1+swell)*(1-vanish*vanish)*(1+.056*sin(entry*pi));
-  const px=lerp(x,a,slide),py=lerp(y,b,slide);
+  const nudge=o.from===o.to?blockedNudge*sin(pi*U(slide/.5)):0;
+  const px=lerp(x,a,slide)+nudge*pushX,py=lerp(y,b,slide)+nudge*pushY;
   return {x:px,y:py,from:o.from,to:o.to,color:o.color,depth:sa*px+ca*py,size,flash}
  }).sort((a,b)=>a.depth-b.depth)
 }
@@ -992,7 +1012,7 @@ let noRoute=false;
 function showRetryHint(){return noRoute&&!guiding&&!paused&&!finished()&&!spin&&!action&&!queued}
 // Optional, self-paced play. Search only legal actions, including a free roll,
 // in the same coordinate system and with the same credits as the live game.
-let guiding=guideDefault, guideHold=false, guideStop=Infinity, tip=null;
+let guiding=false, guideHold=false, guideStop=Infinity, tip=null;
 function lessonSuffix(b,d,h,idx){
  const deck=decks[idx];
  let pos=deck.b,way=1,yaw=0;
@@ -1091,7 +1111,7 @@ function inactiveTurn(side){
 const keySide=k=>'L.R'.indexOf(k)-1;
 const directionName=k=>k==='L'?'Left':k==='R'?'Right':'Wait';
 function snapshotRoll(){
- return {state,dir,heading,score,spinsLeft,rollId}
+ return {state,dir,heading,score,spinsLeft,spinsUsed,rollId}
 }
 function rememberRoll(){
  if(lesson)return;
@@ -1136,7 +1156,7 @@ function lossCopy(){
  return 'No winning route from here.'
 }
 function restoreRoll(s,now){
- state=s.state;dir=s.dir;heading=s.heading;score=displayed=s.score;spinsLeft=s.spinsLeft;
+ state=s.state;dir=s.dir;heading=s.heading;score=displayed=s.score;spinsLeft=s.spinsLeft;spinsUsed=s.spinsUsed;
  rollId=s.rollId-1;queued=0;events=[];trail=null;action=spin=null;
  defeat=victory=waitUntil=guideStop=Infinity;
  lastSpin=lastTap=-100;tapSide=0;refillUntil=-1;activeTouch=null;
@@ -1322,7 +1342,7 @@ function releaseGuide(){
 function toggleGuide(){
  if(lesson)endDemo();
  if(openingTip){
-  trial=0;guiding=!guiding;if(guiding)usedGuide=true;
+  trial=0;guideChoice=guiding=!guiding;if(guiding)usedGuide=true;
   try{window.localStorage.setItem(guideKey,guiding?'1':'0')}catch{}
   render(t);return
  }
@@ -1337,6 +1357,7 @@ function toggleGuide(){
   if(!action&&!spin&&!queued&&t<startSlide&&t-startAt>.19)holdGuide();
   else if(!action&&!spin&&!queued&&t-startAt<=.19)scheduleGuide(startAt)
  }
+ guideChoice=guiding;
  try{window.localStorage.setItem(guideKey,guiding?'1':'0')}catch{}
  render(t)
 }
@@ -1492,7 +1513,7 @@ function controls(){
    label(resultLabel,339,1092,51,ink,'TitleBar');
    if(lost)turnIcon(510,1074,-1,18,ink,6);
    else chevron(526,1074,1,14,ink,7);
-   label(lost?'Clear 3 tiles to earn another spin.':completed.size+' of '+decks.length+' decks cleared  •  '+solo.size+' solo',360,1211,29,'#c2dff6')
+   label(lost?'Clear 3 tiles to earn another spin.':guiding&&!last&&!guideFor(deckIndex+1)?'Guide turns off now. Deck '+(deckIndex+2)+' is all you.':completed.size+' of '+decks.length+' decks cleared  •  '+solo.size+' solo',360,1211,29,'#c2dff6')
   });return
  }
  if(finished()||spin&&!action&&score+path.removed===goal){
@@ -1648,6 +1669,13 @@ function paintSpinBonus(){
   heavy(bonusText(trail.earned),30,21,64,gold,'center',206,ink,3)
  })
 }
+// Only a clear without Guide, Demo or Rewind sets a best.
+function resultLine(){
+ const fewest=fewestSpins[deckIndex],spins=n=>n+(n===1?' spin':' spins');
+ if(usedGuide)return 'Guided  •  Perfect is '+spins(fewest);
+ if(spinsUsed===fewest)return 'PERFECT!  '+spins(spinsUsed);
+ return 'You '+spinsUsed+'  •  Best '+bestSpins[deckIndex]+'  •  Perfect '+fewest
+}
 function success(){
  const elapsed=t-victory;
  if(elapsed<0)return;
@@ -1661,8 +1689,8 @@ function success(){
    diamond(0,-151,47,40,'#ffcf30',ink,6);
    diamond(0,-151,38,32,null,'#fff19d',3);
    for(const [w,col] of [[14,ink],[7,white]]){line([-16,-152],[-4,-140],col,w);line([-4,-140],[17,-163],col,w)}
-   heavy('DECK CLEAR!',0,-70,65,white,'center',403,ink,2);
-   label(completed.size===decks.length?'All 20 cleared!':score+' tiles  •  '+(usedGuide?'Guided':'Solo'),0,108,36,ice);
+   heavy(finishedAll?'ALL 20 CLEAR!':'DECK CLEAR!',0,-70,65,white,'center',403,ink,2);
+   label(resultLine(),0,108,36,!usedGuide&&spinsUsed===fewestSpins[deckIndex]?gold:ice,'Geo','center',394);
    for(let s of [-1,1]){sparkle(s*160,-178,16+6*sin(elapsed*6),elapsed,gold);sparkle(s*192,-198,7,-elapsed,white)}
  });
  for(let i=0;i<58;i++){
@@ -1727,7 +1755,9 @@ function screenPoint(e){
  let b=canvas.getBoundingClientRect();
  return [(e.clientX-b.left)*720/b.width,(e.clientY-b.top)*1280/b.height]
 }
-function selectDeck(i,guide=guiding){
+function selectDeck(i,guide){
+ const next=(i+decks.length)%decks.length;
+ guide??=next===deckIndex?guiding:guideFor(next);
  activeTouch=null;releaseGuide();guiding=guide;
  reset(i,t);render(t)
 }
@@ -2135,7 +2165,9 @@ function launchDeck(){
  try{window.history.replaceState(window.history.state,'',url.href)}catch{}
  return showIntroAtLaunch?0:target-1
 }
-reset(launchDeck(),0);
+const launch=launchDeck();
+guiding=guideFor(launch);
+reset(launch,0);
 let seenIntro=false;
 try{seenIntro=window.localStorage.getItem(introKey)==='1'}catch{}
 if(showIntroAtLaunch||(!seenIntro&&deckIndex===0&&!completed.has(0))){
