@@ -71,7 +71,7 @@ swap('function holdGuide(){','function holdGuide(){\n if(labHoldTeach())return;'
 swap('function guideControls(){','function guideControls(){\n if(labTeaching){labTeachControls();return}');
 swap('function showRoll(){','function showRoll(){\n if(labTeaching){labTeachText();return}');
 // Drawing.
-swap('  const px=lerp(x,a,slide),py=lerp(y,b,slide);\n  return {x:px,','  const [px,py,lift]=labPose(o,slide,x,y,a,b);\n  return {lift,x:px,');
+swap('  const px=lerp(x,a,slide),py=lerp(y,b,slide);\n  return {x:px,','  const [px,py,lift]=labPose(o,slide,x,y,a,b);\n  return {lift,still:o.from===o.to,x:px,');
 // A flicked tile turns over in the air, with no contact shadow stuck to it.
 swap('P:(x,y,z=0)=>P(x,y,z+elevation)','face:()=>labFace(),P:(x,y,z=0)=>labPoint(x,y,z)');
 swap("    pos(.009,.92,.118,'#0814285e',null,0,.075);\n    pos(.022,","    const face=o.face();\n    if(!face)pos(.009,.92,.118,'#0814285e',null,0,.075);\n    pos(.022,");
@@ -105,6 +105,8 @@ swap('if(!intro)openHome();','');
 swap("ui('homePlay').addEventListener('click',()=>{ui('home').hidden=true;resume()});","ui('homePlay').addEventListener('click',()=>labStart('mix'));");
 // Pan and spin shares the home page, with one more rule and a way to the other tests.
 swap(' </ul>\n <button id="homePlay" type="button">PLAY</button>',read('home.html'));
+// The tap symbol people know from their phones, instead of a turning arrow.
+swap(`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="20" width="24" height="24" rx="5" fill="#203653" stroke="#688aa4" stroke-width="2.5" transform="rotate(20 32 32)"/><path d="M12 38a21 21 0 1 0 4-19" fill="none" stroke="#ffda52" stroke-width="5" stroke-linecap="round"/><path d="M15 8v12h12" fill="none" stroke="#ffda52" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffda52" d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74c-3.6-.76-3.54-.75-3.67-.75-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>`);
 swap('You start with 10 spins.','You get 10 spins.');
 swap('They clear and earn you a spin.','They clear and earn a move back.');
 swap('// The illustrated rules are a separate',read('controls.js')+'\n// The illustrated rules are a separate');
