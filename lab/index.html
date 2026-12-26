@@ -255,6 +255,40 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(max-height:480px){#settings{padding:13px 18px;border-radius:17px}#settings .block{padding:6px 0}#settings h2{font-size:27px}#settings #done{height:41px}#settings p{margin:0 0 3px}}
 </style>
 <style>
+#home{position:fixed;inset:0;z-index:5;box-sizing:border-box;overflow:auto;touch-action:pan-y;padding:max(20px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom));background:linear-gradient(#0c6084,#0a3c60 45%,#061328);color:#f5fbff;font:700 17px/1.3 Geo,sans-serif}
+#home[hidden]{display:none}
+#home>div{max-width:420px;min-height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center}
+#home h1{margin:0 0 14px;font:700 64px/1 TitleBar,Impact,sans-serif;transform:skew(-7deg);text-shadow:0 5px #071225}
+#home h1 b{color:#ffda52}#home h1 i{font-style:normal;color:#ff746b}
+#home ul{list-style:none;margin:0 0 18px;padding:0}
+#home li{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid #34526b}
+#home li:last-child{border:0}
+#home li svg{flex:none;width:64px;height:64px}
+#home strong{display:block;font:700 25px/1.1 TitleBar,Impact,sans-serif;color:#5ffcdc}
+#home button{cursor:pointer;touch-action:manipulation}
+#home button:focus-visible{outline:3px solid #ffda4e;outline-offset:3px}
+#homePlay{width:100%;min-height:66px;border:2px solid #ffec9c;border-radius:22px;background:linear-gradient(#fff2ac,#ffda50 50%,#ffae30);box-shadow:0 6px #91611c;color:#06172c;font:700 36px/1 TitleBar,Impact,sans-serif}
+#homePlay:active{transform:translateY(4px);box-shadow:0 2px #91611c}
+#settingsButton{z-index:6}
+@media(max-height:620px){#home h1{font-size:46px;margin-bottom:4px}#home li{padding:6px 0}#home li svg{width:48px;height:48px}#home strong{font-size:21px}#home ul{margin-bottom:10px}#homePlay{min-height:54px}}
+</style>
+<div id="home" hidden><div>
+ <h1>R<b>O</b>L<i>Y</i></h1>
+ <ul id="homeNotes">
+  <li><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(9 32 32)"><rect x="5" y="20" width="54" height="28" rx="6" fill="#203653" stroke="#688aa4" stroke-width="2.5"/><path d="M54.5 25v5M54.500 38v5" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/><rect x="29" y="25" width="18" height="18" rx="4" fill="#269aff" stroke="#d7f9ff" stroke-width="2"/><path d="M13 30h9M13 38h9" stroke="#bbecff" stroke-width="3" stroke-linecap="round"/></g></svg>
+   <div><strong>The tray rolls by itself</strong>Tiles slide one square toward the gold lights.</div></li>
+  <li><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="20" width="24" height="24" rx="5" fill="#203653" stroke="#688aa4" stroke-width="2.5" transform="rotate(20 32 32)"/><path d="M12 38a21 21 0 1 0 4-19" fill="none" stroke="#ffda52" stroke-width="5" stroke-linecap="round"/><path d="M15 8v12h12" fill="none" stroke="#ffda52" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   <div><strong>You turn it</strong>Tap Spin Left or Spin Right. You get 10 spins.</div></li>
+  <li><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#269aff" stroke="#d7f9ff" stroke-width="2"><rect x="3" y="23" width="18" height="18" rx="4"/><rect x="23" y="23" width="18" height="18" rx="4"/><rect x="43" y="23" width="18" height="18" rx="4"/></g><path d="M12 27l5 5-5 5-5-5zM32 27l5 5-5 5-5-5zM52 27l5 5-5 5-5-5z" fill="#fff"/><path d="M3 50h58" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/></svg>
+   <div><strong>Line up 3 of a color</strong>They clear and earn a move back. Clear every tile to win.</div></li>
+  <li><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="21" y="16" width="22" height="38" rx="5" fill="#203653" stroke="#bbecff" stroke-width="3" transform="rotate(14 32 35)"/><rect x="25" y="3" width="13" height="13" rx="3" fill="#ff5b59" stroke="#ffe1cf" stroke-width="2"/><path d="M10 24q-5 9 0 18M54 24q5 9 0 18" fill="none" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/></svg>
+   <div><strong>Flick your phone</strong>From deck 4 the tiles fly that way. You get 10 flicks.</div></li>
+ </ul>
+ <button id="homePlay" type="button">PLAY</button>
+ <p id="homeNote" aria-live="polite">Turn on portrait lock. If your phone asks for motion, tap Allow.</p>
+ <button id="homeTests" type="button">Other tests</button>
+</div></div>
+<style>
 #lab{position:fixed;inset:0;z-index:5;overflow:auto;touch-action:pan-y;box-sizing:border-box;padding:max(28px,env(safe-area-inset-top)) 20px 28px;background:linear-gradient(#0c6084,#0a3c60 45%,#061328);color:#f5fbff;font:700 18px/1.35 Geo,sans-serif}
 #lab[hidden],#settingsButton[hidden]{display:none}
 #lab>div{max-width:440px;margin:auto}
@@ -266,6 +300,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #lab strong{display:block;font:700 30px/1.1 TitleBar,Impact,sans-serif;color:#5ffcdc;margin-bottom:5px}
 #lab span,#lab em{display:block}
 #lab em{font-style:normal;color:#ffda52;margin-top:5px}
+#homeNote{margin:14px 0 4px;font-size:15px;text-align:center}
+#homeTests{align-self:center;min-height:44px;border:0;background:none;color:#bbecff;font:inherit;text-decoration:underline}
+#home li{padding:8px 0}
 #settings #labBack{width:100%;background:#193a54;border:1px solid #547794;border-radius:14px;height:46px;font-size:22px;color:#ceecff;margin-bottom:12px}
 </style>
 <div id="lab" hidden><div>
@@ -2398,7 +2435,7 @@ async function labStart(mode){
  if(labStarting)return;
  labStarting=true;
  openSound();
- const box=ui('lab'),note=ui('labNote');
+ const home=!ui('home').hidden,box=ui('lab'),note=ui(home?'homeNote':'labNote');
  let ok=true;
  if(labTests[mode].motion){
   note.textContent='Turning motion on. Allow it if your phone asks.';
@@ -2407,17 +2444,23 @@ async function labStart(mode){
  labStarting=false;
  if(!ok&&!box.dataset.warned){
   box.dataset.warned='1';
-  note.textContent='Motion is off, so tilting will not work. On iPhone, close this tab, open the link again in Safari and tap Allow. Or tap the test again to play '+(mode==='pan'||mode==='mix'?'by swiping.':'without it.');
+  note.textContent='Motion is off, so tilting will not work. On iPhone, close this tab, open the link again in Safari and tap Allow. Or tap '+(home?'Play':'the test')+' again to play '+(mode==='pan'||mode==='mix'?'by swiping.':'without it.');
   return
  }
- box.hidden=true;gear.hidden=false;
+ box.hidden=ui('home').hidden=true;gear.hidden=false;
  labLoad(mode);labTilt.base=null;
  resume()
+}
+// Pan and spin opens on the shared home page. The other tests keep the list.
+function labHome(){
+ pause();gear.hidden=true;ui('lab').hidden=true;
+ delete ui('lab').dataset.warned;
+ ui('home').hidden=false
 }
 function labMenu(){
  labReset();
  if(settings.open)settings.close();
- pause();gear.hidden=true;
+ pause();gear.hidden=ui('home').hidden=true;
  ui('labNote').textContent='Turn on portrait lock first, so the screen does not flip.';
  delete ui('lab').dataset.warned;
  ui('lab').hidden=false
@@ -2435,7 +2478,9 @@ function labOpen(){
   ui('labList').append(b)
  }
  ui('labBack').addEventListener('click',labMenu);
- labMenu()
+ ui('homeTests').addEventListener('click',labMenu);
+ ui('homeTests').hidden=only==='mix';
+ if(only&&only!=='mix'&&labTests[only])labMenu();else labHome()
 }
 window.addEventListener('keydown',e=>{
  // Arrow keys flick the pan on a computer.
@@ -2670,6 +2715,20 @@ function launchDeck(){
 reset(launchDeck(),0);
 // The rules pages open from Settings, or from an explicit ?intro=1 link.
 advance(0);labOpen();
+// The home page holds the rules on one screen, one tap from the board.
+function openHome(){
+ pause();
+ ui('homePlay').textContent=deckIndex?'PLAY DECK '+(deckIndex+1):'PLAY';
+ ui('home').hidden=false
+}
+ui('homePlay').addEventListener('click',()=>labStart('mix'));
+window.addEventListener('keydown',e=>{
+ // Game keys wait until the board is showing. Enter still presses Play.
+ if(ui('home').hidden||settings.open)return;
+ e.stopImmediatePropagation();
+ if(e.key==='Enter'&&e.target!==ui('homePlay')&&e.target!==gear&&!e.repeat){e.preventDefault();ui('homePlay').click()}
+},true);
+
 if(document.fonts)Promise.all([document.fonts.load('bold 65px TitleBar'),document.fonts.load('bold 39px Geo')]).then(()=>render(t)).catch(()=>{});
 
 })();

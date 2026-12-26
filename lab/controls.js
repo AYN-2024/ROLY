@@ -425,7 +425,7 @@ async function labStart(mode){
  if(labStarting)return;
  labStarting=true;
  openSound();
- const box=ui('lab'),note=ui('labNote');
+ const home=!ui('home').hidden,box=ui('lab'),note=ui(home?'homeNote':'labNote');
  let ok=true;
  if(labTests[mode].motion){
   note.textContent='Turning motion on. Allow it if your phone asks.';
@@ -434,17 +434,23 @@ async function labStart(mode){
  labStarting=false;
  if(!ok&&!box.dataset.warned){
   box.dataset.warned='1';
-  note.textContent='Motion is off, so tilting will not work. On iPhone, close this tab, open the link again in Safari and tap Allow. Or tap the test again to play '+(mode==='pan'||mode==='mix'?'by swiping.':'without it.');
+  note.textContent='Motion is off, so tilting will not work. On iPhone, close this tab, open the link again in Safari and tap Allow. Or tap '+(home?'Play':'the test')+' again to play '+(mode==='pan'||mode==='mix'?'by swiping.':'without it.');
   return
  }
- box.hidden=true;gear.hidden=false;
+ box.hidden=ui('home').hidden=true;gear.hidden=false;
  labLoad(mode);labTilt.base=null;
  resume()
+}
+// Pan and spin opens on the shared home page. The other tests keep the list.
+function labHome(){
+ pause();gear.hidden=true;ui('lab').hidden=true;
+ delete ui('lab').dataset.warned;
+ ui('home').hidden=false
 }
 function labMenu(){
  labReset();
  if(settings.open)settings.close();
- pause();gear.hidden=true;
+ pause();gear.hidden=ui('home').hidden=true;
  ui('labNote').textContent='Turn on portrait lock first, so the screen does not flip.';
  delete ui('lab').dataset.warned;
  ui('lab').hidden=false
@@ -462,7 +468,9 @@ function labOpen(){
   ui('labList').append(b)
  }
  ui('labBack').addEventListener('click',labMenu);
- labMenu()
+ ui('homeTests').addEventListener('click',labMenu);
+ ui('homeTests').hidden=only==='mix';
+ if(only&&only!=='mix'&&labTests[only])labMenu();else labHome()
 }
 window.addEventListener('keydown',e=>{
  // Arrow keys flick the pan on a computer.
