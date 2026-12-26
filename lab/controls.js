@@ -206,6 +206,7 @@ function labToss(way){
 function labFly(way,now){
  if(labBroke())return;
  if(labPans())pansLeft--;else spinsLeft--;
+ tally('flick');
  // The flick is a screen direction. The board may be turned any way under it.
  const dx=way%5,dy=Math.trunc(way/5),n=mod4(heading),u=[1,0,-1,0][n],v=[0,1,0,-1][n];
  const by=dx*u+dy*v+5*(dy*u-dx*v);

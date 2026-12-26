@@ -14,6 +14,13 @@ swap('<title>ROLY Spin • 20 Decks</title>','<title>ROLY tests</title>\n<meta n
 swap('<div id="stage">',read('menu.html')+'<div id="stage">');
 swap(' <button id="howToPlay" type="button">HOW TO PLAY</button>',' <button id="labBack" type="button">CHANGE TEST</button>\n <button id="howToPlay" type="button">HOW TO PLAY</button>');
 swap('<div id="guideRow" class="block guideRow">','<div id="guideRow" class="block guideRow" style="display:none">');
+// Its own link preview, share link and player count.
+swap("pageUrl='https://ayn-2024.github.io/ROLY/'","pageUrl='https://ayn-2024.github.io/ROLY/lab/?try=mix'");
+swap("countAs='roly'","countAs='pan'");
+swap('function tally(step){',"function tally(step){\n if(labMode&&labMode!=='mix')return;");
+swap('og:url" content="https://ayn-2024.github.io/ROLY/"','og:url" content="https://ayn-2024.github.io/ROLY/lab/?try=mix"');
+swap('ROLY/preview.jpg','ROLY/lab/preview.jpg');
+swap('og:description" content="The tray rolls by itself. You turn it.','og:description" content="Flip your phone like a pan. The tiles fly.');
 // Own saves. The published game shares this address, so its progress must not change.
 swap("const soundKey='roly.twenty.mixer.v1'","const soundKey='roly.lab.mixer.v1'");
 swap("const progressKey='roly.twenty.ramp.v3',guideKey='roly.twenty.ramp.guide.v3';","let progressKey='roly.lab.none',guideKey='roly.lab.guide';");
@@ -91,7 +98,7 @@ swap('if(showIntroAtLaunch){\n advance(0);startIntro(false)\n}\nanimate();','adv
 swap('if(!intro)openHome();','');
 swap("ui('homePlay').addEventListener('click',()=>{ui('home').hidden=true;resume()});","ui('homePlay').addEventListener('click',()=>labStart('mix'));");
 // Pan and spin shares the home page, with one more rule and a way to the other tests.
-swap(' </ul>\n <button id="homePlay" type="button">PLAY</button>',read('home.html'));
+swap(' </ul>\n <button id="homePlay" type="button">PLAY</button>\n <button id="homeShare" type="button">SHARE</button>',read('home.html'));
 swap('You start with 10 spins.','You get 10 spins.');
 swap('They clear and earn you a spin.','They clear and earn a move back.');
 swap('// The illustrated rules are a separate',read('controls.js')+'\n// The illustrated rules are a separate');

@@ -33,6 +33,10 @@ body{background:#030d26}
 <canvas id="scene" aria-hidden="true"></canvas>
 <div id="stage">`);
 swap("<script>\n'use strict';",'<script>\n'+scene.text+"\n</script>\n<script>\n'use strict';");
+swap("pageUrl='https://ayn-2024.github.io/ROLY/lab/?try=mix'","pageUrl='https://ayn-2024.github.io/ROLY/3d/'");
+swap("countAs='pan'","countAs='pan3d'");
+swap('og:url" content="https://ayn-2024.github.io/ROLY/lab/?try=mix"','og:url" content="https://ayn-2024.github.io/ROLY/3d/"');
+swap('ROLY/lab/preview.jpg','ROLY/3d/preview.jpg');
 // Own saves, and only Pan and spin.
 swap("'roly.lab.mixer.v1'","'roly.3d.mixer.v1'");
 swap("'roly.lab.none'","'roly.3d.none'");
