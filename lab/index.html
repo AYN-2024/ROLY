@@ -2668,8 +2668,7 @@ function launchDeck(){
  return showIntroAtLaunch?0:target-1
 }
 reset(launchDeck(),0);
-let seenIntro=false;
-try{seenIntro=window.localStorage.getItem(introKey)==='1'}catch{}
+// The rules pages open from Settings, or from an explicit ?intro=1 link.
 advance(0);labOpen();
 if(document.fonts)Promise.all([document.fonts.load('bold 65px TitleBar'),document.fonts.load('bold 39px Geo')]).then(()=>render(t)).catch(()=>{});
 

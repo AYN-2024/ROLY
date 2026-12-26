@@ -87,7 +87,7 @@ swap(' const tapSide=turnTarget(x,y);',` if(labMode==='pan'){
  }
  const tapSide=turnTarget(x,y);`);
 // Start on the test menu instead of the intro.
-swap('if(showIntroAtLaunch||(!seenIntro&&deckIndex===0&&!completed.has(0))){\n advance(0);startIntro(false)\n}\nanimate();','advance(0);labOpen();');
+swap('if(showIntroAtLaunch){\n advance(0);startIntro(false)\n}\nanimate();','advance(0);labOpen();');
 swap('// The illustrated rules are a separate',read('controls.js')+'\n// The illustrated rules are a separate');
 writeFileSync(new URL('./index.html',import.meta.url),game);
 console.log('lab/index.html written');
