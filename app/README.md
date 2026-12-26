@@ -4,12 +4,14 @@ Packs the game in [`../index.html`](../index.html) as an app with [Capacitor](ht
 
 ## Get a build
 
-GitHub builds the app on every change to the game or this folder. Open **Actions > Android app**, pick a run, and download:
+GitHub builds both apps on every change to the game or this folder. Open **Actions > Android app**, pick a run, and download:
 
 - `roly-test-apk`: install this on an Android phone to try it. Uninstall the previous test build first, which erases its progress.
 - `roly-store-bundle`: the file for Google Play. It is unsigned until the upload key is set.
 
-## Set the upload key once
+**iPhone app** builds the iPhone version on a GitHub Mac and opens it on a simulated iPhone. Those builds are unsigned, so they do not install on a real iPhone. That needs an Apple Developer account and TestFlight.
+
+## Set the Android upload key once
 
 Create the key on your own computer and back it up. Never commit it.
 
@@ -28,13 +30,13 @@ Add these under **Settings > Secrets and variables > Actions**, then run the wor
 
 ## Before the first store upload
 
-The app ID is `com.aynbeirut.roly`. Google Play fixes it forever at the first upload. To change it, edit `capacitor.config.json`, `android/app/build.gradle`, `strings.xml`, the smoke test, and the `MainActivity.java` package and folder.
+The app ID is `com.aynbeirut.roly`. Google Play fixes it forever at the first upload. To change it, edit `capacitor.config.json`, `android/app/build.gradle`, `strings.xml`, both smoke tests, the Xcode project, and the `MainActivity.java` package and folder.
 
-`versionCode` is the workflow run number. Raise `versionName` in `android/app/build.gradle` for each release.
+`versionCode` is the workflow run number. Raise `versionName` in `android/app/build.gradle` and `MARKETING_VERSION` in the Xcode project for each release.
 
 ## Build locally
 
-Needs Node 24, JDK 21 and Android Studio.
+Android needs Node 24, JDK 21 and Android Studio. The iPhone version needs a Mac with Xcode 27.
 
 ```
 npm ci
