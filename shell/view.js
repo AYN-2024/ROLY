@@ -2,14 +2,14 @@
 // build.mjs places this inside the game's own closure. It never touches the rules.
 let shellPick=0,shellNote='';
 function shellRefresh(){
- ui('shellCount').textContent=completed.size+' / '+decks.length+' decks';
- ui('homePlay').firstChild.textContent='Play deck '+(shellPick+1);
+ ui('shellCount').textContent=completed.size+' / '+decks.length;
+ ui('homePlay').firstChild.textContent='PLAY DECK '+(shellPick+1);
  ui('shellDecks').replaceChildren(...decks.map((d,i)=>{
   const b=document.createElement('button'),done=completed.has(i);
-  b.type='button';b.className='ayn-tile';b.textContent=i+1;
+  b.type='button';b.className=done?'done':'';b.textContent=i+1;
   b.setAttribute('aria-pressed',i===shellPick);
-  b.setAttribute('aria-label','Deck '+(i+1)+(done?', cleared':''));
-  if(done){const s=document.createElement('small');s.textContent='Cleared';b.append(s)}
+  b.setAttribute('aria-label','Deck '+(i+1)+(done?', cleared'+(labBests[i]?', best '+labBests[i]:''):''));
+  if(done){const s=document.createElement('small');s.textContent=labBests[i]?'BEST '+labBests[i]:'DONE';b.append(s)}
   // The first tap picks a deck, a second tap plays it.
   b.addEventListener('click',()=>{
    if(i===shellPick){ui('homePlay').click();return}
@@ -30,8 +30,14 @@ function shellHome(){
 }
 function shellOpen(){
  shellNote=ui('homeNote').textContent;
+ // Anyone who played this game on the test page keeps their decks and best scores.
+ try{
+  const from='roly.lab.mix.v2',to='roly.shell.mix.v2',store=window.localStorage;
+  if(!store.getItem(to)&&store.getItem(from))for(const end of ['','.best']){
+   const v=store.getItem(from+end);if(v)store.setItem(to+end,v)
+  }
+ }catch{}
  labLoad('mix');shellPick=firstOpen();shellShow('home');
- ui('closeSettings').innerHTML=ui('shellBack').innerHTML;
  ui('shellBack').addEventListener('click',()=>shellShow('home'));
  ui('shellDecksOpen').addEventListener('click',()=>shellShow('decks'));
  ui('shellGear').addEventListener('click',openSettings);
