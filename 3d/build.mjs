@@ -44,7 +44,7 @@ swap("const only=new URL(window.location.href).searchParams.get('try');","const 
 swap("getContext('2d',{alpha:false})","getContext('2d')");
 swap('arenaScale=90;','arenaScale=86;');
 swap('function P(ax,ay,z=0){','function P(ax,ay,z=0){\n if(look&&!intro)return look.project(ax,ay,z);');
-swap(' advance(sec);ocean();deck();motion();',' advance(sec);if(look)lookFrame();else{ocean();deck();motion()}');
+swap('labScene(()=>{ocean();deck();motion()},false);','labScene(()=>{if(look)lookFrame();else{ocean();deck();motion()}},!!look);');
 swap(" if(paused){\n  rect(0,0,W,H,0,'#041529c8');"," if(look&&intro)lookCanvas.style.opacity=0;else if(look)lookPaused();\n if(paused){\n  if(!look||intro)rect(0,0,W,H,0,'#041529c8');");
 swap("window.addEventListener('resize',()=>{resize();render(t)});","window.addEventListener('resize',()=>{resize();lookResize(lookPace.now);render(t)});");
 swap(" ui('home').hidden=false\n}\nfunction labMenu"," ui('home').hidden=false;lookIdle()\n}\nfunction labMenu");

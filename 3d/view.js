@@ -69,7 +69,7 @@ function lookFrame(){
  lookScene();
  c.clearRect(0,0,W,H);
  // A soft shade keeps the prompts readable over the table and its gold line.
- if(guideHold||noRoute&&!spin&&!action||labTossNext||labNote&&t<labNote.until)scope(()=>{
+ if(guideHold||noRoute&&!spin&&!action||labTossNext||labNote&&t<labNote.until||labWarning()?.[0])scope(()=>{
   c.translate(360,955);c.scale(1,.2);glow(0,0,430,'#030d26',.85)
  });
  V.MatchFX.paint(c,K,onDeck,t,events,true)
