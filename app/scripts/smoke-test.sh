@@ -40,7 +40,9 @@ page "$(id shellDecks).children[3].click()"
 page "window.readings = 0; addEventListener('deviceorientation', e => { if (e.beta != null) { readings++; window.firstReading ??= performance.now() - tapped } })"
 page "window.tapped = performance.now(); $(id homePlay).click()"; sleep 4
 echo "motion: $(page "JSON.stringify({readings, firstReadingMs: window.firstReading, home: !$(id home).hidden, warned: $(id lab).dataset.warned, note: $(id homeNote).textContent})")"
-check 'phone motion reaches the page' "readings > 10"
+# Readings come only when something changes, and slowly on an emulator, so any reading counts here.
+# Tipping the phone below checks that they keep coming.
+check 'phone motion reaches the page' "readings > 0"
 # The game waits about a second for the first reading. If the emulator is slower, it asks for a second tap.
 if [ "$(page "$(id home).hidden")" != true ]; then
   echo '::warning::Motion started too slowly, so the game asked for a second tap'
@@ -52,7 +54,9 @@ shot 3-deck-4
 # Stand the phone up, let the game take that as its rest position, then tip it toward the player.
 adb emu sensor set acceleration 0:9.8:0; sleep 5
 shot 4-before-flick
-adb emu sensor set acceleration 0:0:9.8; sleep 1
+page "window.before = readings"
+adb emu sensor set acceleration 0:0:9.8; sleep 2
+check 'tipping the phone sends new readings' "readings > before"
 shot 5-after-flick
 
 back
