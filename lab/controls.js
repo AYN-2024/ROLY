@@ -1,0 +1,298 @@
+// ROLY control tests. build.mjs places this file inside the game's own closure,
+// so it can read and change the live game state. Only the /lab/ page has it.
+const labTests={
+ tilt:{name:'TILT',from:3,title:'Hold the tray',
+  how:'The tray rolls by itself. Tilt your phone the other way and the tiles stay put.',cost:'Each hold costs 1 spin.',
+  hint:'Tilt against the roll to hold the tiles.',motion:true},
+ push:{name:'PUSH',from:3,title:'Push one tile',
+  how:'Put a finger on a tile and flick it one square, any direction.',cost:'Each push costs 1 spin.',
+  hint:'Flick one tile to push it a square.'},
+ pan:{name:'PAN',from:0,title:'Flip the pan',
+  how:'The tray waits for you. Flick your phone left, right, up or down and the tiles fly that way.',cost:'Each flick costs 1 spin. You can also swipe the board.',
+  hint:'Flick your phone. The tiles fly that way.',motion:true}
+};
+const labStep={left:-1,right:1,up:-5,down:5};
+let labMode='',labNote=null,labGrab=null,labPushed=null,labPushNext=null,labTossNext=0,labJolt=null,labStarting=false;
+
+// Phone attitude. x is the lean to the right, y is the top edge coming up, in degrees,
+// both measured from however the player normally holds the phone.
+const labTilt={x:0,y:0,base:null,at:0,seen:false,armed:true,fired:-1};
+const labWrap=a=>((a+540)%360)-180;
+function labReadTilt(e){
+ if(e.beta==null||e.gamma==null)return;
+ const r=pi/180,b=e.beta*r,g=e.gamma*r;
+ // Gravity in the phone's own axes. This stays steady when the phone is upright,
+ // where the raw gamma angle jumps.
+ const x=Math.asin(max(-1,min(1,cos(b)*sin(g))))/r,y=atan2(sin(b),cos(b)*cos(g))/r;
+ const now=performance.now()/1000,o=labTilt;
+ if(!o.base||now-o.at>1)o.base=[x,y];
+ const dt=min(.1,max(0,now-o.at));o.at=now;o.seen=true;
+ o.x=x-o.base[0];o.y=labWrap(y-o.base[1]);
+ // Follow slow changes of grip. A deliberate tilt moves the baseline far less.
+ const k=1-exp(-dt/(max(abs(o.x),abs(o.y))<6?.8:2.5));
+ o.base[0]+=o.x*k;o.base[1]=labWrap(o.base[1]+o.y*k);
+ if(labMode==='pan')labFlick(now)
+}
+function labFlick(now){
+ const o=labTilt,ax=abs(o.x),ay=abs(o.y);
+ if(!o.armed){if(max(ax,ay)<6&&now-o.fired>.4)o.armed=true;return}
+ if(max(ax,ay)<13)return;
+ o.armed=false;o.fired=now;
+ if(paused||settings.open||intro)return;
+ labToss(ax>ay?(o.x>0?'right':'left'):(o.y>0?'down':'up'))
+}
+async function labMotion(){
+ if(typeof DeviceOrientationEvent==='undefined')return false;
+ // iPhone shows its question only when this runs straight from a tap.
+ if(typeof DeviceOrientationEvent.requestPermission==='function'){
+  try{if(await DeviceOrientationEvent.requestPermission()!=='granted')return false}catch{return false}
+ }
+ window.removeEventListener('deviceorientation',labReadTilt);
+ window.addEventListener('deviceorientation',labReadTilt);
+ for(let i=0;i<12&&!labTilt.seen;i++)await new Promise(r=>setTimeout(r,100));
+ return labTilt.seen
+}
+const labBuzz=n=>{try{navigator.vibrate?.(n)}catch{}};
+function labSay(text,color=mint){labNote={text,color,until:t+1.1}}
+function labBroke(){
+ if(spinsLeft>0)return false;
+ labSay('No spins left for that.','#ff9382');return true
+}
+function labSmooth(before){labJolt={by:before-angle,at:t}}
+
+// 1. Tilt: level the tray before the tiles have gone far and they stay.
+function labHold(sec){
+ if(labMode!=='tilt'||action||finished()||path.held!=null)return;
+ if(sec<startSlide-.25||sec>startSlide+.33||sec>=landAt)return;
+ if(labTilt.x*dir>-10||!path.tiles.some(o=>o.from!==o.to))return;
+ if(!spinsLeft){labBroke();return}
+ spinsLeft--;
+ const slid=progress({start:startSlide-startAt},U((sec-startAt)/period)*period,period);
+ path={start:path.start,removed:0,matches:[],sound:true,held:sec,slid,
+  state:{board:state,dir:-dir},
+  tiles:path.tiles.map(o=>({from:o.from,to:o.from,toward:o.to,color:o.color,clear:false}))};
+ snd('lockR',sec,.9);labBuzz(18);labSay('HELD')
+}
+
+// 2. Push: one tile, one square, then the roll carries on.
+function labTileAt(x,y){
+ if(labMode!=='push'||finished()||action)return null;
+ let best=null,near=52;
+ for(const e of poses()){
+  const [a,b]=P(e.x,e.y,.28),d=Math.hypot(x-a,y-b);
+  if(d<near){near=d;best=e}
+ }
+ return best&&{roll:rollId,from:best.from}
+}
+function labPushSwipe(dx,dy){
+ const grab=labGrab;
+ if(!grab)return;
+ // Screen direction to board direction, for however the board is turned now.
+ const n=heading*pi/2,x=dx*cos(n)+dy*sin(n),y=dy*cos(n)-dx*sin(n);
+ const by=abs(x)>abs(y)?(x>0?1:-1):(y>0?5:-5);
+ labGrab=null;
+ let from=grab.from;
+ if(grab.roll!==rollId){
+  // The tile moved on while the finger was down.
+  if(grab.roll!==rollId-1||grab.to==null)return;
+  from=grab.to
+ }
+ if(action||t>=startSlide){
+  const o=!action&&path.tiles.find(o=>o.from===from);
+  if(o&&!o.clear){labPushNext={q:o.to,by};snd('landR',t,.38);labSay('PUSH READY')}
+  return
+ }
+ labPush(from,by)
+}
+function labPush(q,by){
+ if(state[q]==='.'||labBroke())return;
+ const inside=by===1?q%5!==4:by===-1?q%5!==0:by===5?q<20:q>=5;
+ if(!inside||state[q+by]!=='.'||decks[deckIndex].walls.includes(q+by)){
+  labPushed={q,by,at:t,blocked:true};snd('landR',t,.5);labSay('BLOCKED','#ff9382');return
+ }
+ spinsLeft--;
+ const board=[...state],to=q+by;
+ board[to]=board[q];board[q]='.';
+ labPushed={q:to,by,at:t};snd('pin1',t,.72);labBuzz(12);
+ const matches=RollMatch.lines(board);
+ if(!matches.length){
+  state=board.join('');path=move(state,dir,heading);
+  startSlide=max(startSlide,t+.17);return
+ }
+ const gone=new Set(matches.flatMap(m=>m.cells));
+ const tiles=board.flatMap((color,i)=>color==='.'?[]:[{from:i,to:i,color,clear:gone.has(i)}]);
+ path={tiles,matches,removed:gone.size,state:{board:board.map((v,i)=>gone.has(i)?'.':v).join(''),dir}};
+ settle(t+.15);
+ // The roll was interrupted, not finished, so it starts again the same way.
+ if(action)action.keep=true
+}
+
+// 3. Pan: nothing moves until the player flicks. Every tile leaves the tray.
+function labToss(way){
+ if(labMode!=='pan'||paused||finished()||lesson)return;
+ const by=labStep[way];
+ if(action||path.toss){labTossNext=by;return}
+ labFly(by,t)
+}
+function labFly(by,now){
+ if(labBroke())return;
+ spinsLeft--;
+ path=RollMatch.step({board:state,walls:decks[deckIndex].walls,dir:Math.sign(by)},abs(by)===5);
+ path.toss=by;path.sound=true;
+ startSlide=now;landAt=now+.52;
+ snd(by>0?'slideR':'slideL',now,.98);labBuzz(12)
+}
+// How far a tile has travelled, plus how high it is above the tray.
+function labPose(o,slide,x,y,a,b){
+ let px=lerp(x,a,slide),py=lerp(y,b,slide),lift=0;
+ if(path.held!=null&&!action){
+  const [u,v]=point(o.toward),k=path.slid*(1-E((t-path.held)/.2));
+  px=lerp(x,u,k);py=lerp(y,v,k)
+ }
+ if(labMode==='pan'&&!path.toss)[px,py]=[x,y];
+ if(path.toss&&!action){
+  const k=U((t-startSlide)/(landAt-startSlide)),q=o.from%5+floor(o.from/5);
+  px=lerp(x,a,S(k));py=lerp(y,b,S(k));lift=1.25*sin(pi*U(k*1.12-.012*q))
+ }
+ const p=labPushed;
+ if(p&&p.q===o.from){
+  const k=U((t-p.at)/.15),dx=p.by%5,dy=Math.trunc(p.by/5);
+  const back=p.blocked?.16*sin(pi*k):-(1-E(k));
+  px+=dx*back;py+=dy*back
+ }
+ return [px,py,lift]
+}
+function labBox(e){
+ if(e.lift>.01){
+  // A shadow stays on the tray under a flying tile.
+  const [x,y]=P(e.x,e.y,.01),s=K*(.44-.1*e.lift);
+  opacity(.42-.16*e.lift,()=>round(x,y,s,s*.76,'#04101f'))
+ }
+ elevation=e.lift||0;
+ box(e.x,e.y,e.color,e.size,false,false,e.flash*.59);
+ elevation=0;
+ if(labGrab&&labGrab.roll===rollId&&labGrab.from===e.from)
+  rounded(e.x,e.y,.3,.95,.95,.13,null,white,4)
+}
+function labAngle(){
+ const end=1-rise(t-resultAt(),0,.6);
+ if(labMode==='pan')angle=.0052*max(-22,min(22,labTilt.x))*end;
+ if(labMode==='tilt')angle+=.0052*max(-22,min(22,labTilt.x))*end;
+ if(labJolt)angle+=labJolt.by*(1-S((t-labJolt.at)/.3))
+}
+const labLift=()=>labMode==='pan'?1.4*max(-20,min(20,labTilt.y)):0;
+function labTurnBegins(){
+ labTilt.shown=null;
+ if(labGrab&&labGrab.roll===rollId-1&&labGrab.to==null)labGrab=null;
+ if(labMode==='pan'){
+  startSlide=landAt=startAt+1e9;
+  if(labTossNext){const by=labTossNext;labTossNext=0;labFly(by,startAt)}
+ }
+ if(labPushNext){
+  const {q,by}=labPushNext,was=t;labPushNext=null;
+  t=startAt;labPush(q,by);t=was
+ }
+}
+function labReset(){labNote=labGrab=labPushed=labPushNext=labJolt=null;labTossNext=0}
+// Remember where a held tile is about to land, so a slow finger still pushes it.
+function labFollow(){
+ if(labGrab&&labGrab.roll===rollId&&!action){
+  const o=path.tiles.find(o=>o.from===labGrab.from);
+  labGrab.to=o&&!o.clear?o.to:null
+ }
+}
+function labMeter(){
+ // Shows what the phone is doing and which way to lean for this roll.
+ const y=952,half=190,x=360+half*max(-1,min(1,labTilt.x/24)),edge=half*10/24;
+ const live=!action&&!finished(),held=path.held!=null&&!action;
+ rect(360-half-12,y-15,half*2+24,30,15,'#07172f','#446080',2);
+ if(live){
+  const left=dir>0?360-half-6:360+edge;
+  rect(left,y-9,half-edge+6,18,9,held?mint:'#5ffcdc59')
+ }
+ line([360,y-9],[360,y+9],'#446080',2);
+ round(x,y,14,14,held?mint:gold,ink,3)
+}
+function labText(){
+ if(finished())return;
+ if(labMode==='tilt')labMeter();
+ const y=labMode==='tilt'?917:960;
+ if(labNote&&t<labNote.until&&!action)heavy(labNote.text,360,y,labNote.text.length>12?38:46,labNote.color,'center',622,ink,3)
+}
+function labControls(){
+ if(labMode!=='pan')return false;
+ for(const [way,x,y] of [['up',360,1040],['left',250,1095],['right',470,1095],['down',360,1150]]){
+  const on=path.toss===labStep[way];
+  scope(()=>{c.translate(x,y);c.rotate({right:0,down:pi/2,left:pi,up:-pi/2}[way]);chevron(0,0,1,24,on?mint:gold,11)})
+ }
+ label(labTilt.seen?'FLICK':'SWIPE',360,1108,40,white,'TitleBar');
+ return true
+}
+function labHint(){
+ if(labMode==='pan'&&!labTilt.seen)return 'Swipe the board. The tiles fly that way.';
+ if(labMode==='tilt'&&!labTilt.seen)return 'No motion here. Open this on a phone.';
+ return labTests[labMode]?.hint||''
+}
+function labLoad(mode){
+ labMode=mode;labReset();
+ progressKey='roly.lab.'+mode+'.v1';
+ completed.clear();solo.clear();
+ try{
+  const saved=JSON.parse(window.localStorage.getItem(progressKey)||'null');
+  for(const i of saved?.all||[])if(decks[i]){completed.add(i);solo.add(i)}
+ }catch{}
+ let first=labTests[mode].from;
+ while(completed.has(first)&&first<decks.length-1)first++;
+ selectDeck(first,false)
+}
+async function labStart(mode){
+ if(labStarting)return;
+ labStarting=true;
+ openSound();
+ const box=ui('lab'),note=ui('labNote');
+ let ok=true;
+ if(labTests[mode].motion){
+  note.textContent='Turning motion on. Allow it if your phone asks.';
+  ok=await labMotion()
+ }
+ labStarting=false;
+ if(!ok&&!box.dataset.warned){
+  box.dataset.warned='1';
+  note.textContent='Motion is off, so tilting will not work. On iPhone, close this tab, open the link again in Safari and tap Allow. Or tap the test again to play '+(mode==='pan'?'by swiping.':'without it.');
+  return
+ }
+ box.hidden=true;gear.hidden=false;
+ labLoad(mode);labTilt.base=null;
+ resume()
+}
+function labMenu(){
+ labReset();
+ if(settings.open)settings.close();
+ pause();gear.hidden=true;
+ ui('labNote').textContent='Turn on portrait lock first, so the screen does not flip.';
+ delete ui('lab').dataset.warned;
+ ui('lab').hidden=false
+}
+function labOpen(){
+ const only=new URL(window.location.href).searchParams.get('try');
+ for(const [mode,test] of Object.entries(labTests)){
+  if(labTests[only]&&mode!==only)continue;
+  const b=document.createElement('button');
+  b.type='button';b.id='lab-'+mode;
+  for(const [tag,text] of [['strong',test.title],['span',test.how],['em',test.cost]]){
+   const n=document.createElement(tag);n.textContent=text;b.append(n)
+  }
+  b.addEventListener('click',()=>labStart(mode));
+  ui('labList').append(b)
+ }
+ ui('labBack').addEventListener('click',labMenu);
+ labMenu()
+}
+window.addEventListener('keydown',e=>{
+ // Arrow keys flick the pan on a computer.
+ const way={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];
+ if(labMode==='pan'&&way&&!paused&&!settings.open&&!e.repeat){
+  e.preventDefault();e.stopImmediatePropagation();advance(time());labToss(way)
+ }
+ if(!ui('lab').hidden)e.stopImmediatePropagation()
+},true);
