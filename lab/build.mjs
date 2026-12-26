@@ -1,10 +1,10 @@
-// Makes lab/index.html from the published game plus controls.js and menu.html.
+// Makes lab/index.html from the classic game (classic/index.html) plus controls.js and menu.html.
 // Run from anywhere: node lab/build.mjs
 // Each change must match the game exactly once, so a changed game stops the build
 // instead of producing a broken test page.
 import {readFileSync,writeFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
-let game=read('../index.html');
+let game=read('../classic/index.html');
 function swap(from,to){
  const n=game.split(from).length-1;
  if(n!==1)throw new Error(`Expected 1 match, found ${n}: ${from.slice(0,90)}`);
