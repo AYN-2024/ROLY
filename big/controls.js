@@ -7,7 +7,7 @@ function bigSize(n){
  side=n;emptyDeck='.'.repeat(n*n);
  decks.splice(0,Infinity,...bigSets[n].map(d=>({...d,hint:'',seq:'',practice:false,walls:[]})));
  // Outline widths follow the tile size, so small tiles stay crisp.
- bigView=V.paint({lite:true,K:106*bigScale()/arenaScale,ctx:c,P:(x,y,z=0)=>P(x,y,z+elevation),poly,round,grad,line});
+ bigView=V.paint({lite:true,K:106*bigScale()/arenaScale,ctx:c,face:()=>labFace(),P:(x,y,z=0)=>labPoint(x,y,z),poly,round,grad,line});
  box=bigView.box;stroke=bigView.stroke;
  lampMounts.length=0;
  const half=n/2,k=n/5;
