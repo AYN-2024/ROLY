@@ -27,6 +27,8 @@ let pansLeft=0,labTeaching=false,labWrong=-9;
 const labOrder=[1,2,3,4,5,7,10,12,14,8,13,11,6,18,16,9,20,19,15,17],labDecks=[...decks];
 // Fewest moves, spins plus flicks, that can clear each deck in this order. Found by
 // exhaustive search. Decks 1 to 3 have spins only.
+// Up to this level an empty count refills, so nobody runs out of moves while learning.
+const labRefillTo=10;
 const labFewest=[1,1,2,2,2,2,3,3,3,2,3,3,2,3,5,3,4,4,4,4];
 let labMoved=0,labBests=[];
 let labMode='',labNote=null,labGrab=null,labPushed=null,labPushNext=null,labTossNext=0,labJolt=null,labStarting=false;
@@ -157,10 +159,10 @@ function labRefuse(){
 }
 function labTeachText(){
  const wrong=labWrongAge()<1.1,{help,step}=labAsk,way=labWay[step];
- heavy(wrong?'FLICK DOWN':help?'WATCH, THEN TRY':rollId===1?'NEW: THE FLICK':'AND AGAIN',360,934,51,wrong?'#ff9382':mint,'center',622,ink,3);
+ heavy(wrong?'SLIDE DOWN':help?'WATCH, THEN TRY':rollId===1?'SLIDE DOWN':'AND AGAIN',360,934,51,wrong?'#ff9382':mint,'center',622,ink,3);
  label(!way?'Tap Spin '+(step==='L'?'Left.':'Right.')
-  :labTilt.seen?'Flick your phone '+({down:'toward you',up:'away from you'}[way]||way)+'. The tiles fly '+way+'.'
-  :'Swipe '+way+' on the board. The tiles fly '+way+'.',360,986,33,ice,'Geo','center',650)
+  :!help&&labTilt.seen?'Or flick your phone toward you.'
+  :'Slide '+way+' on the board'+(labTilt.seen?', or flick your phone '+({down:'toward you',up:'away from you'}[way]||way):'')+'.',360,986,33,ice,'Geo','center',650)
 }
 function labTeachControls(){
  const {help,step}=labAsk;
@@ -237,43 +239,40 @@ function labScene(draw,solid){
  draw();
  opacity(.5*now.shown,()=>c.drawImage(labGhostSheet,0,labGhostTop,W,labGhostTall))
 }
-// The hand or phone that makes the ghost's move.
+// The hand that makes the ghost's move: a tap with rings, or a slide with a trail. It is
+// the pointing hand of Google's Material Icons (Apache 2.0, material-icons-LICENSE.txt),
+// the symbol most phones use for touch.
+const labHand=new Path2D('m18.89 14.75-4.09-2.04c-.28-.14-.58-.21-.89-.21H13v-6c0-.83-.67-1.5-1.5-1.5S10 5.67 10 6.5v10.74l-3.25-.74a.99.99 0 0 0-.92.28l-.83.84 4.54 4.79c.38.38 1.14.59 1.67.59h6.16c1 0 1.84-.73 1.98-1.72l.63-4.46c.12-.85-.32-1.68-1.09-2.07z');
+// x, y is the fingertip.
+function labGhostFinger(x,y,press){
+ scope(()=>{
+  c.translate(x,y);const k=8.6-.7*press;c.scale(k,k);c.translate(-11.5,-5.6);
+  c.strokeStyle=ink;c.lineWidth=1.5;c.stroke(labHand);c.fillStyle=white;c.fill(labHand)
+ })
+}
 function labGhostHand(){
  const now=labGhostNow();
  if(!now)return;
  for(const o of now.parts){
   const age=now.g-o.tap,way=labWay[o.step];
-  if(age<-.4||age>.75)continue;
-  const seen=rise(age,-.4,-.2)*(1-rise(age,.5,.75));
-  if(way&&labTilt.seen){labGhostPhone(way,age,rise(age,-.4,-.2)*(1-rise(age,.55,.75)));continue}
-  const press=1-rise(abs(age),.03,.2);
-  let x=360+o.side*161,y=1096;
-  if(way){
-   const go=S((age+.12)/.3)-.5,[u,v]={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[way];
-   x=360+u*230*go;y=610+v*230*go
-  }else{
-   y+=30*(1-rise(age,-.35,-.05));
-   if(age>0)opacity(.7*(1-U(age/.45)),()=>round(x,y,30+70*U(age/.45),30+70*U(age/.45),null,white,6))
-  }
-  opacity(.75*seen,()=>{
-   c.translate(x,y);c.rotate(-.32);const k=1-.1*press;c.scale(k,k);
-   rect(-21,-18,42,92,21,white,ink,5);rect(-12,-10,24,27,11,'#d3e6f2','#8fb0c6',2)
+  if(age<-.5||age>.95)continue;
+  opacity(rise(age,-.5,-.28)*(1-rise(age,.7,.95)),()=>{
+   if(way){
+    const [u,v]={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[way],go=S((age+.14)/.56);
+    const at=k=>[360+u*300*(k-.5),570+v*300*(k-.5)],[x,y]=at(go),[a,b]=at(max(0,go-.75));
+    // The trail is widest under the finger and thins out behind it.
+    for(let i=0;i<9;i++)round(lerp(a,x,i/8),lerp(b,y,i/8),7+2.6*i,7+2.6*i,'#ffffff'+(48+12*i).toString(16));
+    round(x,y,34,34,'#ffffff59',white,4);
+    labGhostFinger(x,y,1);return
+   }
+   const x=360+o.side*161,y=1078+26*(1-rise(age,-.4,-.08)),press=1-rise(abs(age-.04),.05,.22);
+   for(const late of [0,.14]){
+    const k=U((age-late)/.5);
+    if(k>0&&k<1)opacity(1-k,()=>round(x,1078,20+72*k,20+72*k,null,white,6))
+   }
+   labGhostFinger(x,y,press)
   })
  }
-}
-function labGhostPhone(way,age,seen){
- // Out fast, back slowly, like a real flick.
- const k=rise(age,-.12,.02)*(1-rise(age,.12,.42)),x=360,y=1088;
- let w=46,h=80,top=1,left=1;
- if(way==='down'){top=1+.34*k;h*=1+.12*k}
- if(way==='up'){top=1-.24*k;h*=1-.36*k}
- if(way==='left'||way==='right'){left=way==='right'?1+.24*k:1-.24*k;w*=1-.3*k}
- const right=2-left,at=(m)=>[[x-w*top*m,y-h*left*m],[x+w*top*m,y-h*right*m],[x+w*m,y+h*right*m],[x-w*m,y+h*left*m]];
- opacity(.95*seen,()=>{
-  poly(at(1),'#0b2238',white,6);poly(at(.8),'#269aff','#bbecff',2);
-  const [u,v]={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[way];
-  c.translate(x,y);c.rotate(atan2(v,u));chevron(0,0,1,17,white,8)
- })
 }
 function labPanRow(){
  if(labMode==='mix'&&!lesson)labLowRow(281,spinsLeft);
@@ -387,11 +386,12 @@ function labPush(q,by){
 // 3. Pan: nothing moves until the player flicks. Every tile leaves the tray.
 function labToss(way){
  if(!labFlicks()||paused||finished()||lesson)return;
+ const by=labStep[way];
  if(labTeaching){
   if(!labAsk.help&&way!=='down'){labRefuse();return}
+  if(labStays(by)){labNoRoom(t);return}
   labTeaching=false;labWrong=-9;releaseGuide()
  }
- const by=labStep[way];
  if(action||path.toss||labMode==='mix'&&t>=startSlide){
   // Too late for this roll, so it waits for the next one. FLICK READY says so.
   const due=labPans()?path.toss||path.removed>3:path.removed;
@@ -401,8 +401,12 @@ function labToss(way){
  }
  labFly(by,t)
 }
+// A flick that can move no tile is not a move: nothing flies and nothing is spent.
+const labStays=way=>labThrow(way,state,heading).tiles.every(o=>o.from===o.to);
+function labNoRoom(now){labSay('NO ROOM THAT WAY','#ff9382');snd('landR',now,.5);labBuzz(18)}
 function labFly(way,now){
  if(labBroke())return;
+ if(labStays(way)){labNoRoom(now);return}
  if(labPans())labSpent(--pansLeft);else spinsLeft--;
  labMoved++;labDid+={'-1':'l',1:'r','-5':'u',5:'d'}[way];
  path=labThrow(way,state,heading);
@@ -462,6 +466,8 @@ function* labSearch(s){
    if(rest<0||more<0)return false;
    const to=slide(b,way);
    if(to===emptyDeck)return true;
+   // A flick with no room is refused, so it is never a way to hold the tiles.
+   if(flick&&to===b)return false;
    const had=goal-tiles(b),has=goal-tiles(to);
    if(pans){if(has>had)[rest,more]=labPay(has-had,flick,rest,more)}
    else rest+=floor(has/tilesPerSpin)-floor(had/tilesPerSpin);
@@ -527,7 +533,8 @@ function labPose(o,slide,x,y,a,b){
  if(labMode==='pan'&&!path.toss)[px,py]=[x,y];
  if(path.toss&&!action){
   const k=U((t-startSlide)/(landAt-startSlide)),q=o.from%5+floor(o.from/5);
-  px=lerp(x,a,S(k));py=lerp(y,b,S(k));lift=1.25*sin(pi*U(k*1.12-.012*q))
+  // A tile with no room stays down.
+  px=lerp(x,a,S(k));py=lerp(y,b,S(k));lift=o.from===o.to?0:1.25*sin(pi*U(k*1.12-.012*q))
  }
  const p=labPushed;
  if(p&&p.q===o.from){
@@ -541,7 +548,7 @@ function labPose(o,slide,x,y,a,b){
 let labTurning=null;
 const labMiddle=.1455;
 function labFlip(e){
- if(labMode!=='mix'||!path.toss||action)return null;
+ if(labMode!=='mix'||!path.toss||action||e.still)return null;
  const k=U((t-startSlide)/(landAt-startSlide))*1.12-.012*(e.from%5+floor(e.from/5)),turn=TAU*S((k-.06)/.88);
  if(turn<=0||turn>=TAU)return null;
  // The flick is a screen direction. Turn it into a board direction, as labFly does.
@@ -644,8 +651,7 @@ function labLoad(mode){
  labMode=mode;labReset();labTries=labMoved=0;
  progressKey='roly.lab.'+mode+(mode==='mix'?'.v2':'.v1');
  const order=mode==='mix'?labOrder.map(n=>labDecks[n-1]):labDecks;
- // Levels 6 and 7 refill like the ones before them, so nobody runs out that early.
- order.forEach((d,i)=>decks[i]=mode==='mix'&&(i===5||i===6)?{...d,practice:true}:d);
+ order.forEach((d,i)=>decks[i]=mode==='mix'&&i>4&&i<labRefillTo?{...d,practice:true}:d);
  completed.clear();solo.clear();labBests=[];
  try{
   const saved=JSON.parse(window.localStorage.getItem(progressKey)||'null');

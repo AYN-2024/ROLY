@@ -37,7 +37,7 @@ swap('function labStuckText(){',"function labStuckText(){\n return 'Too few tile
 swap('const labPanFrom=3,','const labPanFrom=0,');
 swap("labLines[deckIndex]?'Next try, watch the move first.':",'');
 swap('const labTeach=()=>labPans()','const labTeach=()=>false&&labPans()');
-swap('const order=mode===\'mix\'?labOrder.map(n=>labDecks[n-1]):labDecks;\n // Levels 6 and 7 refill like the ones before them, so nobody runs out that early.\n order.forEach((d,i)=>decks[i]=mode===\'mix\'&&(i===5||i===6)?{...d,practice:true}:d);','');
+swap('const order=mode===\'mix\'?labOrder.map(n=>labDecks[n-1]):labDecks;\n order.forEach((d,i)=>decks[i]=mode===\'mix\'&&i>4&&i<labRefillTo?{...d,practice:true}:d);','');
 swap("progressKey='roly.lab.'+mode+(mode==='mix'?'.v2':'.v1');","progressKey='roly.big.'+side+'.v2';");
 // Drawing.
 swap('const {stroke,box}=view;','let {stroke,box}=view;');
