@@ -32,6 +32,8 @@ swap('victory=popAt+.54;','victory=popAt+beatWin();');
 swap('defeat=now+.34;return}\n  dir*=-1;','defeat=now+beatLose();return}\n  dir*=-1;');
 swap('U((age-.205)/.155)','U((age-beatPop()+.155)/.155)');
 swap('U((age-.36)/.096)','U((age-beatPop())/.096)');
+// The ghost borrows the same drawing, so its tiles pop at the same moment.
+swap('const pop=o.land+.36;','const pop=o.land+beatPop();');
 // Sounds the beat plays itself.
 swap("  snd(dir>0?'landR':'landL',now,.85);","  if(!beatOn)snd(dir>0?'landR':'landL',now,.85);");
 swap(" snd('match2',popAt-.212,.77);"," if(!beatOn)snd('match2',popAt-.212,.77);");
