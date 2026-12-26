@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the test build on a running 1080x2400 emulator and checks launch, Settings and Back.
 set -euo pipefail
-app=io.github.ayn2024.roly
+app=com.aynbeirut.roly
 mkdir -p screenshots
 
 shot(){ adb exec-out screencap -p > "screenshots/$1.png"; }

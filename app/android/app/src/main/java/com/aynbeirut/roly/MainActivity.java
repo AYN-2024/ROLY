@@ -1,4 +1,4 @@
-package io.github.ayn2024.roly;
+package com.aynbeirut.roly;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

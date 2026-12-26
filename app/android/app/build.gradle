@@ -5,10 +5,10 @@ def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayout
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 
 android {
-    namespace = "io.github.ayn2024.roly"
+    namespace = "com.aynbeirut.roly"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.ayn2024.roly"
+        applicationId "com.aynbeirut.roly"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Google Play needs a higher versionCode on every upload.

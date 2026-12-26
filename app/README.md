@@ -28,7 +28,7 @@ Add these under **Settings > Secrets and variables > Actions**, then run the wor
 
 ## Before the first store upload
 
-The app ID is `io.github.ayn2024.roly`. Google Play fixes it forever at the first upload. To change it, edit `capacitor.config.json`, `android/app/build.gradle`, `strings.xml`, the smoke test, and the `MainActivity.java` package and folder.
+The app ID is `com.aynbeirut.roly`. Google Play fixes it forever at the first upload. To change it, edit `capacitor.config.json`, `android/app/build.gradle`, `strings.xml`, the smoke test, and the `MainActivity.java` package and folder.
 
 `versionCode` is the workflow run number. Raise `versionName` in `android/app/build.gradle` for each release.
 
