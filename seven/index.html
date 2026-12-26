@@ -280,7 +280,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffda52" d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74c-3.6-.76-3.54-.75-3.67-.75-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>
    <div><strong>You turn it</strong>Tap Spin Left or Spin Right. You get 7 moves.</div></li>
   <li><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#269aff" stroke="#d7f9ff" stroke-width="2"><rect x="3" y="23" width="18" height="18" rx="4"/><rect x="23" y="23" width="18" height="18" rx="4"/><rect x="43" y="23" width="18" height="18" rx="4"/></g><path d="M12 27l5 5-5 5-5-5zM32 27l5 5-5 5-5-5zM52 27l5 5-5 5-5-5z" fill="#fff"/><path d="M3 50h58" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/></svg>
-   <div><strong>Line up 3 of a color</strong>A clear gives 1 move back. Clear every tile to win.</div></li>
+   <div><strong>Line up 3 of a color</strong>A clear gives 1 move back. Clear all the tiles to earn a refill.</div></li>
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 .8v7" fill="none" stroke="#ffda52" stroke-width="3" stroke-linecap="round" opacity=".55"/><path fill="#ffda52" transform="translate(0 1)" d="m18.89 14.75-4.09-2.04c-.28-.14-.58-.21-.89-.21H13v-6c0-.83-.67-1.5-1.5-1.5S10 5.67 10 6.5v10.74l-3.25-.74a.99.99 0 0 0-.92.28l-.83.84 4.54 4.79c.38.38 1.14.59 1.67.59h6.16c1 0 1.84-.73 1.98-1.72l.63-4.46c.12-.85-.32-1.68-1.09-2.07z"/></svg>
    <div><strong>Slide, or flick your phone</strong>From deck 4 the tiles fly that way.</div></li>
  </ul>
@@ -773,7 +773,7 @@ try{
 function firstOpen(){const j=decks.findIndex((d,i)=>!completed.has(i));return j<0?0:j}
 function markClear(){
  if(state!==emptyDeck)return;
- labBest();
+ labBest();sevenEarn();
  completed.add(deckIndex);
  if(!usedGuide)solo.add(deckIndex);
  try{window.localStorage.setItem(progressKey,JSON.stringify({all:[...completed],solo:[...solo]}))}catch{}
@@ -795,7 +795,7 @@ function reset(i,now){
  score=displayed=0;heading=queued=0;dir=1;rollId=0;events=[];trail=null;
  born=t;defeat=victory=Infinity;lastTap=lastSpin=-100;tapSide=0;
  spinsLeft=startingSpins;refillUntil=-1;
- labReset();labMoved=0;noRoute=labSkipTeach=false;labRefill();beginTurn(t);
+ sevenEarned=false;labReset();labMoved=0;noRoute=labSkipTeach=false;labRefill();beginTurn(t);
  if(audioReady)snd('spawn2',now,.76)
 }
 function beginTurn(now){
@@ -839,8 +839,9 @@ function settle(now){
  if(path.removed===0){
   state=path.state.board;
   snd(dir>0?'landR':'landL',now,.85);
+  sevenRunOut();
   if(labEmpty()&&decks[deckIndex].practice){
-   labRefill();if(labPans())labSay('REFILLED!');
+   labRefill();labSay('REFILLED!');
    spinsLeft=startingSpins;refillUntil=now+1.25
   }
   if(!labMoves()){queued=0;defeat=now+.34;return}
@@ -1607,7 +1608,7 @@ function controls(){
  let msg=queued?(queued<0?'Left spin queued':'Right spin queued'):!action&&t-lastSpin<.43?'Spinning 90°':'A clear gives 1 move back.';
  if(!queued&&!action&&!spin&&score===0&&(rollId<=4||labMode==='pan'))msg=labHint();
  if(!labPans()&&spinsLeft===1&&!queued&&t-lastSpin>.55)msg=decks[deckIndex].practice?'Practice refills your spins at zero.':labMode==='pan'?'One flick left.':'One spin left. Waiting is free.';
- if(t<refillUntil&&!queued&&!action)msg='Practice refill. Keep going!';
+ if(t<refillUntil&&!queued&&!action)msg=decks[deckIndex].practice?'Practice refill. Keep going!':'Refill used. '+sevenRefills+' left.';
  if(action&&action.credited&&!queued)msg='Rolls are free. Only spins count.';
  if(!queued&&!action&&labWarning())msg=labWarning()[1];
  if(finished())msg=displayed===goal?'All tiles cleared!':'';
@@ -1749,7 +1750,8 @@ function success(){
    diamond(0,-151,38,32,null,'#fff19d',3);
    for(const [w,col] of [[14,ink],[7,white]]){line([-16,-152],[-4,-140],col,w);line([-4,-140],[17,-163],col,w)}
    heavy('DECK CLEAR!',0,-70,65,white,'center',403,ink,2);
-   label(labResult(),0,108,36,labMode==='mix'&&!usedGuide&&labMoved===labFewest[deckIndex]?gold:ice,'Geo','center',394);
+   if(sevenEarned)label('+1 REFILL',0,-14,40,gold,'TitleBar');
+  label(labResult(),0,108,36,labMode==='mix'&&!usedGuide&&labMoved===labFewest[deckIndex]?gold:ice,'Geo','center',394);
    for(let s of [-1,1]){sparkle(s*160,-178,16+6*sin(elapsed*6),elapsed,gold);sparkle(s*192,-198,7,-elapsed,white)}
  });
  for(let i=0;i<58;i++){
@@ -2044,7 +2046,7 @@ const labOrder=[1,2,3,4,5,7,10,12,14,8,13,11,6,18,16,9,20,19,15,17],labDecks=[..
 // exhaustive search. Decks 1 to 3 have spins only.
 // Up to this level an empty count refills, so nobody runs out of moves while learning.
 const labRefillTo=10;
-const labFewest=[1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,2,3];
+const labFewest=[1,1,2,2,2,2,3,2,2,2,2,2,3,3,2,3,3,3,2,2];
 let labMoved=0,labBests=[];
 let labMode='',labNote=null,labGrab=null,labPushed=null,labPushNext=null,labTossNext=0,labJolt=null,labStarting=false;
 
@@ -2119,7 +2121,7 @@ function labWarning(){
  if(!labPans()||finished()||labTeaching||noRoute||decks[deckIndex].practice&&t<refillUntil)return null;
  // One left: the big words go after a moment, the line under the buttons stays.
  const loud=t-labSpentAt<2.6;
- if(spinsLeft===1)return [loud?'ONE MOVE LEFT':'','One move left. A clear gives 1 back.'];
+ if(spinsLeft===1)return [loud?'ONE MOVE LEFT':'',sevenRefills?'One move left. Then a refill is used.':'One move left. A clear gives 1 back.'];
  return null
 }
 function labLowRow(y,left){
@@ -2133,7 +2135,7 @@ let labSkipTeach=false,labAsk=null;
 // After a failed try, the next one stops the tray and shows the winning move: the
 // first move on the second try, every move from the third. One letter per roll:
 // L and R spin, l r u d flick, a dot lets the roll pass. Found by exhaustive search.
-const labLines=["","","","","u.d.","u.l",".u.r","u.u.","l.u","..L.u.",".Ld.","dd","Rd.",".rd","dr","Rr.","dRl.","d.Ld.",".Ll.","u.uu"];
+const labLines=["","","","","dd","Ld.",".dLu.","lu",".Rd.",".d.r","u.l",".ru","ddd.","LL.u","R.l","uul.","u.uu",".Ru.d.",".u.r",".r.d."];
 const labWay={l:'left',r:'right',u:'up',d:'down'};
 let labTries=0,labDid='',labOnLine=true;
 function labCount(i){
@@ -2285,7 +2287,7 @@ function labGhostHand(){
 }
 function labPanRow(){
  if(labMode==='mix'&&!lesson)labLowRow(281,spinsLeft);
- return;
+ if(!lesson)sevenRow();return;
  const gain=trail&&trail.pans&&t>=trail.when&&t-trail.when<.82,low=spinsLeft<=1&&!finished()&&!gain;
  const tint=gain?mint:low?'#ff9382':ice;
  label('FLICKS',106,344,29,tint);
@@ -2436,7 +2438,7 @@ const labShort=b=>['B','R','Y'].some(k=>{const n=b.split(k).length-1;return n>0&
 function labWatch(){
  labFollowLine();
  if(labClassic()){noRoute=!canWin(state,dir,heading,score,spinsLeft,deckIndex);rememberRoll();return}
- const now={state,dir,heading,score,spinsLeft,rollId};
+ const now={state,dir,heading,score,spinsLeft,rollId,refills:sevenRefills};
  // A lost deck stays lost, so an earlier answer still holds.
  if(noRoute){labScan=null;return}
  if(labShort(state)){noRoute=true;labScan=null;return}
@@ -2463,14 +2465,14 @@ function* labSearch(s){
   piles[tiles(b)].push([b,g,left,flicks])
  };
  // g counts quarter turns of the slide on the board: right, down, left, up.
- add(s.state,still?0:mod4((s.dir>0?0:2)-s.heading),s.spinsLeft,0);
+ add(s.state,still?0:mod4((s.dir>0?0:2)-s.heading),s.spinsLeft,s.refills);
  for(;;){
   const pile=piles.find(p=>p.length);
   if(!pile)return false;
   const [b,g,left,flicks]=pile.pop();
   if(!best.get(b+g).some(([x,y])=>x===left&&y===flicks))continue;
   const go=(way,next,turn,flick)=>{
-   let rest=left-turn-(pans?0:flick),more=pans?flicks-flick:0;
+   let rest=left-turn-(pans?0:flick),more=flicks;
    if(rest<0||more<0)return false;
    const to=slide(b,way);
    if(to===emptyDeck)return true;
@@ -2479,7 +2481,7 @@ function* labSearch(s){
    const had=goal-tiles(b),has=goal-tiles(to);
    if(pans){if(has>had)[rest,more]=labPay(has-had,flick,rest,more)}
    else if(has>had)rest=min(startingSpins,rest+1);
-   if(practice&&(!rest||pans&&!more)){rest=startingSpins;more=pans?labFull:0}
+   if(!rest&&(practice||more)){rest=startingSpins;if(!practice)more--}
    if(rest+more||has>had)add(to,next,rest,more);
    return false
   };
@@ -2508,7 +2510,7 @@ function labRewind(){
  if(!noRoute||finished()||!labSafe.length)return;
  // A few rolls before the mistake, so there is time to see it coming.
  const back=labSafe[max(0,labSafe.length-3)];
- labReset();noRoute=false;labSkipTeach=true;restoreRoll(back,t);render(t)
+ labReset();noRoute=false;labSkipTeach=true;sevenKeep(back.refills);restoreRoll(back,t);render(t)
 }
 function labStuckText(){
  const count=['B','R','Y'].map(k=>state.split(k).length-1),i=count.findIndex(n=>n>0&&n<3);
@@ -2657,7 +2659,7 @@ if(labPans())return '7 moves. Spin or flick, you choose.';
 }
 function labLoad(mode){
  labMode=mode;labReset();labTries=labMoved=0;
- progressKey='roly.seven.v1';
+ progressKey='roly.seven.v2';sevenLoad();
  const order=mode==='mix'?labOrder.map(n=>labDecks[n-1]):labDecks;
  order.forEach((d,i)=>decks[i]=sevenDecks[i-4]||d);
  completed.clear();solo.clear();labBests=[];
@@ -2732,8 +2734,50 @@ window.addEventListener('keydown',e=>{
  if(!ui('lab').hidden)e.stopImmediatePropagation()
 },true);
 
-// Decks 5 to 20 of this page.
-const sevenDecks=[{"b":".R....R......B....B..RB..","g":6,"hint":"","seq":"","practice":true,"walls":[9,19,20]},{"b":".BBRBB...BR..R.RRBR......","g":12,"hint":"","seq":"","practice":true,"walls":[11,19,22]},{"b":".BB...B..B..R..BR...B..R.","g":9,"hint":"","seq":"","practice":true,"walls":[10]},{"b":".R..BBBR...B..B.R..B.....","g":9,"hint":"","seq":"","practice":true,"walls":[2,18,21]},{"b":"BRB..RB.R..R..B.RBRB.....","g":12,"hint":"","seq":"","practice":true,"walls":[4,20,22,24]},{"b":"....B.BB..RR...B.R....B.B","g":9,"hint":"","seq":"","practice":true,"walls":[19]},{"b":".B.RB..BR........R.B.B.B.","g":9,"hint":"","seq":"","practice":false,"walls":[9]},{"b":"..R.R...R........B.....BB","g":6,"hint":"","seq":"","practice":false,"walls":[11,18]},{"b":"...BBRB.R..R.............","g":6,"hint":"","seq":"","practice":false,"walls":[9,21,22,23,24]},{"b":".........R....RB.R.....BB","g":6,"hint":"","seq":"","practice":false,"walls":[3,6,7,20]},{"b":"..........B.B...B..R.R.R.","g":6,"hint":"","seq":"","practice":false,"walls":[4,7]},{"b":"R.....RR....B..BB........","g":6,"hint":"","seq":"","practice":false,"walls":[4,14]},{"b":"B.R.......BR........B..R.","g":6,"hint":"","seq":"","practice":false,"walls":[4]},{"b":".....R.BB....RB.B...B.B.R","g":9,"hint":"","seq":"","practice":false,"walls":[1]},{"b":".RRB.R....BB..B..B.B.....","g":9,"hint":"","seq":"","practice":false,"walls":[23]},{"b":"Y.Y...YRBRBBR............","g":9,"hint":"","seq":"","practice":false,"walls":[13,18,22,23]}];
+// One pool of 7 moves, and refills the player earns. build.mjs places this inside the
+// game's own closure. Clearing a deck for the first time earns one refill. Saved refills
+// carry over from deck to deck, with no limit. One is used when the moves run out.
+const sevenDecks=[{"b":"...R..B....B......R..B.R.","g":6,"hint":"","seq":"","practice":false,"walls":[9,10,15,17,20]},{"b":".B...B....R.RR.......B...","g":6,"hint":"","seq":"","practice":false,"walls":[2,23,24]},{"b":"..R.B...RBB.....B....BR.B","g":9,"hint":"","seq":"","practice":false,"walls":[15,17]},{"b":".B.B.R.B....RR...........","g":6,"hint":"","seq":"","practice":false,"walls":[19,21]},{"b":"...R.............BBRB..R.","g":6,"hint":"","seq":"","practice":false,"walls":[0,4,11]},{"b":"....R......R....RB..BB...","g":6,"hint":"","seq":"","practice":false,"walls":[7,15]},{"b":".BBRBB...BR..R.RRBR......","g":12,"hint":"","seq":"","practice":false,"walls":[11,19,22]},{"b":"...BR.BB....R.....R......","g":6,"hint":"","seq":"","practice":false,"walls":[8]},{"b":"..R.R...RB.BB..B..B.B....","g":9,"hint":"","seq":"","practice":false,"walls":[16]},{"b":"..BR...BB.....R..BR.BB...","g":9,"hint":"","seq":"","practice":false,"walls":[10,12,15,16,19]},{"b":"...BB..BR...R.R.B.....BB.","g":9,"hint":"","seq":"","practice":false,"walls":[6,18]},{"b":"B..R..RR...BB......BBB...","g":9,"hint":"","seq":"","practice":false,"walls":[8,9,24]},{"b":"Y.Y...YRBRBBR............","g":9,"hint":"","seq":"","practice":false,"walls":[13,18,22,23]},{"b":"R...BR...BB.BR.R.BRR....B","g":12,"hint":"","seq":"","practice":false,"walls":[22]},{"b":"....R.B..B.BR.BBR.....B..","g":9,"hint":"","seq":"","practice":false,"walls":[5]},{"b":".B....B..RB.......R.....R","g":6,"hint":"","seq":"","practice":false,"walls":[5]}];
+let sevenRefills=0,sevenEarned=false,sevenUsedAt=-9;
+function sevenKeep(n){
+ sevenRefills=n;
+ try{window.localStorage.setItem(progressKey+'.refills',String(n))}catch{}
+}
+function sevenLoad(){
+ let n=0;
+ try{n=Number(window.localStorage.getItem(progressKey+'.refills'))}catch{}
+ sevenRefills=Number.isInteger(n)&&n>0?n:0
+}
+function sevenEarn(){
+ if(labMode!=='mix'||completed.has(deckIndex))return;
+ sevenEarned=true;sevenKeep(sevenRefills+1)
+}
+// Runs when a roll ends with no clear, before the next one starts.
+function sevenRunOut(){
+ if(spinsLeft||decks[deckIndex].practice||!sevenRefills||noRoute||!sevenHope())return;
+ sevenKeep(sevenRefills-1);
+ spinsLeft=startingSpins;sevenUsedAt=t;refillUntil=t+1.25;labSay('REFILL USED');labBuzz(24)
+}
+// A refill is never spent on a board that cannot be won any more. If the search needs
+// too long to be sure, the player gets the benefit of the doubt.
+function sevenHope(){
+ if(labShort(state))return false;
+ const search=labSearch({state,dir:-dir,heading,score,spinsLeft:startingSpins,refills:sevenRefills-1});
+ const end=performance.now()+60;
+ while(performance.now()<end){const r=search.next();if(r.done)return r.value}
+ return true
+}
+function sevenRow(){
+ const n=sevenRefills,shown=min(n,10),fresh=t-sevenUsedAt<1.2,tint=fresh?mint:n?'#7fd4ff':'#7d9bb0';
+ label('REFILLS',106,344,29,tint);
+ for(let i=0;i<max(1,shown);i++){
+  const x=204+i*34,on=i<shown;
+  round(x,333,14,14,on?'#2f8fd8':'#07172f',on?white:'#446080',on?2.5:1.5);
+  turnIcon(x,333,1,7.5,on?white:'#314e69',3)
+ }
+ label(String(n),612,345,34,tint)
+}
+
 // The illustrated rules are a separate, untimed preview. They never run the
 // campaign clock, consume a spin, change the solver position or award a win.
 const introKey='roly.lab.intro';
