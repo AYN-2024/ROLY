@@ -2168,9 +2168,8 @@ function launchDeck(){
 const launch=launchDeck();
 guiding=guideFor(launch);
 reset(launch,0);
-let seenIntro=false;
-try{seenIntro=window.localStorage.getItem(introKey)==='1'}catch{}
-if(showIntroAtLaunch||(!seenIntro&&deckIndex===0&&!completed.has(0))){
+// The rules pages open from Settings, or from an explicit ?intro=1 link.
+if(showIntroAtLaunch){
  advance(0);startIntro(false)
 }
 animate();

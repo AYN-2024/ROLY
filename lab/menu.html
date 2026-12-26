@@ -1,0 +1,20 @@
+<style>
+#lab{position:fixed;inset:0;z-index:5;overflow:auto;touch-action:pan-y;box-sizing:border-box;padding:max(28px,env(safe-area-inset-top)) 20px 28px;background:linear-gradient(#0c6084,#0a3c60 45%,#061328);color:#f5fbff;font:700 18px/1.35 Geo,sans-serif}
+#lab[hidden],#settingsButton[hidden]{display:none}
+#lab>div{max-width:440px;margin:auto}
+#lab h1{font:700 44px/1 TitleBar,Impact,sans-serif;margin:0 0 6px;color:#ffda52}
+#lab p{margin:0 0 18px}
+#lab #labList button{display:block;width:100%;text-align:left;margin:0 0 14px;padding:16px 18px;border:2px solid #497390;border-radius:20px;background:#0e304b;box-shadow:0 5px #04152c;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+#lab #labList button:active{transform:translateY(3px);box-shadow:0 2px #04152c}
+#lab button:focus-visible{outline:3px solid #ffda4e;outline-offset:3px}
+#lab strong{display:block;font:700 30px/1.1 TitleBar,Impact,sans-serif;color:#5ffcdc;margin-bottom:5px}
+#lab span,#lab em{display:block}
+#lab em{font-style:normal;color:#ffda52;margin-top:5px}
+#settings #labBack{width:100%;background:#193a54;border:1px solid #547794;border-radius:14px;height:46px;font-size:22px;color:#ceecff;margin-bottom:12px}
+</style>
+<div id="lab" hidden><div>
+ <h1>ROLY TESTS</h1>
+ <p>Pick one and play. Same decks, one new move.</p>
+ <div id="labList"></div>
+ <p id="labNote" aria-live="polite"></p>
+</div></div>
