@@ -33,7 +33,7 @@ function lookTiles(){
  return poses().map(o=>{
   const lift=(o.lift||0)*1.3;
   let flip=null;
-  if(turn){
+  if(turn&&!o.still){
    const k=U((t-startSlide)/(landAt-startSlide))*1.12-.012*(o.from%5+floor(o.from/5));
    flip=[...turn,TAU*S((k-.08)/.84)]
   }
