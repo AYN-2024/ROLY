@@ -44,18 +44,18 @@ function shellHome(){
 }
 // First visit since 7 moves became the main game. Someone who played its test page keeps
 // everything. From the 10 spins and 10 flicks game only decks 1 to 4 count, since the
-// others are new boards, and each of those brings the refill it now earns.
+// others are new boards, and each of those brings the 7 moves a clean win saves.
 function shellCarry(){
  try{
   const to='roly.shell.seven.v1',store=window.localStorage,read=k=>JSON.parse(store.getItem(k)||'null');
   if(store.getItem(to))return;
   const test='roly.seven.v2',mine=read(test),all=new Set(mine?.all),solo=new Set(mine?.solo);
   const best=read(test+'.best')||[];
-  let refills=Number(store.getItem(test+'.refills'))||0;
+  let saved=sevenStored(test);
   for(const old of ['roly.shell.mix.v2','roly.lab.mix.v2']){
    const was=read(old),wasBest=read(old+'.best')||[];
    for(const i of was?.all||[])if(i<4){
-    if(!all.has(i)){all.add(i);refills++}
+    if(!all.has(i)){all.add(i);saved+=7}
     if(was.solo?.includes(i))solo.add(i);
     if(wasBest[i]&&!(best[i]<=wasBest[i]))best[i]=wasBest[i]
    }
@@ -63,7 +63,7 @@ function shellCarry(){
   if(!all.size)return;
   store.setItem(to,JSON.stringify({all:[...all],solo:[...solo]}));
   store.setItem(to+'.best',JSON.stringify(best));
-  store.setItem(to+'.refills',String(refills))
+  store.setItem(to+'.saved',String(saved))
  }catch{}
 }
 function shellOpen(){

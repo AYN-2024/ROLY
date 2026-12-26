@@ -355,7 +355,7 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffda52" d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74c-3.6-.76-3.54-.75-3.67-.75-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>
    <div><strong>You turn it</strong>Tap Spin Left or Spin Right. You get 7 moves.</div></li>
   <li><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#269aff" stroke="#d7f9ff" stroke-width="2"><rect x="3" y="23" width="18" height="18" rx="4"/><rect x="23" y="23" width="18" height="18" rx="4"/><rect x="43" y="23" width="18" height="18" rx="4"/></g><path d="M12 27l5 5-5 5-5-5zM32 27l5 5-5 5-5-5zM52 27l5 5-5 5-5-5z" fill="#fff"/><path d="M3 50h58" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/></svg>
-   <div><strong>Line up 3 of a color</strong>A clear gives 1 move back. Clear all the tiles to earn a refill.</div></li>
+   <div><strong>Line up 3 of a color</strong>A clear gives 1 move back. Moves left at the end are saved, and 7 make a refill.</div></li>
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 .8v7" fill="none" stroke="#ffda52" stroke-width="3" stroke-linecap="round" opacity=".55"/><path fill="#ffda52" transform="translate(0 1)" d="m18.89 14.75-4.09-2.04c-.28-.14-.58-.21-.89-.21H13v-6c0-.83-.67-1.5-1.5-1.5S10 5.67 10 6.5v10.74l-3.25-.74a.99.99 0 0 0-.92.28l-.83.84 4.54 4.79c.38.38 1.14.59 1.67.59h6.16c1 0 1.84-.73 1.98-1.72l.63-4.46c.12-.85-.32-1.68-1.09-2.07z"/></svg>
    <div><strong>Slide, or flick your phone</strong>From deck 4 the tiles fly that way.</div></li>
  </ul>
@@ -889,7 +889,7 @@ function reset(i,now){
  score=displayed=0;heading=queued=0;dir=1;rollId=0;events=[];trail=null;
  born=t;defeat=victory=Infinity;lastTap=lastSpin=-100;tapSide=0;
  spinsLeft=startingSpins;refillUntil=-1;
- beatRestart();sevenEarned=false;labReset();labMoved=0;noRoute=labSkipTeach=false;labRefill();beginTurn(t);
+ beatRestart();sevenEarned=0;labReset();labMoved=0;noRoute=labSkipTeach=false;labRefill();beginTurn(t);
  if(audioReady)snd('spawn2',now,.76)
 }
 function beginTurn(now){
@@ -1807,6 +1807,7 @@ function paintSpinBonus(){
  const won=victory<Infinity;
  const now=performance.now();
  if(trail.bonusAge===undefined)trail.bonusAge=0;
+ if(sevenEarned&&t>=victory)return;
  if(trail.bonusFrame!=null){
   const dt=(now-trail.bonusFrame)/1000;
   if(dt>0&&dt<.8)trail.bonusAge+=dt
@@ -1844,7 +1845,7 @@ function success(){
    diamond(0,-151,38,32,null,'#fff19d',3);
    for(const [w,col] of [[14,ink],[7,white]]){line([-16,-152],[-4,-140],col,w);line([-4,-140],[17,-163],col,w)}
    heavy('DECK CLEAR!',0,-70,65,white,'center',403,ink,2);
-   if(sevenEarned)label('+1 REFILL',0,-14,40,gold,'TitleBar');
+   if(sevenEarned)sevenResult();
   label(labResult(),0,108,36,labMode==='mix'&&!usedGuide&&labMoved===labFewest[deckIndex]?gold:ice,'Geo','center',394);
    for(let s of [-1,1]){sparkle(s*160,-178,16+6*sin(elapsed*6),elapsed,gold);sparkle(s*192,-198,7,-elapsed,white)}
  });
@@ -2533,7 +2534,7 @@ const labShort=b=>['B','R','Y'].some(k=>{const n=b.split(k).length-1;return n>0&
 function labWatch(){
  labFollowLine();
  if(labClassic()){noRoute=!canWin(state,dir,heading,score,spinsLeft,deckIndex);rememberRoll();return}
- const now={state,dir,heading,score,spinsLeft,rollId,refills:sevenRefills};
+ const now={state,dir,heading,score,spinsLeft,rollId,refills:sevenRefills,saved:sevenSaved};
  // A lost deck stays lost, so an earlier answer still holds.
  if(noRoute){labScan=null;return}
  if(labShort(state)){noRoute=true;labScan=null;return}
@@ -2605,7 +2606,7 @@ function labRewind(){
  if(!noRoute||finished()||!labSafe.length)return;
  // A few rolls before the mistake, so there is time to see it coming.
  const back=labSafe[max(0,labSafe.length-3)];
- labReset();noRoute=false;labSkipTeach=true;sevenKeep(back.refills);restoreRoll(back,t);render(t)
+ labReset();noRoute=false;labSkipTeach=true;sevenKeep(back.saved);restoreRoll(back,t);render(t)
 }
 function labStuckText(){
  const count=['B','R','Y'].map(k=>state.split(k).length-1),i=count.findIndex(n=>n>0&&n<3);
@@ -2830,27 +2831,36 @@ window.addEventListener('keydown',e=>{
 },true);
 
 // One pool of 7 moves, and refills the player earns. rules.mjs places this inside the
-// game's own closure. Clearing a deck for the first time earns one refill. Saved refills
-// carry over from deck to deck, with no limit. One is used when the moves run out.
+// game's own closure. The moves left when a deck is cleared for the first time are saved,
+// with no limit. Every 7 saved moves make one refill, used when the moves run out.
 const sevenDecks=[{"b":"...R..B....B......R..B.R.","g":6,"hint":"","seq":"","practice":false,"walls":[9,10,15,17,20]},{"b":".B...B....R.RR.......B...","g":6,"hint":"","seq":"","practice":false,"walls":[2,23,24]},{"b":"..R.B...RBB.....B....BR.B","g":9,"hint":"","seq":"","practice":false,"walls":[15,17]},{"b":".B.B.R.B....RR...........","g":6,"hint":"","seq":"","practice":false,"walls":[19,21]},{"b":"...R.............BBRB..R.","g":6,"hint":"","seq":"","practice":false,"walls":[0,4,11]},{"b":"....R......R....RB..BB...","g":6,"hint":"","seq":"","practice":false,"walls":[7,15]},{"b":".BBRBB...BR..R.RRBR......","g":12,"hint":"","seq":"","practice":false,"walls":[11,19,22]},{"b":"...BR.BB....R.....R......","g":6,"hint":"","seq":"","practice":false,"walls":[8]},{"b":"..R.R...RB.BB..B..B.B....","g":9,"hint":"","seq":"","practice":false,"walls":[16]},{"b":"..BR...BB.....R..BR.BB...","g":9,"hint":"","seq":"","practice":false,"walls":[10,12,15,16,19]},{"b":"...BB..BR...R.R.B.....BB.","g":9,"hint":"","seq":"","practice":false,"walls":[6,18]},{"b":"B..R..RR...BB......BBB...","g":9,"hint":"","seq":"","practice":false,"walls":[8,9,24]},{"b":"Y.Y...YRBRBBR............","g":9,"hint":"","seq":"","practice":false,"walls":[13,18,22,23]},{"b":"R...BR...BB.BR.R.BRR....B","g":12,"hint":"","seq":"","practice":false,"walls":[22]},{"b":"....R.B..B.BR.BBR.....B..","g":9,"hint":"","seq":"","practice":false,"walls":[5]},{"b":".B....B..RB.......R.....R","g":6,"hint":"","seq":"","practice":false,"walls":[5]}];
-let sevenRefills=0,sevenEarned=false,sevenUsedAt=-9;
+let sevenSaved=0,sevenRefills=0,sevenEarned=0,sevenUsedAt=-9;
+function sevenSet(n){sevenSaved=n;sevenRefills=floor(n/startingSpins)}
 function sevenKeep(n){
- sevenRefills=n;
- try{window.localStorage.setItem(progressKey+'.refills',String(n))}catch{}
+ sevenSet(n);
+ try{window.localStorage.setItem(progressKey+'.saved',String(n))}catch{}
+}
+// Before leftover moves were saved, whole refills were. Each of those is worth 7.
+function sevenStored(key){
+ const store=window.localStorage,saved=store.getItem(key+'.saved');
+ const n=saved===null?Number(store.getItem(key+'.refills'))*startingSpins:Number(saved);
+ return Number.isInteger(n)&&n>0?n:0
 }
 function sevenLoad(){
  let n=0;
- try{n=Number(window.localStorage.getItem(progressKey+'.refills'))}catch{}
- sevenRefills=Number.isInteger(n)&&n>0?n:0
+ try{n=sevenStored(progressKey)}catch{}
+ sevenSet(n)
 }
 function sevenEarn(){
  if(labMode!=='mix'||completed.has(deckIndex))return;
- sevenEarned=true;sevenKeep(sevenRefills+1)
+ // The last clear pays its move back too, even when that has not reached the counter yet.
+ sevenEarned=spinsLeft+(action&&!action.credited?action.earned:0);
+ sevenKeep(sevenSaved+sevenEarned)
 }
 // Runs when a roll ends with no clear, before the next one starts.
 function sevenRunOut(){
  if(spinsLeft||decks[deckIndex].practice||!sevenRefills||noRoute||!sevenHope())return;
- sevenKeep(sevenRefills-1);
+ sevenKeep(sevenSaved-startingSpins);
  spinsLeft=startingSpins;sevenUsedAt=t;refillUntil=t+1.25;labSay('REFILL USED');labBuzz(24)
 }
 // A refill is never spent on a board that cannot be won any more. If the search needs
@@ -2862,15 +2872,24 @@ function sevenHope(){
  while(performance.now()<end){const r=search.next();if(r.done)return r.value}
  return true
 }
+// Saved moves fill a row of 7 under MOVES. A full row turns into one more refill.
 function sevenRow(){
- const n=sevenRefills,shown=min(n,10),fresh=t-sevenUsedAt<1.2,tint=fresh?mint:n?'#7fd4ff':'#7d9bb0';
- label('REFILLS',106,344,29,tint);
- for(let i=0;i<max(1,shown);i++){
-  const x=204+i*34,on=i<shown;
-  round(x,333,14,14,on?'#2f8fd8':'#07172f',on?white:'#446080',on?2.5:1.5);
-  turnIcon(x,333,1,7.5,on?white:'#314e69',3)
+ const n=sevenRefills,part=sevenSaved%startingSpins,fresh=t-sevenUsedAt<1.2,tint=fresh?mint:n?'#7fd4ff':'#7d9bb0';
+ label('SAVED',111,344,29,sevenSaved?'#7fd4ff':'#7d9bb0');
+ const gap=344/startingSpins,full=sevenEarned&&part<sevenEarned;
+ for(let i=0;i<startingSpins;i++){
+  const on=i<part,now=sevenEarned&&on&&(full||i>=part-sevenEarned);
+  rect(189+i*gap,321,gap-5,23,6,on?now?mint:'#2f8fd8':'#07172f',on?white:'#446080',on?2:1.5)
  }
- label(String(n),612,345,34,tint)
+ round(583,333,14,14,n?'#2f8fd8':'#07172f',n?white:'#446080',n?2.5:1.5);
+ turnIcon(583,333,1,7.5,n?white:'#314e69',3);
+ label(String(n),n>9?624:618,345,34,tint)
+}
+// On the win card, in the place of the +1 MOVE badge: what was saved and what it adds up to.
+function sevenResult(){
+ const part=sevenSaved%startingSpins,ready=part<sevenEarned;
+ heavy('+'+sevenEarned+' SAVED',0,4,60,gold,'center',380,ink,3);
+ label(ready?'REFILL READY':part+' of '+startingSpins+' to a refill',0,54,34,ready?mint:white,ready?'TitleBar':'Geo','center',380)
 }
 
 // The AYN shell around ROLY: opening screen, home, decks, how to play and settings.
@@ -2919,18 +2938,18 @@ function shellHome(){
 }
 // First visit since 7 moves became the main game. Someone who played its test page keeps
 // everything. From the 10 spins and 10 flicks game only decks 1 to 4 count, since the
-// others are new boards, and each of those brings the refill it now earns.
+// others are new boards, and each of those brings the 7 moves a clean win saves.
 function shellCarry(){
  try{
   const to='roly.beat.seven.v1',store=window.localStorage,read=k=>JSON.parse(store.getItem(k)||'null');
   if(store.getItem(to))return;
   const test='roly.shell.seven.v1',mine=read(test),all=new Set(mine?.all),solo=new Set(mine?.solo);
   const best=read(test+'.best')||[];
-  let refills=Number(store.getItem(test+'.refills'))||0;
+  let saved=sevenStored(test);
   for(const old of ['roly.shell.mix.v2','roly.lab.mix.v2']){
    const was=read(old),wasBest=read(old+'.best')||[];
    for(const i of was?.all||[])if(i<4){
-    if(!all.has(i)){all.add(i);refills++}
+    if(!all.has(i)){all.add(i);saved+=7}
     if(was.solo?.includes(i))solo.add(i);
     if(wasBest[i]&&!(best[i]<=wasBest[i]))best[i]=wasBest[i]
    }
@@ -2938,7 +2957,7 @@ function shellCarry(){
   if(!all.size)return;
   store.setItem(to,JSON.stringify({all:[...all],solo:[...solo]}));
   store.setItem(to+'.best',JSON.stringify(best));
-  store.setItem(to+'.refills',String(refills))
+  store.setItem(to+'.saved',String(saved))
  }catch{}
 }
 function shellOpen(){

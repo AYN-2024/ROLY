@@ -36,13 +36,13 @@ swap('function labRefill(){if(labPans())pansLeft=labFull}','function labRefill()
 swap('  if(labEmpty()&&decks[deckIndex].practice){\n',"  sevenRunOut();\n  if(labEmpty()&&decks[deckIndex].practice){\n");
 swap("if(labPans())labSay('REFILLED!');","labSay('REFILLED!');");
 swap(' labBest();\n completed.add(deckIndex);',' labBest();sevenEarn();\n completed.add(deckIndex);');
-swap("label(labResult(),0,108,36,","if(sevenEarned)label('+1 REFILL',0,-14,40,gold,'TitleBar');\n  label(labResult(),0,108,36,");
-swap(' labReset();labMoved=0;noRoute=',' sevenEarned=false;labReset();labMoved=0;noRoute=');
+swap("label(labResult(),0,108,36,","if(sevenEarned)sevenResult();\n  label(labResult(),0,108,36,");
+swap(' labReset();labMoved=0;noRoute=',' sevenEarned=0;labReset();labMoved=0;noRoute=');
 swap('const labEmpty=()=>labPans()?!spinsLeft||!pansLeft:!spinsLeft;','const labEmpty=()=>!spinsLeft;');
 swap('if(labPans())labSpent(--pansLeft);else spinsLeft--;','labSpent(--spinsLeft);');
 swap('const due=labPans()?path.toss||path.removed>3:path.removed;','const due=path.removed;');
-swap('labSkipTeach=true;pansLeft=back.pansLeft;','labSkipTeach=true;sevenKeep(back.refills);');
-swap('spinsLeft,rollId,pansLeft};','spinsLeft,rollId,refills:sevenRefills};');
+swap('labSkipTeach=true;pansLeft=back.pansLeft;','labSkipTeach=true;sevenKeep(back.saved);');
+swap('spinsLeft,rollId,pansLeft};','spinsLeft,rollId,refills:sevenRefills,saved:sevenSaved};');
 swap('still=labMode===\'pan\';\n const tiles','still=false;\n const tiles');
 swap(' const pans=labPans(),best=new Map()',' const pans=false,best=new Map()');
 // In the search, the second count is the saved refills.
@@ -57,6 +57,7 @@ swap(' if(!labPans()||lesson)return;\n labLowRow(333,pansLeft);',' if(!lesson)se
 swap("const bonusText=n=>'+'+n+(n===1?' SPIN':' SPINS');","const bonusText=n=>'+'+n+(n===1?' MOVE':' MOVES');");
 swap(' if(!labPans())return bonusText(trail.earned);',' return bonusText(trail.earned);');
 swap(' const flick=labPans()&&trail.pans,spins=!flick||trail.earned;',' round(-107,0,13,13,gold,white,4);return;');
+swap(' if(trail.bonusFrame!=null){',' if(sevenEarned&&t>=victory)return;\n if(trail.bonusFrame!=null){');
 // Running low.
 swap(" if(!pansLeft)return ['NO FLICKS LEFT','Spins still work. Clear 4 tiles to get a flick.'];\n if(!spinsLeft)return ['NO SPINS LEFT','Flicks still work. Clear 4 tiles to get a spin.'];\n",'');
 swap(" if(pansLeft===1)return [loud?'ONE FLICK LEFT':'','One flick left. Use it carefully.'];\n",'');
@@ -74,7 +75,7 @@ swap("'Not enough moves left to win.':'Not enough spins left to win.'","'Not eno
 swap("' if(labMode==='mix'&&!labTilt.seen)return 'Tap to turn. Swipe the board to flick.';".slice(1),"if(labPans())return '7 moves. Spin or flick, you choose.';");
 swap('Tap Spin Left or Spin Right. You get 10 spins.','Tap Spin Left or Spin Right. You get 7 moves.');
 swap('From deck 4 the tiles fly that way. You get 10 flicks.','From deck 4 the tiles fly that way.');
-swap('They clear and earn a move back. Clear every tile to win.','A clear gives 1 move back. Clear all the tiles to earn a refill.');
+swap('They clear and earn a move back. Clear every tile to win.','A clear gives 1 move back. Moves left at the end are saved, and 7 make a refill.');
 if(game.includes('pansLeft')){
  // What is left sits in code this game never reaches, so it must not name a missing count.
  game=game.replaceAll('pansLeft','spinsLeft')
