@@ -17,7 +17,9 @@ function between(from,to){
  return game.slice(a,b+to.length)
 }
 // The notes come from the shared home page, so a change to the rules text lands here too.
-const notes=between('<ul id="homeNotes">','</ul>').slice('<ul id="homeNotes">'.length,-'</ul>'.length);
+const notes=between('<ul id="homeNotes">','</ul>').slice('<ul id="homeNotes">'.length,-'</ul>'.length)
+ // Titles only. New players skip sentences, and the first decks show each move.
+ .replace(/<\/strong>[^<]*/g,'</strong>').replace('You turn it','Tap to turn it');
 
 swap('<title>ROLY tests</title>','<title>ROLY</title>');
 swap('<meta name="robots" content="noindex">\n','');

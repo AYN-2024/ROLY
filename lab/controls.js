@@ -73,7 +73,7 @@ const labBuzz=n=>{try{navigator.vibrate?.(n)}catch{}};
 function labSay(text,color=mint){labNote={text,color,until:t+1.1}}
 function labBroke(){
  if((labPans()?pansLeft:spinsLeft)>0)return false;
- labSay(labPans()?'NO FLICKS LEFT':'No spins left for that.','#ff9382');return true
+ labSay(labPans()?'NO FLICKS LEFT':'No spins left for that.','#ff9382');labBuzz([30,60,30]);return true
 }
 const labMoves=()=>spinsLeft+(labPans()?pansLeft:0);
 // A clear pays back the kind of move that made it. A combo, more than 3 tiles at
@@ -92,42 +92,193 @@ function labCredit(){
  if(action.pays)[spinsLeft,pansLeft]=action.pays
 }
 function labRefill(){if(labPans())pansLeft=labFull}
+// Practice levels refill as soon as either count is empty. A player who only flicks
+// would otherwise sit at zero flicks with every spin unused.
+const labEmpty=()=>labPans()?!spinsLeft||!pansLeft:!spinsLeft;
+// Running low is easy to miss while watching the tiles, so say it where they look.
+let labSpentAt=-9;
+function labSpent(left){
+ if(!labPans()||left>1)return;
+ labSpentAt=t;snd('landR',t+.12,.6);labBuzz([30,60,30])
+}
+function labWarning(){
+ if(!labPans()||finished()||labTeaching||noRoute||decks[deckIndex].practice&&t<refillUntil)return null;
+ if(!pansLeft)return ['NO FLICKS LEFT','Spins still work. Clear 4 tiles to get a flick.'];
+ if(!spinsLeft)return ['NO SPINS LEFT','Flicks still work. Clear 4 tiles to get a spin.'];
+ // One left: the big words go after a moment, the line under the buttons stays.
+ const loud=t-labSpentAt<2.6;
+ if(pansLeft===1)return [loud?'ONE FLICK LEFT':'','One flick left. Use it carefully.'];
+ if(spinsLeft===1)return [loud?'ONE SPIN LEFT':'','One spin left. Use it carefully.'];
+ return null
+}
+function labLowRow(y,left){
+ if(left>2||finished())return;
+ const beat=.5+.5*sin(t*7);
+ opacity(.35+.65*beat,()=>rect(48,y-20,612,42,14,'#ff7a5c33','#ff9382',4))
+}
 // Deck 4 stops the tray until the player makes the two flicks that clear it.
-const labTeach=()=>labPans()&&deckIndex===labPanFrom&&rollId<3&&!labSkipTeach;
-let labSkipTeach=false;
+const labTeach=()=>labPans()&&!labSkipTeach&&(deckIndex===labPanFrom&&rollId<3||labHelps());
+let labSkipTeach=false,labAsk=null;
+// After a failed try, the next one stops the tray and shows the winning move: the
+// first move on the second try, every move from the third. One letter per roll:
+// L and R spin, l r u d flick, a dot lets the roll pass. Found by exhaustive search.
+const labLines=['','','','','.d.R','Lr.','.dd.d.','..l.d.L','.d.d.r.','.d.d.','.Ll.u.','L.d.l','u.l','.L.u.r.','Lu.Ll.R','u.d.L','u.u.l.l','..Lr.r.d.','Lr.r.R','.L.u.r.L'];
+const labWay={l:'left',r:'right',u:'up',d:'down'};
+let labTries=0,labDid='',labOnLine=true;
+function labCount(i){
+ const same=(i+decks.length)%decks.length===deckIndex&&victory===Infinity;
+ if(!same)labTries=0;else if(labMoved)labTries++;
+ labDid='';labOnLine=true
+}
+// Each new roll checks that the last one followed the line.
+function labFollowLine(){
+ if(rollId>1&&(labDid||'.')!==(labLines[deckIndex]||'')[rollId-2])labOnLine=false;
+ labDid=''
+}
+function labHelps(){
+ const line=labLines[deckIndex]||'',step=line[rollId-1];
+ if(!labTries||!labOnLine||labDid||!step||step==='.')return false;
+ return labTries>1||!line.slice(0,rollId-1).replace(/\./g,'')
+}
 function labHoldTeach(){
  if(!labTeach())return false;
+ const help=deckIndex!==labPanFrom;
+ labAsk={help,step:help?labLines[deckIndex][rollId-1]:'d'};
+ if(help)usedGuide=true;
  labTeaching=true;guideHold=true;guideStop=Infinity;tip={side:99};
  activeTouch=null;displayed=score;events=[];return true
 }
 // The lesson only takes a flick down. Any other flick gets a sound and a reminder.
-// The game clock is stopped here, so this keeps its own time and draws itself.
+// The game clock is stopped here, so this keeps its own time.
 const labWrongAge=()=>performance.now()/1000-labWrong;
 function labRefuse(){
- const drawing=labWrongAge()<1.1;
  labWrong=performance.now()/1000;
- snd('landR',t,.5);labBuzz(18);
- if(drawing)return;
- const draw=()=>{
-  if(!labTeaching||paused)return;
-  render(t);
-  if(labWrongAge()<1.1)requestAnimationFrame(draw)
- };
- draw()
+ snd('landR',t,.5);labBuzz(18)
 }
 function labTeachText(){
- const wrong=labWrongAge()<1.1;
- heavy(wrong?'FLICK DOWN':rollId===1?'NEW: THE FLICK':'AND AGAIN',360,934,51,wrong?'#ff9382':mint,'center',622,ink,3);
- label(labTilt.seen?'Flick your phone toward you. The tiles fly down.':'Swipe down on the board. The tiles fly down.',360,986,33,ice,'Geo','center',650)
+ const wrong=labWrongAge()<1.1,{help,step}=labAsk,way=labWay[step];
+ heavy(wrong?'FLICK DOWN':help?'WATCH, THEN TRY':rollId===1?'NEW: THE FLICK':'AND AGAIN',360,934,51,wrong?'#ff9382':mint,'center',622,ink,3);
+ label(!way?'Tap Spin '+(step==='L'?'Left.':'Right.')
+  :labTilt.seen?'Flick your phone '+({down:'toward you',up:'away from you'}[way]||way)+'. The tiles fly '+way+'.'
+  :'Swipe '+way+' on the board. The tiles fly '+way+'.',360,986,33,ice,'Geo','center',650)
 }
 function labTeachControls(){
+ const {help,step}=labAsk;
+ if(help){
+  const side='L.R'.indexOf(step)-1;
+  if(side===1||side===-1)rect(360+side*161-155,1020,310,149,38,null,mint,5);
+  uiButton(-1);uiButton(1);
+  label('Or play your own move.',360,1220,33,ice);return
+ }
  inactiveTurn(-1);inactiveTurn(1);
- const age=labWrongAge(),wrong=age<1.1;
- scope(()=>{c.translate(360,856+(wrong?16*abs(sin(age*9))*(1-age/1.1):0));c.rotate(pi/2);chevron(0,0,1,wrong?28:22,wrong?'#ff9382':mint,11)});
  label('Flicks have their own count. You get 10.',360,1220,33,ice)
 }
+// A move of your own ends the help for this try.
+function labOwnSpin(side){
+ if(!labTeaching||!labAsk.help)return false;
+ labTeaching=false;releaseGuide();input(side);render(t);return true
+}
+// The ghost: while the tray waits, the move being taught plays over the board at half
+// opacity, again and again, until the player makes it.
+const labGhostTop=300,labGhostTall=610;
+let labGhost=null,labGhostSheet=null;
+function labGhostSteps(){
+ if(paused||!guideHold||lesson||finished())return '';
+ if(labTeaching)return labAsk.step;
+ if(!openingTip||!labClassic()||!tip||abs(tip.side)!==1)return '';
+ // Deck 3 teaches two quick spins, so its ghost shows both.
+ return deckIndex===2&&rollId===1?tip.seq.slice(0,2):tip.side>0?'R':'L'
+}
+function labGhostPlan(steps){
+ let board=state,d=dir,h=heading,at=.55;
+ const parts=[];
+ for(const step of steps){
+  const way=labStep[labWay[step]],side=way?0:step==='R'?1:step==='L'?-1:0;
+  const p=way?labThrow(way,board,h):move(board,d,h+side);
+  if(way)p.toss=way;
+  const slide=way?at:at+turnTime+.12,land=slide+(way?.52:.6);
+  parts.push({step,side,at,tap:parts.length?parts[0].at+.43:at,from:h,dir:d,path:p,slide,land,end:land+(p.removed?.62:.2)});
+  board=p.state.board;d*=-1;h+=side;at=parts.at(-1).end
+ }
+ return {parts,end:at+.55}
+}
+function labGhostNow(){
+ const steps=labGhostSteps();
+ if(!steps){labGhost=null;return null}
+ const key=deckIndex+'/'+rollId+'/'+steps,now=performance.now()/1000;
+ if(labGhost?.key!==key)labGhost={key,start:now,...labGhostPlan(steps)};
+ const g=(now-labGhost.start)%(labGhost.end+.25);
+ return {g,parts:labGhost.parts,shown:rise(g,.08,.3)*(1-rise(g,labGhost.end-.35,labGhost.end))}
+}
+// Borrow the game's own drawing for one frame of the ghost, then put everything back.
+function labGhostDraw({g,parts},draw){
+ const keep=[t,phase,heading,theta,ca,sa,angle,dir,path,action,startAt,startSlide,landAt,born,events,openingTip];
+ const o=parts.findLast(o=>g>=o.at)||parts[0],yaw=o.from+o.side*spinEase(U((g-o.at)/turnTime));
+ t=g;born=-9;openingTip=false;
+ heading=o.from+o.side;theta=yaw*pi/2;ca=cos(theta);sa=sin(theta);
+ dir=o.dir;path=o.path;startSlide=o.slide;landAt=o.land;startAt=o.land-period;
+ phase=U((g-startAt)/period)*period;angle=-dir*.0785*cos(pi*phase/period);
+ const pop=o.land+.36;
+ action=path.removed&&g>=o.land?{now:o.land,popAt:pop}:null;
+ events=action&&g>=pop?[{at:pop,score:0,matches:path.matches,cells:path.tiles.filter(e=>e.clear).map(e=>({q:e.to,color:e.color}))}]:[];
+ draw();
+ [t,phase,heading,theta,ca,sa,angle,dir,path,action,startAt,startSlide,landAt,born,events,openingTip]=keep
+}
+function labScene(draw,solid){
+ const now=labGhostNow();
+ if(!now){draw();return}
+ // The 3D page has one scene, so there the tray itself plays the move.
+ if(solid){if(now.shown>.5)labGhostDraw(now,draw);else draw();return}
+ labGhostDraw(now,draw);
+ labGhostSheet??=document.createElement('canvas');
+ const w=canvas.width,h=Math.round(labGhostTall*scale),top=Math.round(labGhostTop*scale);
+ if(labGhostSheet.width!==w||labGhostSheet.height!==h){labGhostSheet.width=w;labGhostSheet.height=h}
+ labGhostSheet.getContext('2d').drawImage(canvas,0,top,w,h,0,0,w,h);
+ draw();
+ opacity(.5*now.shown,()=>c.drawImage(labGhostSheet,0,labGhostTop,W,labGhostTall))
+}
+// The hand or phone that makes the ghost's move.
+function labGhostHand(){
+ const now=labGhostNow();
+ if(!now)return;
+ for(const o of now.parts){
+  const age=now.g-o.tap,way=labWay[o.step];
+  if(age<-.4||age>.75)continue;
+  const seen=rise(age,-.4,-.2)*(1-rise(age,.5,.75));
+  if(way&&labTilt.seen){labGhostPhone(way,age,rise(age,-.4,-.2)*(1-rise(age,.55,.75)));continue}
+  const press=1-rise(abs(age),.03,.2);
+  let x=360+o.side*161,y=1096;
+  if(way){
+   const go=S((age+.12)/.3)-.5,[u,v]={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[way];
+   x=360+u*230*go;y=610+v*230*go
+  }else{
+   y+=30*(1-rise(age,-.35,-.05));
+   if(age>0)opacity(.7*(1-U(age/.45)),()=>round(x,y,30+70*U(age/.45),30+70*U(age/.45),null,white,6))
+  }
+  opacity(.75*seen,()=>{
+   c.translate(x,y);c.rotate(-.32);const k=1-.1*press;c.scale(k,k);
+   rect(-21,-18,42,92,21,white,ink,5);rect(-12,-10,24,27,11,'#d3e6f2','#8fb0c6',2)
+  })
+ }
+}
+function labGhostPhone(way,age,seen){
+ // Out fast, back slowly, like a real flick.
+ const k=rise(age,-.12,.02)*(1-rise(age,.12,.42)),x=360,y=1088;
+ let w=46,h=80,top=1,left=1;
+ if(way==='down'){top=1+.34*k;h*=1+.12*k}
+ if(way==='up'){top=1-.24*k;h*=1-.36*k}
+ if(way==='left'||way==='right'){left=way==='right'?1+.24*k:1-.24*k;w*=1-.3*k}
+ const right=2-left,at=(m)=>[[x-w*top*m,y-h*left*m],[x+w*top*m,y-h*right*m],[x+w*m,y+h*right*m],[x-w*m,y+h*left*m]];
+ opacity(.95*seen,()=>{
+  poly(at(1),'#0b2238',white,6);poly(at(.8),'#269aff','#bbecff',2);
+  const [u,v]={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[way];
+  c.translate(x,y);c.rotate(atan2(v,u));chevron(0,0,1,17,white,8)
+ })
+}
 function labPanRow(){
+ if(labMode==='mix'&&!lesson)labLowRow(281,spinsLeft);
  if(!labPans()||lesson)return;
+ labLowRow(333,pansLeft);
  const gain=trail&&trail.pans&&t>=trail.when&&t-trail.when<.82,low=pansLeft<=1&&!finished()&&!gain;
  const tint=gain?mint:low?'#ff9382':ice;
  label('FLICKS',106,344,29,tint);
@@ -237,7 +388,7 @@ function labPush(q,by){
 function labToss(way){
  if(!labFlicks()||paused||finished()||lesson)return;
  if(labTeaching){
-  if(way!=='down'){labRefuse();return}
+  if(!labAsk.help&&way!=='down'){labRefuse();return}
   labTeaching=false;labWrong=-9;releaseGuide()
  }
  const by=labStep[way];
@@ -252,15 +403,18 @@ function labToss(way){
 }
 function labFly(way,now){
  if(labBroke())return;
- if(labPans())pansLeft--;else spinsLeft--;
- labMoved++;
- // The flick is a screen direction. The board may be turned any way under it.
- const dx=way%5,dy=Math.trunc(way/5),n=mod4(heading),u=[1,0,-1,0][n],v=[0,1,0,-1][n];
- const by=dx*u+dy*v+5*(dy*u-dx*v);
- path=RollMatch.step({board:state,walls:decks[deckIndex].walls,dir:Math.sign(by)},abs(by)===5);
+ if(labPans())labSpent(--pansLeft);else spinsLeft--;
+ labMoved++;labDid+={'-1':'l',1:'r','-5':'u',5:'d'}[way];
+ path=labThrow(way,state,heading);
  path.toss=way;path.sound=true;
  startSlide=now;landAt=now+.52;
- snd(by>0?'slideR':'slideL',now,.98);labBuzz(12)
+ snd(way>0?'slideR':'slideL',now,.98);labBuzz(12)
+}
+// The flick is a screen direction. The board may be turned any way under it.
+function labThrow(way,board,turned){
+ const dx=way%5,dy=Math.trunc(way/5),n=mod4(turned),u=[1,0,-1,0][n],v=[0,1,0,-1][n];
+ const by=dx*u+dy*v+5*(dy*u-dx*v);
+ return RollMatch.step({board,walls:decks[deckIndex].walls,dir:Math.sign(by)},abs(by)===5)
 }
 // Tell the player when the deck can no longer be won. The published solver does not
 // know the new moves, so this searches them, a little every frame. It only speaks
@@ -268,6 +422,7 @@ function labFly(way,now){
 let labScan=null,labSafe=[];
 const labShort=b=>['B','R','Y'].some(k=>{const n=b.split(k).length-1;return n>0&&n<3});
 function labWatch(){
+ labFollowLine();
  if(labClassic()){noRoute=!canWin(state,dir,heading,score,spinsLeft,deckIndex);rememberRoll();return}
  const now={state,dir,heading,score,spinsLeft,rollId,pansLeft};
  // A lost deck stays lost, so an earlier answer still holds.
@@ -310,7 +465,7 @@ function* labSearch(s){
    const had=goal-tiles(b),has=goal-tiles(to);
    if(pans){if(has>had)[rest,more]=labPay(has-had,flick,rest,more)}
    else rest+=floor(has/tilesPerSpin)-floor(had/tilesPerSpin);
-   if(!(rest+more)&&practice){rest=startingSpins;more=pans?labFull:0}
+   if(practice&&(!rest||pans&&!more)){rest=startingSpins;more=pans?labFull:0}
    if(rest+more||has>had)add(to,next,rest,more);
    return false
   };
@@ -466,7 +621,8 @@ function labText(){
  if(labMode==='tilt')labMeter();
  const y=labMode==='tilt'?917:960;
  if(labTossNext){heavy('FLICK READY',360,y,46,gold,'center',622,ink,3);return}
- if(labNote&&t<labNote.until&&!action)heavy(labNote.text,360,y,labNote.text.length>12?38:46,labNote.color,'center',622,ink,3)
+ if(labNote&&t<labNote.until&&!action)heavy(labNote.text,360,y,labNote.text.length>12?38:46,labNote.color,'center',622,ink,3);
+ else if(!action&&labWarning()?.[0])heavy(labWarning()[0],360,y,50,'#ff9382','center',622,ink,3)
 }
 function labControls(){
  if(labMode!=='pan')return false;
@@ -485,10 +641,11 @@ function labHint(){
  return labTests[labMode]?.hint||''
 }
 function labLoad(mode){
- labMode=mode;labReset();
+ labMode=mode;labReset();labTries=labMoved=0;
  progressKey='roly.lab.'+mode+(mode==='mix'?'.v2':'.v1');
  const order=mode==='mix'?labOrder.map(n=>labDecks[n-1]):labDecks;
- order.forEach((d,i)=>decks[i]=d);
+ // Levels 6 and 7 refill like the ones before them, so nobody runs out that early.
+ order.forEach((d,i)=>decks[i]=mode==='mix'&&(i===5||i===6)?{...d,practice:true}:d);
  completed.clear();solo.clear();labBests=[];
  try{
   const saved=JSON.parse(window.localStorage.getItem(progressKey)||'null');
