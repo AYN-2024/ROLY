@@ -17,7 +17,8 @@ All versions are listed on the [versions page](https://ayn-2024.github.io/ROLY/v
 | `/lab/` | Control tests | `lab/build.mjs`, from `classic/index.html` |
 | `/3d/` | Flick and spin with a 3D tray | `3d/build.mjs`, from `lab/index.html` |
 | `/big/` | Flick and spin on 7x7, 9x9 and 11x11 boards, with a target to clear | `big/build.mjs`, from `lab/index.html` |
-| `/both/` | Flick and spin with new decks 5 to 20 that need both moves | `both/build.mjs`, from `lab/index.html` |
+| `/seven/` | Flick and spin with 7 moves to spend on either, and new decks 5 to 20 | `seven/build.mjs`, from `lab/index.html` |
+| `/both/` | Sends the old test link to `/seven/` | edited by hand |
 | `/beat/` | The main game with its music tied to the roll. A switch in Settings gives back the old music and timing | `beat/build.mjs`, from the root `index.html` |
 | `/shell/` | Sends old links to the main game | edited by hand |
 
