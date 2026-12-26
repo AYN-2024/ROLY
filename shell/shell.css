@@ -1,0 +1,114 @@
+/* AYN Shell Kit, style D "Arcade x AYN", portrait 0.3, cut down to the screens ROLY uses.
+   1rem is 10 units of the shell's 360-unit-wide frame, so every screen scales with the
+   phone's width. Wide windows get a centred 9:16 column. */
+html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36)}
+.ayn{
+ --ink:#0B0E12;--ink-2:#18212d;--ink-3:#2c3a4d;--ivory:#F3EFE4;--ivory-2:#e2dbc9;--stone:#a49f93;
+ --gold-hi:#ffd98a;--gold:#E4A952;--gold-lo:#c98a2e;--red-hi:#e04a2c;--red:#C9361B;--red-lo:#a52a13;
+ --teal-hi:#c4f6e9;--teal:#80e4cd;--teal-lo:#4fb39b;--sky-hi:#2b4f70;--sky:#16263a;
+ --font:"Barlow Condensed",system-ui,sans-serif;--pop:cubic-bezier(.2,.9,.3,1.4);
+ --world:repeating-linear-gradient(118deg,rgba(243,239,228,.035) 0 2.2rem,transparent 2.2rem 4.4rem),radial-gradient(130% 60% at 50% 0%,var(--sky-hi) 0%,var(--sky) 45%,var(--ink) 100%);
+ font:800 1.8rem/1.15 var(--font);color:var(--ivory)}
+.ayn[hidden],.ayn [hidden]{display:none!important}
+.ayn *{box-sizing:border-box}
+.ayn button{font-family:var(--font);cursor:pointer;touch-action:manipulation}
+.ayn :focus-visible{outline:.4rem solid var(--ivory);outline-offset:.3rem}
+
+/* the sky, one soft light and slow rays behind the shell's own screens */
+#splash,#home{position:fixed;inset:0;overflow:hidden;background:var(--world)}
+#home{z-index:5}
+#splash{z-index:20;transition:opacity .25s}
+#splash.out{opacity:0;pointer-events:none}
+.ayn-light{position:absolute;left:50%;top:var(--at,50%);width:0;height:0;pointer-events:none}
+.ayn-light::before,.ayn-light::after{content:"";position:absolute;border-radius:50%}
+.ayn-light::before{inset:-28rem;background:radial-gradient(closest-side,rgba(255,217,138,.3),rgba(228,169,82,.1) 55%,transparent)}
+.ayn-light::after{inset:-34vmax;background:repeating-conic-gradient(rgba(255,217,138,.13) 0deg 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(closest-side,#000,rgba(0,0,0,.5) 41%,transparent);mask:radial-gradient(closest-side,#000,rgba(0,0,0,.5) 41%,transparent);animation:ayn-spin 80s linear infinite}
+@keyframes ayn-spin{to{transform:rotate(360deg)}}
+
+.ayn-screen{position:relative;width:36rem;max-width:100%;height:100%;margin:auto;display:flex;flex-direction:column;
+ padding:calc(env(safe-area-inset-top,0px) + 2rem) 2rem calc(env(safe-area-inset-bottom,0px) + 2rem);animation:ayn-in .32s var(--pop) both}
+@keyframes ayn-in{from{opacity:0;transform:scale(.94) translateY(1.4rem)}}
+
+/* type */
+.ayn-title{margin:0;text-align:center;font:900 8.4rem/.9 var(--font);-webkit-text-stroke:.5rem var(--ink);paint-order:stroke fill;text-shadow:0 .5rem 0 var(--ink);animation:ayn-pop .7s var(--pop) both}
+.ayn-title b{font-weight:inherit;color:#ffda52}.ayn-title i{font-style:normal;color:#ff746b}
+.ayn-small{font:800 1.2rem/1 var(--font);letter-spacing:.16em;color:var(--stone);text-transform:uppercase;text-align:center}
+@keyframes ayn-pop{0%{transform:scale(.3) rotate(-14deg);opacity:0}60%{opacity:1}75%{transform:scale(1.14) rotate(4deg)}}
+
+/* buttons: glossy, dark lip, squash on press */
+.ayn-btn,dialog#settings#settings button{position:relative;overflow:hidden;border:.3rem solid var(--ink);border-radius:1.6rem;min-height:5.6rem;padding:0 1.8rem;display:flex;align-items:center;justify-content:center;gap:1rem;
+ font:900 2.2rem/1 var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--ivory);background:linear-gradient(var(--ink-3),var(--ink-2));
+ box-shadow:inset 0 .3rem 0 rgba(255,255,255,.45),inset 0 -.6rem 0 rgba(0,0,0,.22),0 .5rem 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.ayn-btn:active,dialog#settings#settings button:active{filter:none;transform:translateY(.4rem) scale(.97,.95);box-shadow:inset 0 .3rem 0 rgba(255,255,255,.45),inset 0 -.6rem 0 rgba(0,0,0,.22),0 .1rem 0 var(--ink)}
+.ayn-btn.gold,dialog#settings#settings #done{color:var(--ink);background:linear-gradient(var(--gold-hi),var(--gold) 55%,var(--gold-lo));min-height:7rem;font-size:3rem}
+.ayn-btn.icon,dialog#settings#settings #closeSettings{width:5rem;min-height:4.6rem;padding:0;border-radius:1.4rem}
+.ayn-btn.gold::after{content:"";position:absolute;top:-20%;bottom:-20%;width:34%;left:-60%;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:ayn-shine 2.6s ease-in-out infinite 1s}
+@keyframes ayn-shine{0%,70%{left:-60%}100%{left:130%}}
+.ayn-mark{flex:none;height:2.6rem;width:1rem;fill:currentColor}
+.ayn-mark.back{transform:scaleX(-1)}
+
+/* pills, panels, ribbons */
+.ayn-top{display:flex;justify-content:space-between;align-items:center;min-height:4.6rem}
+.ayn-pill{display:flex;align-items:center;height:4.2rem;padding:0 1.6rem;border:.3rem solid var(--ink);border-radius:9rem;background:linear-gradient(var(--ink-2),#111821);box-shadow:0 .4rem 0 var(--ink)}
+.ayn-panel{border:.3rem solid var(--ink);border-radius:1.8rem;background:linear-gradient(var(--ivory),var(--ivory-2));color:var(--ink);box-shadow:0 .5rem 0 var(--ink)}
+.ayn-ribbon,dialog#settings#settings h2{align-self:center;flex:none;margin:.8rem 0 0;padding:1.2rem 3.8rem;border:.3rem solid var(--ink);background:linear-gradient(var(--red-hi),var(--red) 60%,var(--red-lo));color:var(--ivory);
+ clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);font:900 3.6rem/1 var(--font);letter-spacing:0;text-transform:uppercase;-webkit-text-stroke:.4rem var(--ink);paint-order:stroke fill;text-shadow:0 .3rem 0 var(--ink);transform:none}
+
+/* opening screen */
+#splash .ayn-screen{align-items:center;justify-content:center;gap:2.6rem}
+.ayn-badge{width:16.8rem;height:19.6rem;display:grid;place-items:center;border:.4rem solid var(--ink);border-radius:2.8rem 2.8rem 8.4rem 8.4rem;background:linear-gradient(var(--gold-hi),var(--gold) 55%,var(--gold-lo));box-shadow:inset 0 .4rem 0 rgba(255,255,255,.5),inset 0 -.8rem 0 rgba(0,0,0,.2),0 .7rem 0 var(--ink);animation:ayn-pop .7s var(--pop) both}
+.ayn-badge svg{width:5.2rem;height:13.6rem;fill:var(--ink)}
+.ayn-word{width:25rem;overflow:visible;fill:var(--ivory);stroke:var(--ink);stroke-width:10;paint-order:stroke}
+.ayn-bar{width:30rem;height:2.6rem;border:.3rem solid var(--ink);border-radius:9rem;background:#111821;box-shadow:0 .4rem 0 var(--ink);overflow:hidden}
+.ayn-bar i{display:block;height:100%;border-radius:9rem;background:repeating-linear-gradient(118deg,var(--gold) 0 1.2rem,var(--gold-hi) 1.2rem 2.4rem);animation:ayn-load 1.3s ease-out both}
+@keyframes ayn-load{from{width:6%}to{width:100%}}
+
+/* home: the rules and Play on one screen */
+#home #homeNotes{list-style:none;margin:auto 0;padding:.3rem 1.4rem}
+#home #homeNotes li{display:flex;align-items:center;gap:1.2rem;padding:.9rem 0;border:0;font:600 1.6rem/1.18 var(--font);color:#3d3a34;text-wrap:pretty}
+#home #homeNotes li+li{border-top:.2rem solid rgba(11,14,18,.15)}
+#home #homeNotes svg{flex:none;width:5rem;height:5rem}
+#home #homeNotes strong{display:block;font:900 2.1rem/1.1 var(--font);color:var(--ink);text-transform:uppercase}
+#home #homeNote{margin:0 0 1.2rem;font:600 1.5rem/1.2 var(--font);color:var(--ivory-2);text-align:center;text-wrap:balance}
+.ayn-dock{display:grid;grid-template-columns:1fr 2fr;gap:1.2rem;align-items:end}
+.ayn-dock .ayn-btn{min-height:7rem;padding:0 1rem}
+.ayn-dock #homePlay{font-size:2.8rem}
+#home[data-view=home] .on-decks,#home[data-view=decks] .on-home{display:none}
+#home[data-view=decks] .ayn-dock{grid-template-columns:1fr}
+
+/* decks */
+.ayn-grid{flex:1;min-height:0;max-height:47rem;margin:auto 0;padding:2rem .2rem 2rem;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);gap:1.2rem}
+.ayn-tile{min-height:0;padding:0;border:.3rem solid var(--ink);border-radius:1.4rem;box-shadow:inset 0 .3rem 0 rgba(255,255,255,.5),inset 0 -.5rem 0 rgba(0,0,0,.18),0 .4rem 0 var(--ink);background:linear-gradient(var(--ivory),#d9d2c0);color:var(--ink);font:900 3rem/1 var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .12s}
+.ayn-tile small{font:900 1.15rem/1 var(--font);letter-spacing:.04em;color:#1f7a5a;text-transform:uppercase}
+.ayn-tile[aria-pressed=true]{background:linear-gradient(var(--teal-hi),var(--teal) 60%,var(--teal-lo));transform:scale(1.07) rotate(-2deg);outline:.3rem solid var(--ivory);outline-offset:.2rem}
+.ayn-tile[aria-pressed=true] small{color:var(--ink)}
+
+/* settings: the game's own switches and sliders in the shell's panel */
+dialog#settings#settings{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;overflow:auto;background:var(--world);
+ padding:calc(env(safe-area-inset-top,0px) + 2rem) max(2rem,calc(50vw - 16rem)) calc(env(safe-area-inset-bottom,0px) + 2rem);font:800 1.8rem/1.15 var(--font);color:var(--ivory)}
+dialog#settings#settings[open]{display:flex;flex-direction:column;gap:1.4rem;animation:ayn-in .32s var(--pop) both}
+dialog#settings#settings>.row{flex-direction:column-reverse;align-items:center;gap:0}
+dialog#settings#settings>.row>:first-child{flex:none}
+dialog#settings#settings #closeSettings{align-self:flex-start}
+dialog#settings#settings .ayn-panel{margin:auto 0;padding:.4rem 1.8rem}
+dialog#settings#settings .block{padding:1.4rem 0 .8rem;border:0}
+dialog#settings#settings .block+.block{border-top:.2rem solid rgba(11,14,18,.15)}
+dialog#settings#settings .item{font:900 2.6rem/1 var(--font);letter-spacing:0;text-transform:uppercase;gap:1rem}
+dialog#settings#settings .item svg{width:2.4rem;height:2.4rem;color:var(--red)}
+dialog#settings#settings [role=switch]{flex:none;width:8.6rem;height:auto;min-height:4.6rem;padding:0;font-size:1.8rem}
+dialog#settings#settings [role=switch]::before{content:"Off";margin:0}
+dialog#settings#settings [role=switch]::after{display:none}
+dialog#settings#settings [role=switch][aria-checked=true]{color:var(--ink);background:linear-gradient(var(--teal-hi),var(--teal) 55%,var(--teal-lo))}
+dialog#settings#settings [role=switch][aria-checked=true]::before{content:"On";margin:0}
+dialog#settings#settings .mix output{min-width:4.6rem;font:800 1.7rem/1 var(--font);color:#3d3a34}
+dialog#settings#settings input[type=range]{height:4.4rem;--bar:linear-gradient(to right,var(--teal-lo) var(--value),#c9c1ae var(--value))}
+dialog#settings#settings input::-webkit-slider-runnable-track{height:1.2rem;border:.2rem solid var(--ink);border-radius:9rem;box-shadow:none}
+dialog#settings#settings input::-moz-range-track{height:1.2rem;border:.2rem solid var(--ink);border-radius:9rem;box-shadow:none}
+dialog#settings#settings input::-webkit-slider-thumb{width:2.6rem;height:2.6rem;margin-top:-.9rem;border:.3rem solid var(--ink);background:var(--gold);box-shadow:none}
+dialog#settings#settings input::-moz-range-thumb{width:2.2rem;height:2.2rem;border:.3rem solid var(--ink);background:var(--gold);box-shadow:none}
+dialog#settings#settings #labBack,dialog#settings#settings #howToPlay,dialog#settings#settings #done,dialog#settings#settings #retryAudio{flex:none;width:100%;height:auto;margin:0}
+dialog#settings#settings #done{transform:none}
+dialog#settings#settings #done:active{transform:translateY(.4rem) scale(.97,.95)}
+dialog#settings#settings [hidden]{display:none}
+
+@media(prefers-reduced-motion:reduce){.ayn,.ayn *,.ayn *::before,.ayn *::after{animation:none!important;transition:none!important}}
