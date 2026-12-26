@@ -2,7 +2,7 @@
 // so it can read and change the live game state. Only the /lab/ page has it.
 const labTests={
  mix:{name:'PAN + SPIN',from:0,title:'Pan and spin',
-  how:'The tray rolls by itself. Tap to turn it left or right, and flick your phone to send the tiles flying.',cost:'Each turn or flick costs 1 spin. You can also swipe the board.',
+  how:'The tray rolls by itself. Tap to turn it. From deck 4, flick your phone to send the tiles flying.',cost:'10 spins and 10 flicks. You can also swipe the board.',
   hint:'Tap to turn. Flick your phone to toss.',motion:true},
  tilt:{name:'TILT',from:3,title:'Hold the tray',
   how:'The tray rolls by itself. Tilt your phone the other way and the tiles stay put.',cost:'Each hold costs 1 spin.',
@@ -16,7 +16,15 @@ const labTests={
 };
 const labStep={left:-1,right:1,up:-5,down:5};
 // The tray only waits in 'pan'. A turn there would change nothing, so 'mix' keeps the roll.
-const labFlicks=()=>labMode==='pan'||labMode==='mix';
+const labFlicks=()=>labMode==='pan'||labPans();
+// Pan and spin: decks 1 to 3 are the published game with its own spin lessons.
+// The pan arrives on deck 4 with a count of its own.
+const labPanFrom=3,labFull=10;
+const labClassic=()=>labMode==='mix'&&deckIndex<labPanFrom;
+const labPans=()=>labMode==='mix'&&deckIndex>=labPanFrom;
+let pansLeft=0,labTeaching=false;
+// Deck order for pan and spin, easiest first by scripted play with both moves.
+const labOrder=[1,2,3,4,5,7,10,12,14,8,13,11,6,18,16,9,20,19,15,17],labDecks=[...decks];
 let labMode='',labNote=null,labGrab=null,labPushed=null,labPushNext=null,labTossNext=0,labJolt=null,labStarting=false;
 
 // Phone attitude. x is the lean to the right, y is the top edge coming up, in degrees,
@@ -60,8 +68,60 @@ async function labMotion(){
 const labBuzz=n=>{try{navigator.vibrate?.(n)}catch{}};
 function labSay(text,color=mint){labNote={text,color,until:t+1.1}}
 function labBroke(){
- if(spinsLeft>0)return false;
- labSay('No spins left for that.','#ff9382');return true
+ if((labPans()?pansLeft:spinsLeft)>0)return false;
+ labSay(labPans()?'NO FLICKS LEFT':'No spins left for that.','#ff9382');return true
+}
+const labMoves=()=>spinsLeft+(labPans()?pansLeft:0);
+// A clear pays back the kind of move that made it. A combo, more than 3 tiles at
+// once, pays one of each. Neither count goes above ten.
+function labPay(removed,flick,spins,pans){
+ const both=removed>3;
+ return [min(labFull,spins+(both||!flick?1:0)),min(labFull,pans+(both||flick?1:0))]
+}
+function labEarned(removed,normal){
+ if(!labPans())return normal;
+ path.pays=labPay(removed,!!path.toss,spinsLeft,pansLeft);
+ return path.pays[0]-spinsLeft
+}
+function labCredit(){
+ if(!labPans()){spinsLeft+=action.earned;return}
+ if(action.pays)[spinsLeft,pansLeft]=action.pays
+}
+function labRefill(){if(labPans())pansLeft=labFull}
+// Deck 4 stops the tray until the player makes the two flicks that clear it.
+const labTeach=()=>labPans()&&deckIndex===labPanFrom&&rollId<3&&!labSkipTeach;
+let labSkipTeach=false;
+function labHoldTeach(){
+ if(!labTeach())return false;
+ labTeaching=true;guideHold=true;guideStop=Infinity;tip={side:99};
+ activeTouch=null;displayed=score;events=[];return true
+}
+function labTeachText(){
+ heavy(rollId===1?'NEW: FLICK THE PAN':'AND AGAIN',360,934,51,mint,'center',622,ink,3);
+ label(labTilt.seen?'Flick your phone toward you. The tiles fly down.':'Swipe down on the board. The tiles fly down.',360,986,33,ice,'Geo','center',650)
+}
+function labTeachControls(){
+ inactiveTurn(-1);inactiveTurn(1);
+ scope(()=>{c.translate(360,856);c.rotate(pi/2);chevron(0,0,1,22,mint,11)});
+ label('Flicks have their own count. You get 10.',360,1220,33,ice)
+}
+function labPanRow(){
+ if(!labPans()||lesson)return;
+ const gain=trail&&trail.pans&&t>=trail.when&&t-trail.when<.82,low=pansLeft<=1&&!finished()&&!gain;
+ const tint=gain?mint:low?'#ff9382':ice;
+ label('FLICKS',106,344,29,tint);
+ for(let i=0;i<labFull;i++){
+  const w=340/labFull,x=187+(i+.5)*w,lit=i>=labFull-pansLeft;
+  rect(x-w*.46,319,w*.92,28,7,'#07172f','#446080',1.5);
+  if(lit)rect(x-w*.46+2,321,w*.92-4,24,5,gain?grad(321,345,'#ddfff8',mint,'#08b79a'):low?grad(321,345,'#ffd2a8','#ff7965','#df4d3e'):grad(321,345,'#e4fbff','#7fd4ff','#2f8fd8'),white,i===labFull-pansLeft?3:1);
+  scope(()=>{c.translate(x,335);c.rotate(-pi/2);chevron(0,0,1,6,lit?'#0b3a5c':'#314e69',3.2)})
+ }
+ label(String(pansLeft),612,345,34,pansLeft?tint:ice)
+}
+function labBonus(){
+ if(!labPans())return bonusText(trail.earned);
+ const s=trail.earned,p=trail.pans;
+ return s&&p?'+1 BOTH':s?'+1 SPIN':'+1 FLICK'
 }
 function labSmooth(before){labJolt={by:before-labLean()-angle,at:t}}
 
@@ -135,13 +195,17 @@ function labPush(q,by){
 // 3. Pan: nothing moves until the player flicks. Every tile leaves the tray.
 function labToss(way){
  if(!labFlicks()||paused||finished()||lesson)return;
+ if(labTeaching){
+  if(way!=='down')return;
+  labTeaching=false;releaseGuide()
+ }
  const by=labStep[way];
  if(action||path.toss||labMode==='mix'&&t>=startSlide){labTossNext=by;return}
  labFly(by,t)
 }
 function labFly(way,now){
  if(labBroke())return;
- spinsLeft--;
+ if(labPans())pansLeft--;else spinsLeft--;
  // The flick is a screen direction. The board may be turned any way under it.
  const dx=way%5,dy=Math.trunc(way/5),n=mod4(heading),u=[1,0,-1,0][n],v=[0,1,0,-1][n];
  const by=dx*u+dy*v+5*(dy*u-dx*v);
@@ -156,7 +220,8 @@ function labFly(way,now){
 let labScan=null,labSafe=[];
 const labShort=b=>['B','R','Y'].some(k=>{const n=b.split(k).length-1;return n>0&&n<3});
 function labWatch(){
- const now={state,dir,heading,score,spinsLeft,rollId};
+ if(labClassic()){noRoute=!canWin(state,dir,heading,score,spinsLeft,deckIndex);rememberRoll();return}
+ const now={state,dir,heading,score,spinsLeft,rollId,pansLeft};
  // A lost deck stays lost, so an earlier answer still holds.
  if(noRoute){labScan=null;return}
  if(labShort(state)){noRoute=true;labScan=null;return}
@@ -172,36 +237,41 @@ function* labSearch(s){
   return v
  };
  // Boards wait in piles by tiles left, so the search heads for a clear board first.
- const best=new Map(),piles=Array.from({length:26},()=>[]);
- const add=(b,g,left)=>{
+ // More spins or more flicks is never worse, so keep only the best pairs per board.
+ const pans=labPans(),best=new Map(),piles=Array.from({length:26},()=>[]);
+ const add=(b,g,left,flicks)=>{
   if(labShort(b))return;
-  const k=b+g;
-  if((best.get(k)??-1)>=left)return;
-  best.set(k,left);piles[tiles(b)].push([b,g,left])
+  const k=b+g,had=best.get(k)||[];
+  if(had.some(([x,y])=>x>=left&&y>=flicks))return;
+  const kept=had.filter(([x,y])=>x>left||y>flicks);
+  kept.push([left,flicks]);best.set(k,kept);
+  piles[tiles(b)].push([b,g,left,flicks])
  };
  // g counts quarter turns of the slide on the board: right, down, left, up.
- add(s.state,still?0:mod4((s.dir>0?0:2)-s.heading),s.spinsLeft);
+ add(s.state,still?0:mod4((s.dir>0?0:2)-s.heading),s.spinsLeft,pans?s.pansLeft:0);
  for(;;){
   const pile=piles.find(p=>p.length);
   if(!pile)return false;
-  const [b,g,left]=pile.pop();
-  if(best.get(b+g)>left)continue;
-  const go=(way,next,cost)=>{
-   if(cost>left)return false;
+  const [b,g,left,flicks]=pile.pop();
+  if(!best.get(b+g).some(([x,y])=>x===left&&y===flicks))continue;
+  const go=(way,next,turn,flick)=>{
+   let rest=left-turn-(pans?0:flick),more=pans?flicks-flick:0;
+   if(rest<0||more<0)return false;
    const to=slide(b,way);
    if(to===emptyDeck)return true;
    const had=goal-tiles(b),has=goal-tiles(to);
-   let rest=left-cost+floor(has/tilesPerSpin)-floor(had/tilesPerSpin);
-   if(!rest&&practice)rest=startingSpins;
-   if(rest||has>had)add(to,next,rest);
+   if(pans){if(has>had)[rest,more]=labPay(has-had,flick,rest,more)}
+   else rest+=floor(has/tilesPerSpin)-floor(had/tilesPerSpin);
+   if(!(rest+more)&&practice){rest=startingSpins;more=pans?labFull:0}
+   if(rest+more||has>had)add(to,next,rest,more);
    return false
   };
   if(still){
-   for(let w=0;w<4;w++)if(go(w,0,1))return true
+   for(let w=0;w<4;w++)if(go(w,0,0,1))return true
   }else for(const turn of [0,1,-1]){
-   const h=mod4(g-turn),next=mod4(h+2),cost=abs(turn);
-   if(go(h,next,cost))return true;
-   for(let w=0;w<4;w++)if(go(w,next,cost+1))return true
+   const h=mod4(g-turn),next=mod4(h+2);
+   if(go(h,next,abs(turn),0))return true;
+   for(let w=0;w<4;w++)if(go(w,next,abs(turn),1))return true
   }
   yield
  }
@@ -221,12 +291,12 @@ function labRewind(){
  if(!noRoute||finished()||!labSafe.length)return;
  // A few rolls before the mistake, so there is time to see it coming.
  const back=labSafe[max(0,labSafe.length-3)];
- labReset();noRoute=false;restoreRoll(back,t);render(t)
+ labReset();noRoute=false;labSkipTeach=true;pansLeft=back.pansLeft;restoreRoll(back,t);render(t)
 }
 function labStuckText(){
  const count=['B','R','Y'].map(k=>state.split(k).length-1),i=count.findIndex(n=>n>0&&n<3);
  if(i>=0)return 'Only '+count[i]+' '+['blue','red','yellow'][i]+' left. You need 3.';
- return labTrapped()?'These tiles can never line up.':'Not enough spins left to win.'
+ return labTrapped()?'These tiles can never line up.':labPans()?'Not enough moves left to win.':'Not enough spins left to win.'
 }
 // Would more spins help? Only asked once the deck is known to be lost.
 let labTrapFor='',labTrapIs=false;
@@ -294,7 +364,7 @@ function labTurnBegins(){
   t=startAt;labPush(q,by);t=was
  }
 }
-function labReset(){labScan=null;labSafe=[];labNote=labGrab=labPushed=labPushNext=labJolt=null;labTossNext=0}
+function labReset(){labTeaching=false;labScan=null;labSafe=[];labNote=labGrab=labPushed=labPushNext=labJolt=null;labTossNext=0}
 // Remember where a held tile is about to land, so a slow finger still pushes it.
 function labFollow(){
  if(labGrab&&labGrab.roll===rollId&&!action){
@@ -332,13 +402,16 @@ function labControls(){
 }
 function labHint(){
  if(labMode==='pan'&&!labTilt.seen)return 'Swipe the board. The tiles fly that way.';
+ if(labClassic())return decks[deckIndex].hint;
  if(labMode==='mix'&&!labTilt.seen)return 'Tap to turn. Swipe the board to toss.';
  if(labMode==='tilt'&&!labTilt.seen)return 'No motion here. Open this on a phone.';
  return labTests[labMode]?.hint||''
 }
 function labLoad(mode){
  labMode=mode;labReset();
- progressKey='roly.lab.'+mode+'.v1';
+ progressKey='roly.lab.'+mode+(mode==='mix'?'.v2':'.v1');
+ const order=mode==='mix'?labOrder.map(n=>labDecks[n-1]):labDecks;
+ order.forEach((d,i)=>decks[i]=d);
  completed.clear();solo.clear();
  try{
   const saved=JSON.parse(window.localStorage.getItem(progressKey)||'null');
