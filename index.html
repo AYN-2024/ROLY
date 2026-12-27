@@ -1289,8 +1289,8 @@ function openingTipPrompt(){
    queued?'The board spins right after the reds clear.':
    guideHold?'Spin right to fill the gap.':
    t<startSlide?'Tap before the tiles slide.':'You can still tap Right.';
- heavy(title,360,934,51,queued?gold:mint,'center',622,ink,3);
- label(copy,360,986,33,ice,'Geo','center',650)
+ heavy(title,360,layOn()?layTextY:934,51,queued?gold:mint,'center',622,ink,3);
+ label(copy,layOn()?312:360,layOn()?layBarY+11:986,33,ice,'Geo','center',layOn()?540:650)
 }
 function openingTipButtons(){
  if(fastIntro){
@@ -1302,7 +1302,7 @@ function openingTipButtons(){
  const next=queued||follow||tip?.side;
  for(const side of [-1,1]){
   const x=360+side*161;
-  if(!queued&&side===next)rect(x-155,1020,310,149,38,null,mint,5);
+  if(!queued&&side===next)layRing(side);
   if(queued||side!==next)inactiveTurn(side);
   else uiButton(side,next)
  }
@@ -1311,10 +1311,11 @@ function openingTipButtons(){
    coachFooter('');
    rect(43,1181,216,79,24,'#102d47','#587891',2.5);
    label('SKIP TIP',151,1234,37,ice,'TitleBar')
-  }else coachFooter(deckIndex===0?'':deckIndex===1?'Match both colors at once.':first?'Two taps, one per side.':'The board will wait.')
+  }else if(!layOn())coachFooter(deckIndex===0?'':deckIndex===1?'Match both colors at once.':first?'Two taps, one per side.':'The board will wait.')
  }
 }
 function inactiveTurn(side){
+ if(layOn()){laySpin(side,'off');return}
  const x=360+161*side;
  rect(x-148,1035,296,123,30,'#041429',ink,3);
  rect(x-148,1028,296,122,30,grad(1028,1150,'#1e3c55','#112c47'),'#375572',2);
@@ -1493,9 +1494,9 @@ function paintLesson(){
  const title=quick?(t<first.at?'TWO QUICK SPINS':j?'SECOND SPIN':queuedNow?'2  ·  TAP RIGHT':'1  ·  TAP LEFT'):
   t<first.at?'WATCH THE TAPS':queuedNow?directionName(second.key).toUpperCase()+' QUEUED':
   k==='.'?'FREE ROLL':'SPIN '+directionName(k).toUpperCase();
- heavy(title,360,quick?934:961,51,mint,'center',624,ink,3);
+ heavy(title,360,layOn()?layTextY:quick?934:961,51,mint,'center',624,ink,3);layMoveDial();
  if(quick)label(j?'The board spins right for the blues.':
-   queuedNow?'Right is ready for the next roll.':'Tap both before the tiles slide.',360,986,33,ice,'Geo','center',650);
+   queuedNow?'Right is ready for the next roll.':'Tap both before the tiles slide.',360,layOn()?layBarY+11:986,33,ice,'Geo','center',650);
  const shown=queuedNow?second.key:k;
  if(shown==='.'){
   lessonButton(360,1089,506,'WAIT ONE ROLL',true)
@@ -1503,12 +1504,12 @@ function paintLesson(){
   const side=keySide(shown);
   for(const s of [-1,1])s===side?uiButton(s,side):inactiveTurn(s);
   const age=t-(queuedNow?second.tapAt:steps[j].tapAt);
-  const x=360+side*161;
-  rect(x-155,1019,310,149,38,null,mint,5);
+  const [x,y]=laySpot(side);
+  layRing(side);
   if(age>=0&&age<.52){
    const z=age/.52;
-   opacity(1-z,()=>{round(x,1089,24+45*z,24+45*z,'#ffffff44',white,6)});
-   if(age<.25)round(x,1089,17,17,white,ink,3)
+   opacity(1-z,()=>{round(x,y,24+45*z,24+45*z,'#ffffff44',white,6)});
+   if(age<.25)round(x,y,17,17,white,ink,3)
   }
  }
  let explanation=plan.length===1?'Watch the last tiles line up.':
@@ -1609,7 +1610,7 @@ function guideControls(){
  if(!guideHold&&(follow||queued)){
   const s=queued||follow;
   for(const d of [-1,1])if(!queued&&s===d)uiButton(d,s);else inactiveTurn(d);
-  if(!queued)rect(360+s*161-155,1020,310,149,38,null,mint,5);
+  if(!queued)layRing(s);
   label(queued?'The tiles slide before your next spin.':'Tap now to queue, or wait for the next roll.',360,1221,31,ice,'Geo','center',654);
   return
  }
@@ -1627,7 +1628,7 @@ function guideControls(){
  }else{
   for(const s of [-1,1]){
    if(s===tip.side){
-    rect(360+s*161-155,1020,310,149,38,null,mint,5);
+    layRing(s);
     uiButton(s)
    }else inactiveTurn(s)
   }
@@ -1716,6 +1717,7 @@ function uiButton(side,suggest=0){
  const wait=queued===side,turn=spin&&spin.side===side&&t-spin.start<turnTime;
  const y=1089+(pressed?8:0),h=122;
  const a=suggest?suggest===side:turn||wait||(guideHold&&tip.side===side);
+ if(layOn()){laySpin(side,a?'lit':'',pressed);return}
  scope(()=>{
   c.translate(x,y);
   rect(-148,-h/2+14,296,h,30,'#020e21','#081527',4);
@@ -1731,18 +1733,20 @@ function uiButton(side,suggest=0){
  })
 }
 function controls(){
+ if(layOn())layConsole();
  if(t>=resultAt()){
   const lost=defeat<Infinity;
   const last=deckIndex===decks.length-1;
   const a=rise(t-resultAt(),0,.18);
   opacity(a,()=>{
+   c.translate(0,layResultY());
    rect(118,1024,484,121,28,'#91611c',ink,3);
    rect(118,1015,484,121,28,grad(1015,1135,'#fff2ac','#ffda50','#ffae30'),'#ffec9c',3);
    const resultLabel=lost?'TRY AGAIN':last?(completed.size===decks.length?'PLAY AGAIN':'KEEP GOING'):'NEXT DECK';
    label(resultLabel,339,1092,51,ink,'TitleBar');
    if(lost)turnIcon(510,1074,-1,18,ink,6);
    else chevron(526,1074,1,14,ink,7);
-   label(lost?(mainBulb()&&(mainHints||mainHintDeck===deckIndex)?'Or tap the bulb for a hint.':''):completed.size+' of '+decks.length+' decks cleared',360,1211,29,'#c2dff6')
+   label(lost?(mainBulb()&&(mainHints||mainHintDeck===deckIndex)?'Or tap the bulb for a hint.':''):layOn()?'':completed.size+' of '+decks.length+' decks cleared',360,(layOn()?1200:1211)-layResultY(),29,'#c2dff6')
   });return
  }
  if(finished()||spin&&!action&&score+path.removed===goal){
@@ -1752,6 +1756,7 @@ function controls(){
  if(!labControls())opacity((finished()||!spinsLeft)?.47:1,()=>{uiButton(-1);uiButton(1)});
  if(!noRoute)flickGlow();
  if(showRetryHint()){
+  if(layOn()){layRewind();return}
   coachFooter('Tap here to retry.',true,true);return
  }
  const a=offer();
@@ -1770,77 +1775,29 @@ function controls(){
    coachFooter(promptFor(a),a.risky);return
   }
  }
- let msg=queued?(queued<0?'Left spin queued':'Right spin queued'):!action&&t-lastSpin<.43?'Spinning 90°':labPans()?flickLine():'';
+ let msg=queued?(queued<0?'Left spin queued':'Right spin queued'):!action&&t-lastSpin<.43&&!layOn()?'Spinning 90°':labPans()&&!layOn()?flickLine():'';
  if(!queued&&!action&&!spin&&score===0&&(rollId<=4||labMode==='pan'))msg=labHint();
  if(!labPans()&&spinsLeft===1&&!queued&&t-lastSpin>.55)msg=decks[deckIndex].practice?'Practice refills your moves at zero.':labMode==='pan'?'One flick left.':'One spin left. Waiting is free.';
  if(t<refillUntil&&!queued&&!action)msg=decks[deckIndex].practice?'Practice refill. Keep going!':'Refill used. '+sevenRefills+' left.';
  if(action&&action.credited&&!queued)msg='Rolls are free. Only your moves count.';
  if(!queued&&!action&&labWarning())msg=labWarning()[1];
  if(finished())msg=displayed===goal?'All tiles cleared!':'';
- label(msg,360,1220,33,queued?mint:'#c1ddef')
+ if(!layOn())label(msg,360,1220,33,queued?mint:'#c1ddef')
 }
 
-function deckHeader(){
- brand();
- if(!paused&&(lesson||trial||guiding)){
-  const col=guiding?mint:ice;
-  round(265,76,6,6,col);
-  label(lesson?'DEMO':trial?'TRY IT':guiding?'GUIDED':labTests[labMode]?.name||'SOLO',336,87,31,lesson?gold:col,'TitleBar')
- }
- smallButton(545,76,()=>turnIcon(545,76,-1,17,white,5));
- smallButton(639,76,()=>{
-   if(paused)poly([[630,59],[630,93],[655,76]],white);
-   else for(const d of [-1,1])rect(634+d*10,60,10,30,3,white)
- });
- for(let s of [-1,1]){
-   const x=360+s*174;
-   round(x,161,30,30,'#102e4b','#375978',1.7);
-   chevron(x-s*2,161,s,10,ice,5)
- }
- heavy('DECK '+String(deckIndex+1).padStart(2,'0')+' / 20',360,181,54,completed.has(deckIndex)?mint:white,'center',248,'#061627',2);
- const count=min(goal,displayed);
- label('CLEAR ALL',106,242,28,ice,'Geo','center',140);
- for(let i=0;i<goal;i++){
-  const w=goal===20?16:340/goal,x=187+(i+.5)*w+(goal===20?floor(i/5)*6.66:0);
-  rect(x-w*.45,214,w*.9,35,7,'#07172f','#446080',1.5);
-  if(count>i){
-    rect(x-w*.45+2,216,w*.9-4,31,6,grad(216,248,'#b9fff1','#51ebd5','#18b6ac'),'#adfff0',1.4);
-    if(goal<=12){diamond(x,231,7,6,'#125966');diamond(x,230,4.6,4,white)}
-  }else if(goal<=12)diamond(x,231,6,5,'#314e69')
- }
- label(displayed+' / '+goal,612,243,34,count===goal?mint:white);
- const gain=trail&&t>=trail.when&&t-trail.when<.82&&lastSpin<trail.when?trail.earned:0;
- const warning=spinsLeft<=1&&!finished()&&!gain;
- const tint=gain?mint:warning?'#ff9382':gold;
- label('MOVES',111,292,29,tint);
- const slots=max(startingSpins,spinsLeft);
- for(let i=0;i<slots;i++){
-  const w=340/slots,x=187+(i+.5)*w;
-  const lit=i>=slots-spinsLeft,active=lit&&i===slots-spinsLeft&&!finished();
-  const paid=lit&&i<slots-spinsLeft+gain;
-  rect(x-w*.46,267,w*.92,28,7,'#07172f','#446080',1.5);
-  if(lit){
-   const color=paid?grad(269,293,'#ddfff8',mint,'#08b79a'):warning?grad(269,293,'#ffd2a8','#ff7965','#df4d3e'):grad(269,293,'#fff8c0','#ffda52','#ed9b1e');
-   const bump=paid?4*bounce(t-trail.when):0;
-   rect(x-w*.46+2,269-bump,w*.92-4,24+2*bump,5,color,active?white:paid?mint:warning?tint:gold,active?3:1.5);
-  }
-  const iconSize=min(7.8,w*.255);
-  round(x,281,iconSize*.8,iconSize*.8,paid?ink:lit?'#8a4b10':'#314e69')
- }
- label(String(spinsLeft),612,293,34,spinsLeft===0?ice:tint);labPanRow()
-}
+function deckHeader(){layTop()}
 const bonusText=n=>'+'+n+(n===1?' MOVE':' MOVES');
 function showRoll(){
  if(labTeaching){labTeachText();return}
  if(openingTip){openingTipPrompt();return}
  if(!finished()&&noRoute&&!spin&&!action){
-  heavy(lossCopy(),360,960+(mainDrop()?40:0),47,'#ffb49c','center',621,ink,3);return
+  heavy(lossCopy(),360,layOn()?layTextY:960+(mainDrop()?40:0),47,'#ffb49c','center',621,ink,3);return
  }
  if(!finished()&&(follow||queued)&&(guiding||trial)){
   const side=queued||follow;
-  heavy((side===1?'RIGHT':'LEFT')+(queued?' QUEUED':' NEXT'),360,960,50,mint,'center',590,ink,3);return
+  heavy((side===1?'RIGHT':'LEFT')+(queued?' QUEUED':' NEXT'),360,layOn()?layTextY:960,50,mint,'center',590,ink,3);return
  }
- const y=944;
+ const y=layOn()?layTextY-16:944;
  if(t>=defeat)return;
  if(action){
   if(t>=victory||mainSigned())return;const text=coilMatch();
@@ -1894,7 +1851,7 @@ function paintSpinBonus(){
  const lift=trail.bonusLift==null?0:rise(age,trail.bonusLift,trail.bonusLift+.33);
  const s=(.81+.19*rise(age,0,.13)+.12*bounce(age-.10))*(1-.43*lift);
  opacity(won?1:1-rise(age,1.4,1.65),()=>{
-  c.translate(360,606+mainDrop()-lift*(276+mainDrop()));
+  c.translate(360,606+mainDrop()+lift*(layMovesY+12-606-mainDrop()));
   c.scale(s,s);
   rect(-157,-46,314,98,28,ink,ink,6);
   rect(-157,-46,314,92,28,grad(-46,46,'#164763','#071d35'),gold,4);
@@ -1933,18 +1890,19 @@ function success(){
  }
 }
 function render(sec){
+ if(ui('home').hidden)gear.hidden=layOn()&&!paused;gear.style.left=layOn()?'43.4%':'';gear.style.top=layOn()?'70%':'';
  if(intro)paintIntro();
  else{
- advance(sec);labScene(()=>{ocean();scope(()=>{c.translate(0,coilQuake());deck();motion()})},false);
+ advance(sec);labScene(()=>{ocean();scope(()=>{c.translate(0,coilQuake());layZoom(()=>{deck();motion()})})},false);
  if(lesson){deckHeader();paintLesson()}
- else{mainSign();success();outOfSpins();deckHeader();mainBulbDraw();showRoll();labText();controls();labGhostHand();paintSpinBonus()}
+ else{if(!layOn())mainSign();success();outOfSpins();deckHeader();if(!layOn())mainBulbDraw();showRoll();labText();controls();labGhostHand();paintSpinBonus()}
  }
- ui('winShare').hidden=!!intro||paused||!(victory<Infinity&&t>=victory+.35);
+ ui('winShare').style.top=(.3+100*(754+mainDrop())/1280)+'%';ui('winShare').hidden=!!intro||paused||!(victory<Infinity&&t>=victory+.35);
  if(paused){
   rect(0,0,W,H,0,'#041529c8');
 
   heavy('PAUSED',360,605,88,white,'center',580,ink,3);
-  label('Tap to resume.',360,687,43,gold)
+  label('Tap to resume.',360,687,43,gold);layPaused()
  }
 }
 let origin=performance.now()/1000,last=0,activeTouch=null,frameHandle=0;
@@ -2022,17 +1980,18 @@ function press(e){
  const [x,y]=screenPoint(e);
  if(settings.open)return;
  openSound();
- if(paused){resume();return}
+ if(paused){if(!layPausedTap(x,y))resume();return}
  if(intro){
   if(x>=591&&x<=691&&y>=28&&y<=123)pause();
   return
  }
  advance(time());
 
+ if(layAsideTap(x,y))return;
  if(y<=123&&x>=591){pause();return}
- if(y<=123&&x>=314&&x<=402){mainHint();render(t);return}
- if(y<=123&&x>=499){selectDeck(deckIndex);return}
- if(y>115&&y<211&&abs(x-360)>=124&&abs(x-360)<=232){selectDeck(deckIndex+(x<360?-1:1));return}
+ if(!layOn()&&y<=123&&x>=314&&x<=402){mainHint();render(t);return}
+ if(!layOn()&&y<=123&&x>=499){selectDeck(deckIndex);return}
+ if(!layOn()&&y>115&&y<211&&abs(x-360)>=124&&abs(x-360)<=232){selectDeck(deckIndex+(x<360?-1:1));return}
  if(lesson){
   if(y>=1172&&x>=472){endDemo();render(t)}
   return
@@ -2042,19 +2001,20 @@ function press(e){
   else if(x>=215&&x<=505&&y>=1172&&y<=1276)quickPractice();
   return
  }
+ if(layPress(x,y,e))return;
  if(guideHold&&tip.side===null&&turnTarget(x,y)){
   if(x>=360)rewindSafe();else selectDeck(deckIndex);
   return
  }
  if(finished()){
-  if(x>=118&&x<=602&&(y>=996&&y<=1170||y>=462+mainDrop()&&y<=738+mainDrop()))acceptResult();
+  if(x>=118&&x<=602&&(y-layResultY()>=996&&y-layResultY()<=1170||y>=462+mainDrop()&&y<=738+mainDrop()))acceptResult();
   return
  }
  if(y>=1172&&y<=1276){
   if(openingTip&&!guideHold)return;
   if(openingTip&&guideHold&&deckIndex===2&&x>=28&&x<=274&&!guiding&&!trial){skipOpeningTip();return}
   if(showRetryHint()){
-   if(x>=455)rewindSafe();else selectDeck(deckIndex);
+   if(layOn()){if(abs(x-360)<150)rewindSafe()}else if(x>=455)rewindSafe();else selectDeck(deckIndex);
    return
   }
   return
@@ -2069,7 +2029,7 @@ function press(e){
  }
  const tapSide=turnTarget(x,y);
  if(tapSide){command(tapSide);return}
- if(y>307&&y<=984){
+ if(y>(layOn()?190:307)&&y<=984){
    activeTouch={id:e.pointerId,x,y};labGrab=labTileAt(x,y);
    if(canvas.setPointerCapture&&e.pointerId!==undefined)try{canvas.setPointerCapture(e.pointerId)}catch{}
  }
@@ -2091,7 +2051,7 @@ function swipe(e){
 }
 canvas.addEventListener('pointerdown',press,{passive:false});
 canvas.addEventListener('pointermove',swipe);
-canvas.addEventListener('pointerup',e=>{openSound();swipe(e);activeTouch=labGrab=null});
+canvas.addEventListener('pointerup',e=>{openSound();swipe(e);layRelease(e);activeTouch=labGrab=null});
 canvas.addEventListener('pointercancel',()=>activeTouch=labGrab=null);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 const ui=id=>document.getElementById(id);
@@ -2336,19 +2296,19 @@ function labRefuse(){
 }
 function labTeachText(){
  const wrong=labWrongAge()<1.1,{help,step}=labAsk,way=labWay[step];
- if(!help){mainCount();label(wrong?'Not yet. '+(way?'Slide '+way+'.':'Tap Spin '+(step==='L'?'Left.':'Right.')):mainNote(),360,1001,33,wrong?'#ff9382':ice);return}
- heavy(wrong?mainWrong(way,step):'WATCH, THEN TRY',360,mainSignY+18,51,wrong?'#ff9382':mint,'center',622,ink,3);
+ if(!help){mainCount();label(wrong?'Not yet. '+(way?'Slide '+way+'.':'Tap Spin '+(step==='L'?'Left.':'Right.')):mainNote(),360,layOn()?layTextY-6:1001,33,wrong?'#ff9382':ice);return}
+ heavy(wrong?mainWrong(way,step):'WATCH, THEN TRY',360,layOn()?layTextY:mainSignY+18,51,wrong?'#ff9382':mint,'center',622,ink,3);
  label(!way?'Tap Spin '+(step==='L'?'Left.':'Right.')
   :!help&&labTilt.seen?'Or flick your phone toward you.'
-  :'Slide '+way+' on the board'+(labTilt.seen?', or flick your phone '+({down:'toward you',up:'away from you'}[way]||way):'')+'.',360,1001,33,ice,'Geo','center',650)
+  :'Slide '+way+' on the board'+(labTilt.seen?', or flick your phone '+({down:'toward you',up:'away from you'}[way]||way):'')+'.',360,layOn()?1180:1001,33,ice,'Geo','center',650)
 }
 function labTeachControls(){
  const {help,step}=labAsk;
  if(help||!labWay[step]){
   const side='L.R'.indexOf(step)-1;
-  if(side===1||side===-1)rect(360+side*161-155,1020,310,149,38,null,mint,5);
+  if(side===1||side===-1)layRing(side);
   for(const s of [-1,1])if(help||s===side)uiButton(s);else inactiveTurn(s);
-  if(help)label('Or play your own move.',360,1220,33,ice);return
+  if(help)label('Or play your own move.',360,layOn()?1212:1220,layOn()?26:33,ice);return
  }
  mainSlide(labWay[step])
 }
@@ -2360,7 +2320,7 @@ function labOwnSpin(side){
 }
 // The ghost: while the tray waits, the move being taught plays over the board at half
 // opacity, again and again, until the player makes it.
-const labGhostTop=300,labGhostTall=690;
+const labGhostTop=150,labGhostTall=850;
 let labGhost=null,labGhostSheet=null;
 function labGhostSteps(){
  if(paused||!guideHold||lesson||finished())return '';
@@ -2443,10 +2403,10 @@ function labGhostHand(){
     round(x,y,34,34,'#ffffff59',white,4);
     labGhostFinger(x,y,1);return
    }
-   const x=360+o.side*161,y=1078+26*(1-rise(age,-.4,-.08)),press=1-rise(abs(age-.04),.05,.22);
+   const x=laySpot(o.side)[0],y0=laySpot(o.side)[1]-11,y=y0+26*(1-rise(age,-.4,-.08)),press=1-rise(abs(age-.04),.05,.22);
    for(const late of [0,.14]){
     const k=U((age-late)/.5);
-    if(k>0&&k<1)opacity(1-k,()=>round(x,1078,20+72*k,20+72*k,null,white,6))
+    if(k>0&&k<1)opacity(1-k,()=>round(x,y0,20+72*k,20+72*k,null,white,6))
    }
    labGhostFinger(x,y,press)
   })
@@ -2806,7 +2766,7 @@ function labText(){
  if(mainCounts()){mainCount();return}
  if(noRoute&&!spin&&!action)return;
  if(labMode==='tilt')labMeter();
- const y=mainDrop()?1002:960;
+ const y=layOn()?layTextY:mainDrop()?1002:960;
  if(labTossNext){heavy('HERE IT COMES',360,y,46,gold,'center',622,ink,3);return}
  if(labNote&&t<labNote.until&&!action)heavy(labNote.text,360,y,labNote.text.length>12?38:46,labNote.color,'center',622,ink,3);
  else if(!action&&flickLoud())heavy('NOW SPIN',360,y,50,mint,'center',622,ink,3);
@@ -2824,7 +2784,7 @@ function labControls(){
 function labHint(){
  if(labMode==='pan'&&!labTilt.seen)return 'Swipe the board. The tiles fly that way.';
  if(labClassic())return decks[deckIndex].hint;
-if(labPans())return flickLine();
+if(labPans())return layOn()?'':flickLine();
  if(labMode==='tilt'&&!labTilt.seen)return 'No motion here. Open this on a phone.';
  return labTests[labMode]?.hint||''
 }
@@ -3016,6 +2976,9 @@ const mainDeck4={b:'.BRY.BRY........BRY......',g:9,hint:'',seq:'',practice:true,
 // It stays up while a move plays out, already on the next step.
 const mainCounts=()=>deckIndex===labPanFrom&&labOnLine&&!finished()&&!noRoute&&rollId<4&&(!labDid||labDid===labLines[deckIndex][rollId-1]);
 function mainCount(){
+ if(layOn())scope(()=>{c.translate(352,layBarY);c.scale(.74,.74);c.translate(-361,-mainSignY);mainCountDraw()});else mainCountDraw()
+}
+function mainCountDraw(){
  const step=rollId-1+(labDid?1:0);
  [['SPIN',132],['SPIN',342],['FLIP',570]].forEach(([word,x],i)=>{
   const now=i===step,done=i<step,wide=i===2?232:192,col=now?i===2?mint:gold:done?'#18b6ac':'#446080';
@@ -3028,6 +2991,9 @@ function mainCount(){
 }
 // The third step takes the place of the spin buttons, so nothing but the flick is left to do.
 function mainSlide(way){
+ if(layOn())scope(()=>{c.translate(0,-22);mainSlideDraw(way)});else mainSlideDraw(way)
+}
+function mainSlideDraw(way){
  const turn={right:0,down:pi/2,left:pi,up:-pi/2}[way],beat=performance.now()/1000%1.2/1.2;
  heavy('SLIDE '+way.toUpperCase(),360,1108,74,mint,'center',400,ink,3);
  for(const x of [92,628])for(let i=0;i<3;i++)scope(()=>{
@@ -3067,6 +3033,176 @@ function mainCarry(){
 // spin, dim on the way and bright when the flick is loaded. Gold is for the lights that show
 // where the tiles slide. It is fixed to the tray, so it
 // turns and tips with it. On the side near the player it sits lower, to clear the tray's edge.
+// The play screen, the same on every deck. From the top: the game (name, refills, pause), the
+// deck (number, tiles left), the board, the level's options (hint, flip sign, restart), and last
+// what the thumbs need (spin left, moves left, spin right). Settings and the other decks are on
+// the pause screen. build.mjs places this inside the game's own closure, screen.mjs connects it.
+const layOn=()=>labMode==='mix'&&!intro,layFlipDeck=()=>deckIndex>=labPanFrom;
+const layDrop=-62,layTextY=240,layMovesY=900;
+const layBarY=910,laySpinY=1066;
+// Where a spin button sits: centre, width, height.
+const laySpot=side=>layOn()?[360+side*213,laySpinY,238,124]:[360+side*161,1089,296,122];
+const layResultY=()=>layOn()?laySpinY-1076:0;
+// The board fills the width at rest and draws back while it turns, so its corners stay on screen.
+function layZoom(draw){
+ if(!layOn()){draw();return}
+ const y=618+layDrop,z=1.2-.2*sin(2*theta)**2;
+ scope(()=>{c.translate(360,y);c.scale(z,z);c.translate(-360,-y);draw()})
+}
+function layHit(x,y){
+ for(const s of [-1,1]){const [a,b,w,h]=laySpot(s);if(abs(x-a)<w/2+6&&abs(y-b)<h/2+10)return s}
+ return 0
+}
+// Flips to show, spins made toward the next, and how many it needs. The number changes when the spin lands.
+function layStock(){
+ const fresh=t<mainGainAt,n=mainStock-(fresh?1:0),cost=mainCost(n);
+ return {n,cost,wound:fresh?cost-1:coilWind}
+}
+// Stuck: one button to go back. Restart is already in its own place.
+function layRewind(){
+ rect(228,1192,264,68,24,'#041529');rect(228,1188,264,68,24,'#ffcd5f','#fff2ab',2.5);label('REWIND',360,1236,42,ink,'TitleBar')
+}
+const layReady=()=>layStock().n>0&&spinsLeft>0&&!finished();
+const layBeat=()=>{const b=performance.now()/1000%1.5;return layReady()&&!action&&b<.36?sin(pi*b/.36):0};
+
+// The counters: an icon and a number. The refill icon fills with the saved moves.
+function layTile(x,y,s){
+ rect(x-s,y-s+5,2*s,2*s,s*.36,'#5d7c97',ink,3);
+ rect(x-s,y-s-2,2*s,2*s,s*.36,grad(y-s,y+s,'#f5fbff','#b4d2e6'),white,2);
+ diamond(x,y-2,s*.56,s*.5,'#2a5476')
+}
+function layRefill(x,y,r){
+ const at=sevenEarned&&victory<Infinity?U((t-victory-.35)/1.1):1,have=sevenSaved-(1-at)*sevenEarned;
+ const n=floor(have/startingSpins+1e-6),part=max(0,have/startingSpins-n);
+ round(x,y,r,r,'#07172f');
+ scope(()=>{c.beginPath();c.arc(x,y,r,0,TAU);c.clip();rect(x-r,y+r-2*r*part,2*r,2*r,0,grad(y-r,y+r,'#7fe0ff','#2f8fd8'))});
+ for(let i=0;i<startingSpins;i++){
+  const a=-pi/2+i/startingSpins*TAU+.09,b=-pi/2+(i+1)/startingSpins*TAU-.09;
+  c.beginPath();c.arc(x,y,r+5,a,b);c.lineCap='butt';c.lineWidth=5;c.strokeStyle=i/startingSpins<part-1e-3?'#7fd4ff':'#2b4c69';c.stroke()
+ }
+ c.lineCap='round';
+ turnIcon(x,y,1,r*.5,white,r*.17);
+ return n
+}
+function layPill(x,y,w,h){rect(x-w/2,y-h/2+4,w,h,h*.36,'#04162b');rect(x-w/2,y-h/2,w,h,h*.36,'#0c2a45','#375978',2)}
+// The number that matters most in a level: big, between the two buttons that spend it. One ring piece per move.
+function layMoveDial(){
+ if(t>=resultAt())return;
+ const gain=trail&&t>=trail.when&&t-trail.when<.82&&lastSpin<trail.when?trail.earned:0,low=spinsLeft<=1&&!finished()&&!gain;
+ const tint=gain?mint:low?'#ff9382':gold,slots=max(startingSpins,spinsLeft),x=360,y=laySpinY-2,r=74;
+ const beat=low?.5+.5*sin(t*7):0,pop=1+(gain?.16*bounce(t-trail.when):0)+.03*beat;
+ scope(()=>{c.translate(x,y);c.scale(pop,pop);
+  if(low||gain)glow(0,0,130,tint,.25+.2*beat);
+  round(0,5,r+2,r+2,'#020e21');round(0,0,r,r,grad(-r,r,'#123350','#071a30'),'#07172b',3);
+  c.lineCap='butt';
+  for(let i=0;i<slots;i++){
+   const a=-pi/2+i/slots*TAU+.05,b=-pi/2+(i+1)/slots*TAU-.05,on=i<spinsLeft;
+   c.beginPath();c.arc(0,0,r-8,a,b);c.lineWidth=11;c.strokeStyle=on?i>=spinsLeft-gain?mint:tint:'#1f3f5a';c.stroke()
+  }
+  c.lineCap='round';
+  label(String(spinsLeft),0,20,spinsLeft>9?64:80,spinsLeft?tint:ice,'TitleBar');
+  label(spinsLeft===1?'MOVE':'MOVES',0,44,22,ice,'TitleBar')
+ })
+}
+// The two rows above the board.
+function layTop(){
+ brand();
+ layPill(520,76,124,70);const n=layRefill(490,76,18);label(String(n),550,91,42,n?white:'#9db8cc','TitleBar');
+ smallButton(639,76,()=>{if(paused)poly([[630,59],[630,93],[655,76]],white);else for(const d of [-1,1])rect(634+d*10,60,10,30,3,white)});
+ heavy('DECK '+(deckIndex+1),276,186,54,completed.has(deckIndex)?mint:white,'center',190,'#061627',2);
+ const left=goal-displayed;
+ layPill(454,167,136,70);layTile(422,167,20);label(String(left),488,184,46,left?white:mint,'TitleBar')
+}
+// The level's own options sit on both sides of the flip: a hint on the left, restart on the right.
+function layAside(){
+ for(const [x,from,draw] of [[72,451,mainBulbDraw],[648,545,()=>smallButton(545,76,()=>turnIcon(545,76,-1,17,white,5))]])
+  scope(()=>{c.translate(x,layBarY);c.scale(1.22,1.22);c.translate(-from,-72);draw()})
+}
+function layAsideTap(x,y){
+ if(!layOn()||lesson||abs(y-layBarY)>58)return false;
+ if(x<126)mainHint();else if(x>594)selectDeck(deckIndex);else return false;
+ render(t);return true
+}
+function layPaused(){
+ if(!layOn())return;
+ heavy('DECK '+(deckIndex+1),360,848,54,white,'center',248,'#061627',2);
+ for(const s of [-1,1]){round(360+s*174,830,42,42,'#102e4b','#375978',2);chevron(360+s*172,830,s,14,ice,6)}
+}
+function layPausedTap(x,y){
+ if(!layOn()||abs(y-830)>56||abs(abs(x-360)-174)>60)return false;
+ const to=deckIndex+(x<360?-1:1);resume();selectDeck(to);return true
+}
+// One lamp per spin that the next flip needs.
+function layLoad(x,y,gap,r){
+ const {cost,wound}=layStock();
+ for(let i=0;i<cost;i++){
+  const a=x+(i-(cost-1)/2)*gap,lit=i<wound;if(lit)glow(a,y,r*2.2,mint,.45);
+  round(a,y,r,r,lit?mint:'#07172f',lit?white:'#54789a',2.5);turnIcon(a,y,1,r*.47,lit?ink:'#7b97ae',r*.19)
+ }
+}
+function layCount(x,y,r){
+ const {n}=layStock(),pop=1+.3*bounce(t-mainGainAt);
+ scope(()=>{c.translate(x,y);c.scale(pop,pop);round(0,3,r+3,r+3,'#020e21');round(0,0,r,r,n?'#063f4a':'#0a2036',n?mint:'#446080',3);label(String(n),0,r*.42,r*1.25,n?white:'#7b97ae','TitleBar')})
+}
+// A clear is called out on the sign.
+const layCall=()=>action?action.call??coilMatch():'';
+function layWord(x,y,size,wide){
+ const call=layCall(),on=layReady()||!!call,col=call?gold:mint,word=call||'FLIP';
+ scope(()=>{font(size,'TitleBar');c.textAlign='center';c.lineJoin='round';
+  if(on){c.shadowColor=col;c.shadowBlur=20*scale;c.strokeStyle=col;c.lineWidth=5;c.strokeText(word,x,y+size*.35,wide);c.shadowBlur=0}
+  c.fillStyle=on?white:'#6f8da6';c.fillText(word,x,y+size*.35,wide)
+ })
+}
+function layBulbs(x,y,w,h,on){
+ const n=2*Math.round((w+h)/34),a=w-22,b=h-18,all=2*(a+b),now=performance.now()/1000;
+ for(let i=0;i<n;i++){
+  let s=i/n*all,p,q;
+  if(s<a){p=-a/2+s;q=-b/2}else if(s<a+b){p=a/2;q=-b/2+s-a}else if(s<2*a+b){p=a/2-(s-a-b);q=b/2}else{p=-a/2;q=b/2-(s-2*a-b)}
+  const run=on&&(i-floor(now*9))%3===0;
+  round(x+p,y+q,run?4.6:3.4,run?4.6:3.4,run?white:on?mint:'#1c3c58')
+ }
+}
+// The flip sign: a lamp per spin made, the word in neon, and how many flips wait. Always there.
+function layBar(){
+ const on=layReady(),hop=layBeat(),call=layCall(),col=call?gold:mint,lit=on||!!call,w=440,h=84;
+ scope(()=>{c.translate(360,layBarY-5*hop+(activeTouch?.lay?4:0));c.scale(1+.02*hop,1+.02*hop);
+  if(lit)glow(0,0,300,col,.24);
+  rect(-w/2,-h/2+7,w,h,30,'#020e21');rect(-w/2,-h/2,w,h,30,grad(-h/2,h/2,'#123350','#071a30'),lit?col:'#446080',3.5);
+  layBulbs(0,0,w,h,on);
+  if(call){layWord(0,0,54,390);return}
+  layLoad(-142,0,42,17);layWord(26,0,58,200);layCount(158,0,26)
+ })
+}
+function layConsole(){
+ layAside();if(!labTeaching||labAsk.help||!labWay[labAsk.step])layMoveDial();
+ if(!layFlipDeck()||labTeaching&&!labAsk.help||mainCounts())return;
+ layBar()
+}
+// Spin buttons in the place and size of the layout.
+function laySpin(side,look,down){
+ const [x,y,w,h]=laySpot(side),off=look==='off',lit=look==='lit';
+ scope(()=>{c.translate(x,y+(down?8:0));
+  rect(-w/2,-h/2+12,w,h,30,'#020e21');
+  if(!off)rect(-w/2,-h/2+8,w,h,30,lit?'#119b91':'#af6109','#07172b',4);
+  rect(-w/2,-h/2,w,h,30,off?grad(-h/2,h/2,'#1e3c55','#112c47'):lit?grad(-h/2,h/2,'#acfff2','#56f8d8','#23dbbe'):grad(-h/2,h/2,'#fff19a','#ffda52','#ffac2c'),off?'#375572':lit?'#d0fff3':'#fff1a6',3);
+  const col=off?'#7b97ae':ink;
+  turnIcon(0,-20,side,25,col,8.5);label(side>0?'SPIN RIGHT':'SPIN LEFT',0,46,42,col,'TitleBar','center',200)
+ })
+}
+function layRing(side){const [x,y,w,h]=laySpot(side);rect(x-w/2-7,y-h/2-8,w+14,h+27,37,null,mint,5)}
+// The bar is a sign. A slide that starts on it still flips, and a tap says how.
+function layPress(x,y,e){
+ if(!layOn()||finished()||lesson||!layFlipDeck()||x<130||x>590||abs(y-layBarY)>50)return false;
+ activeTouch={id:e.pointerId,x,y,lay:1};
+ if(canvas.setPointerCapture&&e.pointerId!==undefined)try{canvas.setPointerCapture(e.pointerId)}catch{}
+ return true
+}
+function layRelease(e){
+ const o=activeTouch;if(!o?.lay||e.pointerId!==o.id||paused)return;
+ activeTouch=null;advance(time());
+ if(layReady())labSay(labTilt.seen?'SLIDE ON THE BOARD, OR FLICK YOUR PHONE':'SLIDE ON THE BOARD');else flickRefuse();
+ render(t)
+}
 let mainGhost=false;
 function mainRim(){
  // The ghost of a taught spin plays over the board. A second rim there would flicker. A
@@ -3083,7 +3219,7 @@ function mainRim(){
 }
 // The sign and the count to the flick hang above the board, so from deck 4 on the board sits
 // lower to make room. Decks 1 to 3 have neither.
-const mainSignY=395,mainDrop=()=>deckIndex>=labPanFrom&&!intro?74:0;
+const mainSignY=395,mainDrop=()=>layOn()?layDrop:deckIndex>=labPanFrom&&!intro?74:0;
 // Players read "flip" for this move. The code's own names still say flick.
 // The flick counter. An empty spring needs 2 spins for its first flick. While flicks wait,
 // every 3 more spins add one, with no limit but the moves. mainStock is the flicks ready,
@@ -3193,7 +3329,7 @@ function mainHintClear(){
 }
 function mainBulbDraw(){
  if(!mainBulb())return;
- const x=357,on=mainHintDeck===deckIndex,some=on||mainHints>0,won=mainHintWon&&victory<Infinity&&t>=victory;
+ const x=layOn()?451:357,on=mainHintDeck===deckIndex,some=on||mainHints>0,won=mainHintWon&&victory<Infinity&&t>=victory;
  // After a lost try the bulb glows, so help is easy to find without a guide popping up.
  if(some&&t>=defeat||won)glow(x,76,95,gold,.4+.15*sin(performance.now()/180));
  smallButton(x,76,()=>{
@@ -3527,6 +3663,7 @@ function paintIntro(){
  if(page!==2)label(intro.replay?'CLOSE':'SKIP INTRO',page?569:360,1230,34,ice,'TitleBar');
 }
 function turnTarget(x,y){
+ if(layOn())return layHit(x,y);
  if(y<1018||y>=1171)return 0;
  if(x>=45&&x<=353)return -1;
  if(x>=367&&x<=675)return 1;

@@ -24,7 +24,7 @@ All versions are listed on the [versions page](https://ayn-2024.github.io/ROLY/v
 | `/coil/` | Four versions of how the board answers a move, two of them with a spring that spins wind to load one big flick | `coil/build.mjs`, from `max2/index.html` |
 | `/shell/`, `/both/` | Send old links to the main game | edited by hand |
 
-Never edit an `index.html` that the table says is made by a build. The main game's own wording is in `main/words.mjs`. After any change to `classic/`, `lab/`, `seven/` or `shell/`, rebuild in this order:
+Never edit an `index.html` that the table says is made by a build. The main game's own wording is in `main/words.mjs`. Its play screen is drawn in `main/screen.js` and connected in `main/screen.mjs`. After any change to `classic/`, `lab/`, `seven/` or `shell/`, rebuild in this order:
 
 ```
 npm ci --prefix 3d
