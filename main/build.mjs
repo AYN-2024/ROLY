@@ -44,9 +44,31 @@ swap('color:e.color}))}]:[];\n draw();\n','color:e.color}))}]:[];\n mainGhostKic
 swap(' if(finished())return;\n if(noRoute&&!spin&&!action)return;',' if(finished()||labTeaching)return;\n if(mainCounts()){mainCount();return}\n if(noRoute&&!spin&&!action)return;');
 
 // The flick ready sign, and the words that shared its place.
-swap('success();outOfSpins();deckHeader();','mainSign();success();outOfSpins();deckHeader();');
+swap('success();outOfSpins();deckHeader();','mainSign();success();outOfSpins();deckHeader();mainBulbDraw();');
+// The board sits lower from deck 4 on, and everything placed over it goes along.
+swap(' const rest=588+1.6*sin',' const rest=588+mainDrop()+1.6*sin');
+swap('c.translate(360,603);const s=','c.translate(360,603+mainDrop());const s=');
+swap('c.translate(360,606-lift*276);','c.translate(360,606+mainDrop()-lift*(276+mainDrop()));');
+swap('c.translate(360,606);let s=.79','c.translate(360,606+mainDrop());let s=.79');
+swap('abs(y-606)<170','abs(y-606-mainDrop())<170');
+swap('labGhostTall=610','labGhostTall=690');
+swap('570+v*300*(k-.5)','570+mainDrop()+v*300*(k-.5)');
+swap("heavy(lossCopy(),360,960,47","heavy(lossCopy(),360,960+(mainDrop()?40:0),47");
+swap("y>=462&&y<=738","y>=462+mainDrop()&&y<=738+mainDrop()");
+// The flick counter takes the place of the spring that held one.
+swap(" let used=run%10,wind=floor(run/10)-3;"," if(coilEarns())return mainAfter(run,turn,flick);\n let used=run%10,wind=floor(run/10)-3;");
+swap("coilRun=()=>coilEarns()?coilCode(flickRun,coilWind):flickRun","coilRun=()=>mainCode(mainStock,coilWind)");
+swap("flickRun=run%10;coilWind=coilEarns()?floor(run/10)-3:0","flickRun=run%10;[mainStock,coilWind]=mainRead(run)");
+swap("flickAt=-9;coilTake(coilEarns()?coilCode(maxFlicks,0):0)","flickAt=mainGainAt=-9;coilTake(mainCode(0,0))");
+swap(" const had=coilLoaded();\n coilTake(coilAfter(coilRun(),side,0));"," const had=coilLoaded(),stock=mainStock;\n coilTake(coilAfter(coilRun(),side,0));mainSpun(stock,now);");
+swap("labSpent(--spinsLeft);flickRun++;","labSpent(--spinsLeft);coilTake(coilAfter(coilRun(),0,1));");
+swap(between("if(coilLoaded())return 'Flick loaded.","'2 spins load a flick.';"),"return mainLine();");
+// Help is a hint the player asks for. Nothing shows by itself after a lost try.
+swap("if(!labTries||!labOnLine||labDid||!step||step==='.')return false;\n return labTries>1||!line.slice(0,rollId-1).replace(/\\./g,'')","return mainHintDeck===deckIndex&&labOnLine&&!labDid&&!!step&&step!=='.'");
+swap("labLines[deckIndex]&&!coilEarns()?'Next try, watch the move first.':'Every clear gives 1 move back.'","mainBulb()&&(mainHints||mainHintDeck===deckIndex)?'Or tap the bulb for a hint.':''");
+swap(" if(y<=123&&x>=499){selectDeck"," if(y<=123&&x>=314&&x<=402){mainHint();render(t);return}\n if(y<=123&&x>=499){selectDeck");
 swap("labSay('FLICK LOADED');labNote.until=now+1.9;",'');
-swap("const y=labMode==='tilt'?917:960;","const y=mainSigned()?1004:960;");
+swap("const y=labMode==='tilt'?917:960;","const y=mainDrop()?1002:960;");
 swap("heavy('FLICK READY',360,y","heavy('HERE IT COMES',360,y");
 swap('if(t>=victory)return;const text=coilMatch();','if(t>=victory||mainSigned())return;const text=coilMatch();');
 
@@ -54,7 +76,7 @@ swap('if(t>=victory)return;const text=coilMatch();','if(t>=victory||mainSigned()
 swap("'roly.coil.mixer.v1'","'roly.shell.mixer.v1'");
 swap("progressKey='roly.coil.'+coilSave()+'.v1'","progressKey='roly.main.v1'");
 swap(between('function shellCarry(){','\n}\n'),read('main.js'));
-swap("labLoad('mix');shellPick=firstOpen();shellShow('home');","mainCarry();labLoad('mix');shellPick=firstOpen();shellShow('home');");
+swap("labLoad('mix');shellPick=firstOpen();shellShow('home');","mainCarry();mainHintsLoad();labLoad('mix');shellPick=firstOpen();shellShow('home');");
 swap('decks.findIndex((d,i)=>i>labPanFrom&&!completed.has(i))','decks.findIndex((d,i)=>!completed.has(i))');
 
 // Deck 4 stops the tray for spin, spin, flick. A failed try shows its winning line.
@@ -66,11 +88,12 @@ swap(' if(!labTeaching||!labAsk.help)return false;\n'," if(!labTeaching)return f
 swap("wrong?'SLIDE DOWN':help?'WATCH, THEN TRY':rollId===1?'SLIDE DOWN':'AND AGAIN'","wrong?mainWrong(way,step):'WATCH, THEN TRY'");
 swap(" heavy(wrong?mainWrong"," if(!help){mainCount();label(wrong?'Not yet. '+(way?'Slide '+way+'.':'Tap Spin '+(step==='L'?'Left.':'Right.')):mainNote(),360,1001,33,wrong?'#ff9382':ice);return}\n heavy(wrong?mainWrong");
 swap(' if(help){\n  const side='," if(help||!labWay[step]){\n  const side=");
+swap("'WATCH, THEN TRY',360,934,51","'WATCH, THEN TRY',360,mainSignY+18,51");
+swap("+'.',360,986,33","+'.',360,1001,33");
 // Only the button to press is lit. The other one is grey, since it is refused.
 swap("  uiButton(-1);uiButton(1);\n  label('Or play","  for(const s of [-1,1])if(help||s===side)uiButton(s);else inactiveTurn(s);\n  label('Or play");
 swap("label('Or play your own move.',360,1220,33,ice);return","if(help)label('Or play your own move.',360,1220,33,ice);return");
 swap(" inactiveTurn(-1);inactiveTurn(1);\n label('A spin or a flick uses 1 move.',360,1220,33,ice)"," mainSlide(labWay[step])");
-swap('labLines[deckIndex]&&!coilEarns()?','labLines[deckIndex]?');
 
 // The demo decks give nothing, say nothing about it, and hide the SAVED row.
 swap(" return min(startingSpins,spinsLeft+1)-spinsLeft"," return mainDemo()?0:min(startingSpins,spinsLeft+1)-spinsLeft");
@@ -89,7 +112,7 @@ swap('at=k=>[360+u*300*(k-.5),','at=k=>[(deckIndex===labPanFrom?455:360)+u*300*(
 
 // How to Play.
 swap('The tiles fly that way. From deck 4, up to 2 flicks in a row, then a spin.','From deck 4, any 2 spins load 1 flick. The tiles fly that way.');
-swap('<strong>Slide, or flick your phone</strong>','<strong>Spin, spin, flick</strong>Slide on the board, or flick your phone. ');
+swap('<strong>Slide, or flick your phone</strong>','<strong>Spin, spin, flip</strong>Slide on the board, or flick your phone. ');
 swap('Tap Spin Left or Spin Right, as often as you like. You get 9 moves.','Tap Spin Left or Spin Right. You get 9 moves.');
 
 // Link preview, Share button and player counter. Only the main page has them.
@@ -105,17 +128,17 @@ swap('<title>Holy Roly</title>',`<title>Holy Roly</title>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">`);
-swap('#stage button, #settings button',`#winShare{position:absolute;left:29%;width:42%;top:66.5%;height:6.2%;min-height:40px;padding:0;border:2px solid #5ffcdc;border-radius:16px;background:#0e304b;color:#5ffcdc;font:700 21px/1 TitleBar,Impact,sans-serif}
+swap('#stage button, #settings button',`#winShare{position:absolute;left:29%;width:42%;top:69.2%;height:6.2%;min-height:40px;padding:0;border:2px solid #5ffcdc;border-radius:16px;background:#0e304b;color:#5ffcdc;font:700 21px/1 TitleBar,Impact,sans-serif}
 #winShare[hidden]{display:none}
 #stage button, #settings button`);
 swap('#settings #howToPlay{','#settings #howToPlay,#settings #setShare{');
 swap('<button id="settingsButton" type="button" aria-haspopup','<button id="winShare" type="button" hidden>SHARE</button>\n<button id="settingsButton" type="button" aria-haspopup');
 swap('HOW TO PLAY</button>\n','HOW TO PLAY</button>\n <button id="setShare" type="button">SHARE</button>\n');
 swap('let progressKey=',read('share.js')+'let progressKey=');
-swap(' completed.add(deckIndex);\n if(!usedGuide)solo'," tally('cleared-'+String(deckIndex+1).padStart(2,'0'));\n completed.add(deckIndex);\n if(!usedGuide)solo");
+swap(' completed.add(deckIndex);\n if(!usedGuide)solo'," tally('cleared-'+String(deckIndex+1).padStart(2,'0'));\n mainHintClear();completed.add(deckIndex);\n if(!usedGuide)solo");
 swap(" if(paused){\n  rect(0,0,W,H,0,'#041529c8');"," ui('winShare').hidden=!!intro||paused||!(victory<Infinity&&t>=victory+.35);\n if(paused){\n  rect(0,0,W,H,0,'#041529c8');");
 swap('advance(0);labOpen();shellOpen();','advance(0);labOpen();shellOpen();shareReady();');
-swap(' labSpent(--spinsLeft);flickRun++;flickAt=now;'," labSpent(--spinsLeft);flickRun++;flickAt=now;tally('flick');");
+swap('coilTake(coilAfter(coilRun(),0,1));flickAt=now;',"coilTake(coilAfter(coilRun(),0,1));flickAt=now;tally('flick');");
 
 // Last, the main game's own words.
 for(const [from,to] of words)swap(from,to);
