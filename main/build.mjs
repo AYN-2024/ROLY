@@ -34,8 +34,13 @@ swap(between('/* the four versions */','#0b6f6c}\n\n'),'');
 swap('function deck(){\n coilDraw();\n','function deck(){\n mainRim();\n');
 swap(between('// The spring and its foot,','2.5)\n }\n}\n'),'');
 swap(' labGhostDraw(now,draw);\n labGhostSheet',' mainGhost=true;labGhostDraw(now,draw);mainGhost=false;\n labGhostSheet');
+// A taught flick is solid, slower, and moves the tray, so it reads as clearly as a spin.
+swap('land=slide+(way?.52:.6)','land=slide+(way?.9:.6)');
+swap('opacity(.5*now.shown,','opacity((labWay[now.parts[0].step]?1:.5)*now.shown,');
+swap('const keep=[t,phase,','const kicks=[kickA,kickP,kickZ,kickX,coilSlamAt],keep=[t,phase,');
+swap('color:e.color}))}]:[];\n draw();\n','color:e.color}))}]:[];\n mainGhostKick(o);draw();[kickA,kickP,kickZ,kickX,coilSlamAt]=kicks;\n');
 // The lesson has its own words for a loaded flick.
-swap(' if(finished())return;\n if(noRoute&&!spin&&!action)return;',' if(finished()||labTeaching)return;\n if(noRoute&&!spin&&!action)return;');
+swap(' if(finished())return;\n if(noRoute&&!spin&&!action)return;',' if(finished()||labTeaching)return;\n if(mainCounts()){mainCount();return}\n if(noRoute&&!spin&&!action)return;');
 
 // The main game's own saves and sound settings. New players start on deck 1.
 swap("'roly.coil.mixer.v1'","'roly.shell.mixer.v1'");
@@ -50,10 +55,11 @@ swap('!coilEarns()&&(deckIndex===labPanFrom&&rollId<3||labHelps())','(mainLesson
 swap("step:help?labLines[deckIndex][rollId-1]:'d'}",'step:labLines[deckIndex][rollId-1]}');
 swap("if(!labAsk.help&&way!=='down'){labRefuse();return}","if(!labAsk.help&&way!==labWay[labAsk.step]){labRefuse();return}");
 swap(' if(!labTeaching||!labAsk.help)return false;\n'," if(!labTeaching)return false;\n if(!labAsk.help&&side!=='L.R'.indexOf(labAsk.step)-1){labRefuse();return true}\n");
-swap("wrong?'SLIDE DOWN':help?'WATCH, THEN TRY':rollId===1?'SLIDE DOWN':'AND AGAIN'","wrong?mainWrong(way,step):help?'WATCH, THEN TRY':mainStep()");
+swap("wrong?'SLIDE DOWN':help?'WATCH, THEN TRY':rollId===1?'SLIDE DOWN':'AND AGAIN'","wrong?mainWrong(way,step):'WATCH, THEN TRY'");
+swap(" heavy(wrong?mainWrong"," if(!help){mainCount();label(wrong?'Not yet. '+(way?'Slide '+way+'.':'Tap Spin '+(step==='L'?'Left.':'Right.')):mainNote(),360,1001,33,wrong?'#ff9382':ice);return}\n heavy(wrong?mainWrong");
 swap(' if(help){\n  const side='," if(help||!labWay[step]){\n  const side=");
-swap("label('Or play your own move.',360,1220,33,ice);return","label(help?'Or play your own move.':mainNote(),360,1220,33,ice);return");
-swap("label('A spin or a flick uses 1 move.',","label(mainNote(),");
+swap("label('Or play your own move.',360,1220,33,ice);return","if(help)label('Or play your own move.',360,1220,33,ice);return");
+swap(" inactiveTurn(-1);inactiveTurn(1);\n label('A spin or a flick uses 1 move.',360,1220,33,ice)"," mainSlide(labWay[step])");
 swap('labLines[deckIndex]&&!coilEarns()?','labLines[deckIndex]?');
 
 // How to Play.
