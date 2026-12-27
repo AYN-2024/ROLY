@@ -9,9 +9,10 @@ const layBarY=910,laySpinY=1066;
 const laySpot=side=>layOn()?[360+side*213,laySpinY,238,124]:[360+side*161,1089,296,122];
 const layResultY=()=>layOn()?laySpinY-1076:0;
 // The board fills the width at rest and draws back while it turns, so its corners stay on screen.
+// A wider board gets less of the zoom.
 function layZoom(draw){
  if(!layOn()){draw();return}
- const y=618+layDrop,z=1.2-.2*sin(2*theta)**2;
+ const y=618+layDrop,tiles=sqrt(decks[deckIndex].b.length),rest=min(1.2,612/min(640,arenaScale*(tiles+.5))),z=rest-(rest-1)*sin(2*theta)**2;
  scope(()=>{c.translate(360,y);c.scale(z,z);c.translate(-360,-y);draw()})
 }
 function layHit(x,y){

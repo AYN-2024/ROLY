@@ -1,7 +1,7 @@
 // Connects the play screen in screen.js to the game. build.mjs runs it last, after the words.
 export function screen(swap,between){
  // Board, words and result button follow the layout.
- swap('mainDrop=()=>deckIndex>=labPanFrom&&!intro?74:0','mainDrop=()=>layOn()?layDrop:deckIndex>=labPanFrom&&!intro?74:0');
+ swap('mainDrop=()=>','mainDrop=()=>layOn()?layDrop:');
  swap("'WATCH, THEN TRY',360,mainSignY+18,51","'WATCH, THEN TRY',360,layOn()?layTextY:mainSignY+18,51");
  swap('const y=mainDrop()?1002:960;','const y=layOn()?layTextY:mainDrop()?1002:960;');
  swap('heavy(lossCopy(),360,960+(mainDrop()?40:0),47','heavy(lossCopy(),360,layOn()?layTextY:960+(mainDrop()?40:0),47');
