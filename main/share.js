@@ -49,6 +49,11 @@ async function shareGame(button){
  button.textContent=copied?'LINK COPIED':'COPY FAILED';
  setTimeout(()=>button.textContent='SHARE',1800)
 }
+// A link with ?start=flip, for clips: a player with no cleared deck starts on the spin, spin,
+// flip lesson, then goes back to deck 1. From there each clear leads to the next uncleared deck.
+const flipStart=new URLSearchParams(window.location?.search||'').get('start')==='flip';
+const startDeck=()=>flipStart&&!completed.size?labPanFrom:firstOpen();
+const nextDeck=()=>flipStart||deckIndex===decks.length-1?firstOpen():deckIndex+1;
 function shareReady(){
  for(const id of ['winShare','setShare'])ui(id).addEventListener('click',()=>shareGame(ui(id)));
  tallyVisit();

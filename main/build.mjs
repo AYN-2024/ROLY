@@ -54,7 +54,7 @@ swap('if(t>=victory)return;const text=coilMatch();','if(t>=victory||mainSigned()
 swap("'roly.coil.mixer.v1'","'roly.shell.mixer.v1'");
 swap("progressKey='roly.coil.'+coilSave()+'.v1'","progressKey='roly.main.v1'");
 swap(between('function shellCarry(){','\n}\n'),read('main.js'));
-swap("labLoad('mix');shellPick=firstOpen();shellShow('home');","mainCarry();labLoad('mix');shellPick=firstOpen();shellShow('home');");
+swap("labLoad('mix');shellPick=firstOpen();shellShow('home');","mainCarry();labLoad('mix');shellPick=startDeck();shellShow('home');");
 swap('decks.findIndex((d,i)=>i>labPanFrom&&!completed.has(i))','decks.findIndex((d,i)=>!completed.has(i))');
 
 // Deck 4 stops the tray for spin, spin, flick. A failed try shows its winning line.
@@ -93,7 +93,7 @@ swap('<strong>Slide, or flick your phone</strong>','<strong>Spin, spin, flick</s
 swap('Tap Spin Left or Spin Right, as often as you like. You get 9 moves.','Tap Spin Left or Spin Right. You get 9 moves.');
 
 // Link preview, Share button and player counter. Only the main page has them.
-const line='Spin, spin, flick. The tiles fly. Line up 3 of a color and clear all 20 decks.';
+const line='Spin, spin, flip. The tiles fly. Line up 3 of a color and clear all 20 decks.';
 const site='https://ayn-2024.github.io/ROLY/';
 swap('<title>Holy Roly</title>',`<title>Holy Roly</title>
 <meta name="description" content="${line}">
@@ -114,6 +114,9 @@ swap('HOW TO PLAY</button>\n','HOW TO PLAY</button>\n <button id="setShare" type
 swap('let progressKey=',read('share.js')+'let progressKey=');
 swap(' completed.add(deckIndex);\n if(!usedGuide)solo'," tally('cleared-'+String(deckIndex+1).padStart(2,'0'));\n completed.add(deckIndex);\n if(!usedGuide)solo");
 swap(" if(paused){\n  rect(0,0,W,H,0,'#041529c8');"," ui('winShare').hidden=!!intro||paused||!(victory<Infinity&&t>=victory+.35);\n if(paused){\n  rect(0,0,W,H,0,'#041529c8');");
+// Clip links open on the spin, spin, flip lesson.
+swap('selectDeck(deckIndex===decks.length-1?firstOpen():deckIndex+1)','selectDeck(nextDeck())');
+swap("shellPick||completed.size?'PLAY DECK '","shellPick!==startDeck()||completed.size?'PLAY DECK '");
 swap('advance(0);labOpen();shellOpen();','advance(0);labOpen();shellOpen();shareReady();');
 swap(' labSpent(--spinsLeft);flickRun++;flickAt=now;'," labSpent(--spinsLeft);flickRun++;flickAt=now;tally('flick');");
 

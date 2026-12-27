@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#041226">
 <title>Holy Roly</title>
-<meta name="description" content="Spin, spin, flick. The tiles fly. Line up 3 of a color and clear all 20 decks.">
+<meta name="description" content="Spin, spin, flip. The tiles fly. Line up 3 of a color and clear all 20 decks.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Holy Roly">
-<meta property="og:description" content="Spin, spin, flick. The tiles fly. Line up 3 of a color and clear all 20 decks.">
+<meta property="og:description" content="Spin, spin, flip. The tiles fly. Line up 3 of a color and clear all 20 decks.">
 <meta property="og:url" content="https://ayn-2024.github.io/ROLY/">
 <meta property="og:image" content="https://ayn-2024.github.io/ROLY/main/preview.jpg">
 <meta property="og:image:width" content="1200">
@@ -905,6 +905,11 @@ async function shareGame(button){
  button.textContent=copied?'LINK COPIED':'COPY FAILED';
  setTimeout(()=>button.textContent='SHARE',1800)
 }
+// A link with ?start=flip, for clips: a player with no cleared deck starts on the spin, spin,
+// flip lesson, then goes back to deck 1. From there each clear leads to the next uncleared deck.
+const flipStart=new URLSearchParams(window.location?.search||'').get('start')==='flip';
+const startDeck=()=>flipStart&&!completed.size?labPanFrom:firstOpen();
+const nextDeck=()=>flipStart||deckIndex===decks.length-1?firstOpen():deckIndex+1;
 function shareReady(){
  for(const id of ['winShare','setShare'])ui(id).addEventListener('click',()=>shareGame(ui(id)));
  tallyVisit();
@@ -1985,7 +1990,7 @@ function selectDeck(i,guide=guiding){
 function acceptResult(){
  if(t<resultAt()+.18)return;
  if(defeat<Infinity){selectDeck(deckIndex);return}
- if(state===emptyDeck)selectDeck(deckIndex===decks.length-1?firstOpen():deckIndex+1)
+ if(state===emptyDeck)selectDeck(nextDeck())
 }
 function command(d){
  if(intro||settings.open)return;
@@ -2958,7 +2963,7 @@ function sevenResult(){
 let shellPick=0,shellFrom='';
 function shellRefresh(){
  ui('shellCount').textContent=completed.size+' / '+decks.length;
- ui('homePlay').firstChild.textContent=shellPick||completed.size?'PLAY DECK '+(shellPick+1):'PLAY';
+ ui('homePlay').firstChild.textContent=shellPick!==startDeck()||completed.size?'PLAY DECK '+(shellPick+1):'PLAY';
  ui('shellDecks').replaceChildren(...decks.map((d,i)=>{
   const b=document.createElement('button'),done=completed.has(i);
   b.type='button';b.className=done?'done':'';b.textContent=i+1;
@@ -3112,7 +3117,7 @@ function mainSign(){
  })
 }
 function shellOpen(){
- mainCarry();labLoad('mix');shellPick=firstOpen();shellShow('home');
+ mainCarry();labLoad('mix');shellPick=startDeck();shellShow('home');
  ui('shellBack').addEventListener('click',shellBack);
  ui('shellHelpDone').addEventListener('click',shellLeaveHelp);
  ui('shellDecksOpen').addEventListener('click',()=>shellShow('decks'));
