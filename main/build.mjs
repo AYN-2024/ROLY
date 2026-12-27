@@ -73,6 +73,10 @@ swap("labPans()?flickLine():'A clear gives 1 move back.';","labPans()?flickLine(
 swap('label(labResult(),0,108,36,','label(labResult(),0,sevenEarned?108:42,sevenEarned?36:50,');
 swap('A clear gives 1 move back. Moves left at the end','From deck 5, a clear gives 1 move back. Moves left at the end');
 
+swap('decks[i]=sevenDecks[i-4]||d)','decks[i]=i===labPanFrom?mainDeck4:sevenDecks[i-4]||d)');
+// The hand slides beside the three stacks of deck 4, not over them.
+swap('at=k=>[360+u*300*(k-.5),','at=k=>[(deckIndex===labPanFrom?455:360)+u*300*(k-.5),');
+
 // How to Play.
 swap('The tiles fly that way. From deck 4, up to 2 flicks in a row, then a spin.','From deck 4, any 2 spins load 1 flick. The tiles fly that way.');
 swap('<strong>Slide, or flick your phone</strong>','<strong>Spin, spin, flick</strong>Slide on the board, or flick your phone. ');

@@ -2295,7 +2295,7 @@ let labSkipTeach=false,labAsk=null;
 // After a failed try, the next one stops the tray and shows the winning move: the
 // first move on the second try, every move from the third. One letter per roll:
 // L and R spin, l r u d flick, a dot lets the roll pass. Found by exhaustive search.
-const labLines=["","","","RRd","RR.d","LRd",".L.L..u","RLu",".RLd",".RLr","RLl","R.Lr","RLlR","LL.u","R.Ru","RLl.R","RRdR",".RR.uL",".LRr",".RRu."];
+const labLines=["","","","LRd","RR.d","LRd",".L.L..u","RLu",".RLd",".RLr","RLl","R.Lr","RLlR","LL.u","R.Ru","RLl.R","RRdR",".RR.uL",".LRr",".RRu."];
 const labWay={l:'left',r:'right',u:'up',d:'down'};
 let labTries=0,labDid='',labOnLine=true;
 function labCount(i){
@@ -2431,7 +2431,7 @@ function labGhostHand(){
   opacity(rise(age,-.5,-.28)*(1-rise(age,.7,.95)),()=>{
    if(way){
     const [u,v]={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[way],go=S((age+.14)/.56);
-    const at=k=>[360+u*300*(k-.5),570+v*300*(k-.5)],[x,y]=at(go),[a,b]=at(max(0,go-.75));
+    const at=k=>[(deckIndex===labPanFrom?455:360)+u*300*(k-.5),570+v*300*(k-.5)],[x,y]=at(go),[a,b]=at(max(0,go-.75));
     // The trail is widest under the finger and thins out behind it.
     for(let i=0;i<9;i++)round(lerp(a,x,i/8),lerp(b,y,i/8),7+2.6*i,7+2.6*i,'#ffffff'+(48+12*i).toString(16));
     round(x,y,34,34,'#ffffff59',white,4);
@@ -2826,7 +2826,7 @@ function labLoad(mode){
  labMode=mode;labReset();labTries=labMoved=0;
  progressKey='roly.main.v1';sevenLoad();
  const order=mode==='mix'?labOrder.map(n=>labDecks[n-1]):labDecks;
- order.forEach((d,i)=>decks[i]=sevenDecks[i-4]||d);
+ order.forEach((d,i)=>decks[i]=i===labPanFrom?mainDeck4:sevenDecks[i-4]||d);
  completed.clear();solo.clear();labBests=[];
  try{
   const saved=JSON.parse(window.localStorage.getItem(progressKey)||'null');
@@ -3003,6 +3003,9 @@ const mainWrong=(way,step)=>way?'SLIDE '+way.toUpperCase():step==='L'?'SPIN LEFT
 // Decks 1 to 4 are demos: a clear there gives no moves, and nothing is saved from them.
 const mainDemo=()=>deckIndex<=labPanFrom;
 const mainNote=()=>['Any 2 spins load the flick.','One more spin loads it.','Loaded. Let it go!'][rollId-1]||'';
+// Deck 4 introduces the flick, so its spins clear nothing: they stack three columns with one
+// gap, and the flick closes all three at once. The older games keep the board made for two flicks.
+const mainDeck4={b:'.BRY.BRY........BRY......',g:9,hint:'',seq:'',practice:true,walls:[]};
 // The count to the flick: 1 spin, 2 spin, 3 flick. Done steps get a tick, the step to make is lit.
 // It stays up while a move plays out, already on the next step.
 const mainCounts=()=>deckIndex===labPanFrom&&labOnLine&&!finished()&&!noRoute&&rollId<4&&(!labDid||labDid===labLines[deckIndex][rollId-1])&&!labTries;
