@@ -2,7 +2,12 @@
 // moves game's saves. build.mjs places this inside the game's own closure.
 const mainLesson=()=>deckIndex===labPanFrom&&labOnLine&&!labDid&&!!labLines[deckIndex][rollId-1];
 const mainWrong=(way,step)=>way?'SLIDE '+way.toUpperCase():step==='L'?'SPIN LEFT':'SPIN RIGHT';
+// Decks 1 to 4 are demos: a clear there gives no moves, and nothing is saved from them.
+const mainDemo=()=>deckIndex<=labPanFrom;
 const mainNote=()=>['Any 2 spins load the flick.','One more spin loads it.','Loaded. Let it go!'][rollId-1]||'';
+// Deck 4 introduces the flick, so its spins clear nothing: they stack three columns with one
+// gap, and the flick closes all three at once. The older games keep the board made for two flicks.
+const mainDeck4={b:'.BRY.BRY........BRY......',g:9,hint:'',seq:'',practice:true,walls:[]};
 // The count to the flick: 1 spin, 2 spin, 3 flick. Done steps get a tick, the step to make is lit.
 // It stays up while a move plays out, already on the next step.
 const mainCounts=()=>deckIndex===labPanFrom&&labOnLine&&!finished()&&!noRoute&&rollId<4&&(!labDid||labDid===labLines[deckIndex][rollId-1])&&!labTries;
