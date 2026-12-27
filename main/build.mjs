@@ -4,6 +4,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {boards,lines,fewest} from './lines.mjs';
 import {words,spoken} from './words.mjs';
+import {screen} from './screen.mjs';
 const at=p=>new URL(p,import.meta.url),read=p=>readFileSync(at(p),'utf8');
 let game=read('../coil/index.html');
 // Each change must match the game exactly once, so a changed game stops the build
@@ -177,6 +178,9 @@ swap('coilTake(coilAfter(coilRun(),0,1));flickAt=now;',"coilTake(coilAfter(coilR
 
 // Last, the main game's own words.
 for(const [from,to] of words)swap(from,to);
+// And the play screen.
+swap('let mainGhost=false;',read('screen.js')+'let mainGhost=false;');
+screen(swap,between);
 swap(between('aria-label="Holy Roly. Clear','"></canvas>'),`aria-label="${spoken}"></canvas>`);
 writeFileSync(at('../index.html'),game);
 console.log(`index.html written, ${(game.length/1e6).toFixed(2)} MB`);
