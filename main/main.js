@@ -4,22 +4,22 @@ const mainLesson=()=>deckIndex===labPanFrom&&labOnLine&&!labDid&&!!labLines[deck
 const mainWrong=(way,step)=>way?'SLIDE '+way.toUpperCase():step==='L'?'SPIN LEFT':'SPIN RIGHT';
 // Decks 1 to 4 are demos: a clear there gives no moves, and nothing is saved from them.
 const mainDemo=()=>deckIndex<=labPanFrom;
-const mainNote=()=>['Any 2 spins load the flick.','One more spin loads it.','Loaded. Let it go!'][rollId-1]||'';
+const mainNote=()=>['Any 2 spins load the flip.','One more spin loads it.','Loaded. Let it go!'][rollId-1]||'';
 // Deck 4 introduces the flick, so its spins clear nothing: they stack three columns with one
 // gap, and the flick closes all three at once. The older games keep the board made for two flicks.
 const mainDeck4={b:'.BRY.BRY........BRY......',g:9,hint:'',seq:'',practice:true,walls:[]};
 // The count to the flick: 1 spin, 2 spin, 3 flick. Done steps get a tick, the step to make is lit.
 // It stays up while a move plays out, already on the next step.
-const mainCounts=()=>deckIndex===labPanFrom&&labOnLine&&!finished()&&!noRoute&&rollId<4&&(!labDid||labDid===labLines[deckIndex][rollId-1])&&!labTries;
+const mainCounts=()=>deckIndex===labPanFrom&&labOnLine&&!finished()&&!noRoute&&rollId<4&&(!labDid||labDid===labLines[deckIndex][rollId-1]);
 function mainCount(){
  const step=rollId-1+(labDid?1:0);
- [['SPIN',132],['SPIN',342],['FLICK',570]].forEach(([word,x],i)=>{
+ [['SPIN',132],['SPIN',342],['FLIP',570]].forEach(([word,x],i)=>{
   const now=i===step,done=i<step,wide=i===2?232:192,col=now?i===2?mint:gold:done?'#18b6ac':'#446080';
-  if(now)glow(x,930,150,col,.3);
-  rect(x-wide/2,901,wide,60,22,now?grad(901,961,...(i===2?['#ddfff8',mint,'#08b79a']:['#fff1a6',gold,'#f0a02c'])):'#07172f',now?white:col,3);
-  if(done)line([x-68,931],[x-58,942],mint,7),line([x-58,942],[x-40,918],mint,7);
-  else label(String(i+1),x-wide/2+36,944,38,now?ink:'#7b97ae','TitleBar');
-  label(word,x+18,944,38,now?ink:done?mint:'#7b97ae','TitleBar')
+  if(now)glow(x,mainSignY,150,col,.3);
+  rect(x-wide/2,mainSignY-30,wide,60,22,now?grad(mainSignY-30,mainSignY+30,...(i===2?['#ddfff8',mint,'#08b79a']:['#fff1a6',gold,'#f0a02c'])):'#07172f',now?white:col,3);
+  if(done)line([x-68,mainSignY],[x-58,mainSignY+11],mint,7),line([x-58,mainSignY+11],[x-40,mainSignY-13],mint,7);
+  else label(String(i+1),x-wide/2+36,mainSignY+13,38,now?ink:'#7b97ae','TitleBar');
+  label(word,x+18,mainSignY+13,38,now?ink:done?mint:'#7b97ae','TitleBar')
  })
 }
 // The third step takes the place of the spin buttons, so nothing but the flick is left to do.
@@ -77,38 +77,125 @@ function mainRim(){
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.strokeStyle=color;c.lineWidth=w;c.stroke()
  })
 }
-// The flick ready sign, between the board and the buttons. The first spin lights half the
-// word, the second lights all of it and the bulbs run. Lessons and lost boards have words of
-// their own in its place.
+// The sign and the count to the flick hang above the board, so from deck 4 on the board sits
+// lower to make room. Decks 1 to 3 have neither.
+const mainSignY=395,mainDrop=()=>deckIndex>=labPanFrom&&!intro?74:0;
+// Players read "flip" for this move. The code's own names still say flick.
+// The flick counter. An empty spring needs 2 spins for its first flick. While flicks wait,
+// every 3 more spins add one, with no limit but the moves. mainStock is the flicks ready,
+// coilWind the spins toward the next one, and flickRun only says ready or not to older code.
+let mainStock=0,mainGainAt=-9;
+const mainCost=stock=>stock?3:2;
+const mainCode=(stock,wound)=>(stock?1:maxFlicks)+10*(wound+3*stock);
+const mainRead=run=>{const n=floor(run/10);return [floor(n/3),n%3]};
+function mainAfter(run,turn,flick){
+ let [stock,wound]=mainRead(run);
+ if(turn&&++wound>=mainCost(stock)){stock++;wound=0}
+ // The spins already made toward an extra flick are enough for a first one.
+ if(flick&&!--stock&&wound>=2){stock=1;wound=0}
+ return mainCode(stock,wound)
+}
+function mainSpun(had,now){
+ if(mainStock<=had)return;
+ mainGainAt=now+turnTime;
+ if(had)labSay('+1 FLIP')
+}
+const mainMany=(n,word)=>n+' '+word+(n===1?'':'s');
+function mainLine(){
+ const need=mainCost(mainStock)-coilWind;
+ return mainStock?mainMany(mainStock,'flip')+' ready. '+mainMany(need,'more spin')+(need===1?' adds':' add')+' another.':need===1?'1 more spin loads a flip.':'2 spins load a flip.'
+}
+// The flick ready sign, above the board. The first spin lights half the word, the second
+// lights all of it and the bulbs run. The bubble at its end counts the flicks, and the ring
+// round the bubble fills with the spins toward the next one. Lessons and lost boards have
+// words of their own in its place.
 const mainSigned=()=>coilDrawn()&&t<victory&&t<defeat&&!labTeaching&&!mainCounts()&&(!noRoute||!!spin||!!action);
 // 0 to 1, eased with the spin that adds to it.
 const mainCharge=()=>coilLoaded()?U(.5+(coilDown-.7)/2.6):U(coilDown/1.4);
 function mainSign(){
  if(!mainSigned())return;
- const k=mainCharge(),full=k>.98,x=360,y=910,w=470,h=82,now=performance.now()/1000,away=t-flickAt,gone=away>=0&&away<.45?1-away/.45:0;
+ const k=mainCharge(),full=k>.98,w=430,h=66,now=performance.now()/1000,away=t-flickAt,gone=away>=0&&away<.45?1-away/.45:0;
  // A clear is called out on the sign too.
- const call=action?coilMatch():'',word=call||(full?'FLICK READY':'FLICK'),lit=call||full,col=call?gold:mint,size=lit?58:54;
- if(lit)glow(x,y,300,col,.28+.07*sin(now*4));
- rect(x-w/2,y-h/2+7,w,h,24,'#020e21');
- rect(x-w/2,y-h/2,w,h,24,grad(y-h/2,y+h/2,'#123350','#071a30'),lit?col:'#446080',3);
- // Bulbs, evenly round the edge.
- const n=34,a=w-26,b=h-18,all=2*(a+b);
- for(let i=0;i<n;i++){
-  let s=i/n*all,p,q;
-  if(s<a){p=-a/2+s;q=-b/2}else if(s<a+b){p=a/2;q=-b/2+s-a}else if(s<2*a+b){p=a/2-(s-a-b);q=b/2}else{p=-a/2;q=b/2-(s-2*a-b)}
-  const run=lit&&(i-floor(now*9))%3===0,on=lit||i/n<k;
-  round(x+p,y+q,run?5.4:4,run?5.4:4,on?run?white:lit?col:'#2fb7a8':'#1c3c58')
- }
+ const call=action?coilMatch():'',word=call||(full?'FLIP READY':'FLIP'),lit=call||full,col=call?gold:mint,size=lit?50:47;
+ // While a flick waits, the sign gives a small bump every 1.5 seconds.
+ const beat=now%1.5,hop=full&&!call&&beat<.36?sin(pi*beat/.36):0;
  scope(()=>{
-  font(size,'TitleBar');c.textAlign='center';c.lineJoin='round';
-  const wide=min(410,c.measureText(word).width);
-  if(!lit){c.fillStyle='#07172f';c.fillText(word,x,y+20,410);c.strokeStyle='#3d5f7c';c.lineWidth=2;c.strokeText(word,x,y+20,410)}
-  // One spin lights the first half of the word.
-  c.beginPath();c.rect(x-w/2,y-h/2,lit||gone?w:w/2-wide/2+wide*k,h);c.clip();
-  if(lit||gone||k>.02){
-   if(!lit&&k<.02)c.globalAlpha*=gone;
-   c.shadowColor=col;c.shadowBlur=(lit?22:10)*scale;c.strokeStyle=lit?col:'#2fb7a8';c.lineWidth=lit?5:3;c.strokeText(word,x,y+20,410);
-   c.shadowBlur=0;c.fillStyle=lit?white:'#bff5ea';c.fillText(word,x,y+20,410)
+  const x=-30,y=0;
+  c.translate(360,mainSignY-7*hop);c.rotate(-.022*hop);c.scale(1+.035*hop,1+.035*hop);
+  if(lit)glow(x,y,280,col,.26+.07*sin(now*4));
+  rect(x-w/2,y-h/2+6,w,h,22,'#020e21');
+  rect(x-w/2,y-h/2,w,h,22,grad(y-h/2,y+h/2,'#123350','#071a30'),lit?col:'#446080',3);
+  // Bulbs, evenly round the edge.
+  const n=32,a=w-24,b=h-16,all=2*(a+b);
+  for(let i=0;i<n;i++){
+   let s=i/n*all,p,q;
+   if(s<a){p=-a/2+s;q=-b/2}else if(s<a+b){p=a/2;q=-b/2+s-a}else if(s<2*a+b){p=a/2-(s-a-b);q=b/2}else{p=-a/2;q=b/2-(s-2*a-b)}
+   const run=lit&&(i-floor(now*9))%3===0,on=lit||i/n<k;
+   round(x+p,y+q,run?4.8:3.5,run?4.8:3.5,on?run?white:lit?col:'#2fb7a8':'#1c3c58')
   }
+  scope(()=>{
+   font(size,'TitleBar');c.textAlign='center';c.lineJoin='round';
+   const tx=x-8,wide=min(345,c.measureText(word).width);
+   if(!lit){c.fillStyle='#07172f';c.fillText(word,tx,y+17,345);c.strokeStyle='#3d5f7c';c.lineWidth=2;c.strokeText(word,tx,y+17,345)}
+   // One spin lights the first half of the word.
+   c.beginPath();c.rect(x-w/2,y-h/2,lit||gone?w:tx-x+w/2-wide/2+wide*k,h);c.clip();
+   if(lit||gone||k>.02){
+    if(!lit&&k<.02)c.globalAlpha*=gone;
+    c.shadowColor=col;c.shadowBlur=(lit?20:10)*scale;c.strokeStyle=lit?col:'#2fb7a8';c.lineWidth=lit?5:3;c.strokeText(word,tx,y+17,345);
+    c.shadowBlur=0;c.fillStyle=lit?white:'#bff5ea';c.fillText(word,tx,y+17,345)
+   }
+  });
+  // The counter. The number changes when the spin that earned it has landed.
+  const fresh=t<mainGainAt,shown=mainStock-(fresh?1:0),cost=mainCost(shown),wound=fresh?cost-1:coilWind,cx=199,r=33;
+  c.translate(cx,0);const pop=1+.3*bounce(t-mainGainAt);c.scale(pop,pop);
+  round(0,5,r+4,r+4,'#020e21');round(0,0,r+4,r+4,'#071a30',shown?mint:'#446080',2.5);
+  for(let i=0;i<cost;i++){
+   const from=-pi/2+(i/cost)*TAU+.14,to=-pi/2+((i+1)/cost)*TAU-.14;
+   c.beginPath();c.arc(0,0,r-4,from,to);c.lineWidth=7;c.lineCap='round';c.strokeStyle=i<wound?mint:'#1c3c58';c.stroke()
+  }
+  label(String(shown),0,14,shown>9?30:40,shown?white:'#7b97ae','TitleBar')
+ })
+}
+// Hints. The player has a few, keeps them from deck to deck and chooses when to use one. A
+// hint starts the deck again and shows its winning moves one by one, as often as needed until
+// the deck is cleared. Decks 1 to 4 teach their own moves and need none.
+const mainFirstHints=3;
+let mainHints=mainFirstHints,mainHintDeck=-1,mainHintWon=false;
+const mainHintKey='roly.main.v1.hints';
+function mainHintsLoad(){
+ try{
+  const [n,deck]=JSON.parse(window.localStorage.getItem(mainHintKey)||'null')||[];
+  if(Number.isInteger(n)&&n>=0)mainHints=n;
+  if(Number.isInteger(deck))mainHintDeck=deck
+ }catch{}
+}
+function mainHintsSave(){try{window.localStorage.setItem(mainHintKey,JSON.stringify([mainHints,mainHintDeck]))}catch{}}
+const mainBulb=()=>deckIndex>labPanFrom&&!intro&&!lesson;
+function mainHint(){
+ if(!mainBulb()||victory<Infinity||labTeaching)return;
+ if(mainHintDeck!==deckIndex){
+  if(!mainHints){labSay('NO HINTS LEFT','#ff9382');snd('landR',t,.5);labBuzz(18);return}
+  mainHints--;mainHintDeck=deckIndex;mainHintsSave();tally('hint')
+ }
+ snd('lockR',t,.7);labBuzz(12);selectDeck(deckIndex)
+}
+// Called for every clear, before it is marked. Each fifth deck gives a hint the first time.
+function mainHintClear(){
+ mainHintWon=deckIndex%5===4&&!completed.has(deckIndex);
+ if(mainHintWon)mainHints++;
+ if(mainHintDeck===deckIndex)mainHintDeck=-1;
+ mainHintsSave()
+}
+function mainBulbDraw(){
+ if(!mainBulb())return;
+ const x=357,on=mainHintDeck===deckIndex,some=on||mainHints>0,won=mainHintWon&&victory<Infinity&&t>=victory;
+ // After a lost try the bulb glows, so help is easy to find without a guide popping up.
+ if(some&&t>=defeat||won)glow(x,76,95,gold,.4+.15*sin(performance.now()/180));
+ smallButton(x,76,()=>{
+  const col=some?gold:'#5d7990';
+  round(x,69,15,15,on?gold:null,col,4.5);
+  line([x-6,88],[x+6,88],col,4.5);line([x-4,96],[x+4,96],col,4.5);
+  const pop=won?1+.35*bounce(t-victory):1;
+  scope(()=>{c.translate(x+27,46);c.scale(pop,pop);round(0,0,17,17,some?'#e94f5f':'#33506a','#04162b',3);label(String(won&&t<victory+.3?mainHints-1:mainHints),0,9,mainHints>9?21:26,white,'TitleBar')})
  })
 }
