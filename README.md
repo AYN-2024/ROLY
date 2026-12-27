@@ -41,4 +41,5 @@ The main game can count players anonymously on [GoatCounter](https://www.goatcou
 
 - Counted once per browser: `open`, `one-minute`, `cleared-01` to `cleared-20`, `flick`, `share`, `next-day`.
 - End a link with `?from=clip-a` to see which clip brought the player.
+- Add `&start=flip` to a clip link, as in `?from=clip-a&start=flip`, and a new player starts on deck 4's spin, spin, flip lesson, then goes back to deck 1. Players who already cleared a deck go to their next one.
 - Open the game once with `?count=off` to leave your own phone out.
