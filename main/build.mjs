@@ -58,6 +58,8 @@ swap(' if(!labTeaching||!labAsk.help)return false;\n'," if(!labTeaching)return f
 swap("wrong?'SLIDE DOWN':help?'WATCH, THEN TRY':rollId===1?'SLIDE DOWN':'AND AGAIN'","wrong?mainWrong(way,step):'WATCH, THEN TRY'");
 swap(" heavy(wrong?mainWrong"," if(!help){mainCount();label(wrong?'Not yet. '+(way?'Slide '+way+'.':'Tap Spin '+(step==='L'?'Left.':'Right.')):mainNote(),360,1001,33,wrong?'#ff9382':ice);return}\n heavy(wrong?mainWrong");
 swap(' if(help){\n  const side='," if(help||!labWay[step]){\n  const side=");
+// Only the button to press is lit. The other one is grey, since it is refused.
+swap("  uiButton(-1);uiButton(1);\n  label('Or play","  for(const s of [-1,1])if(help||s===side)uiButton(s);else inactiveTurn(s);\n  label('Or play");
 swap("label('Or play your own move.',360,1220,33,ice);return","if(help)label('Or play your own move.',360,1220,33,ice);return");
 swap(" inactiveTurn(-1);inactiveTurn(1);\n label('A spin or a flick uses 1 move.',360,1220,33,ice)"," mainSlide(labWay[step])");
 swap('labLines[deckIndex]&&!coilEarns()?','labLines[deckIndex]?');
