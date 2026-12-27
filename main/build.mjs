@@ -2,7 +2,7 @@
 // coil/, with the choice of version taken out and a lesson put in.
 // Run from anywhere, last: node max2/build.mjs && node coil/build.mjs && node main/build.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
-import {lines} from './lines.mjs';
+import {boards,lines,fewest} from './lines.mjs';
 import {words,spoken} from './words.mjs';
 const at=p=>new URL(p,import.meta.url),read=p=>readFileSync(at(p),'utf8');
 let game=read('../coil/index.html');
@@ -63,6 +63,23 @@ swap("flickAt=-9;coilTake(coilEarns()?coilCode(maxFlicks,0):0)","flickAt=mainGai
 swap(" const had=coilLoaded();\n coilTake(coilAfter(coilRun(),side,0));"," const had=coilLoaded(),stock=mainStock;\n coilTake(coilAfter(coilRun(),side,0));mainSpun(stock,now);");
 swap("labSpent(--spinsLeft);flickRun++;","labSpent(--spinsLeft);coilTake(coilAfter(coilRun(),0,1));");
 swap(between("if(coilLoaded())return 'Flick loaded.","'2 spins load a flick.';"),"return mainLine();");
+// Leftovers clear, and bigger clears and chains pay more.
+swap(" const matches=lines(a),gone=new Set(matches.flatMap(m=>m.cells));\n  for(const tile of tiles)tile.clear=gone.has(tile.to);\n  for(const cell of gone)a[cell]='.';"," const matches=lines(a),gone=new Set(matches.flatMap(m=>m.cells));\n  for(const cell of gone)a[cell]='.';\n  for(const m of mainLeftovers(a)){matches.push(m);for(const cell of m.cells)gone.add(cell)}\n  for(const tile of tiles)tile.clear=gone.has(tile.to);");
+swap(between("const labShort=b=>","n>0&&n<3});"),"const labShort=()=>false;");
+swap(between(" const count=['B','R','Y'].map(k=>state","left. You need 3.';\n"),"");
+swap("[mainStock,coilWind]=mainRead(run)","[mainStock,coilWind,mainChain]=mainRead(run)");
+swap("coilRun=()=>mainCode(mainStock,coilWind)","coilRun=()=>mainCode(mainStock,coilWind,mainChain)");
+swap("const earned=labEarned(removed,floor((score+removed)/tilesPerSpin)-floor(score/tilesPerSpin));","const earned=mainPaid(),call=mainCall();\n coilTake(mainLink(coilRun(),true));");
+swap("action={now,popAt,winning,earned,pays,credited:false};","action={now,popAt,winning,earned,pays,call,credited:false};");
+swap(" if(path.removed===0){\n  state=path.state.board;"," if(path.removed===0){\n  coilTake(mainLink(coilRun(),false));state=path.state.board;");
+swap("dir:g<2?1:-1},g%2===1).state.board;slides.set(k,v)}","dir:g<2?1:-1},g%2===1);v=[v.state.board,v.matches];slides.set(k,v)}");
+swap("   const to=slide(b,way);\n   if(to===emptyDeck)","   const [to,matches]=slide(b,way);\n   if(to===emptyDeck)");
+swap("   else if(has>had)rest=min(startingSpins,rest+1);","   let link=coilAfter(run,turn,flick);\n   if(has>had)rest=min(startingSpins,rest+(mainDemo()?0:mainWorth(matches,floor(link/1000))));\n   link=mainLink(link,has>had);");
+swap("add(to,next,rest,more,coilAfter(run,turn,flick));","add(to,next,rest,more,link);");
+swap("'One move left. A clear gives 1 back.'","'One move left. A clear gives moves back.'");
+// The decks from 5 on, made for these rules.
+swap(between('const sevenDecks=[','}];'),'const sevenDecks='+JSON.stringify(boards.map(b=>({b:b.replaceAll('#','.'),g:b.replace(/[.#]/g,'').length,hint:'',seq:'',practice:false,walls:[...b].flatMap((v,q)=>v==='#'?[q]:[])})))+';');
+swap(between('const coilFewest=()=>',':labFewest;'),`const coilFewest=()=>${JSON.stringify(fewest)};`);
 // Help is a hint the player asks for. Nothing shows by itself after a lost try.
 swap("if(!labTries||!labOnLine||labDid||!step||step==='.')return false;\n return labTries>1||!line.slice(0,rollId-1).replace(/\\./g,'')","return mainHintDeck===deckIndex&&labOnLine&&!labDid&&!!step&&step!=='.'");
 swap("labLines[deckIndex]&&!coilEarns()?'Next try, watch the move first.':'Every clear gives 1 move back.'","mainBulb()&&(mainHints||mainHintDeck===deckIndex)?'Or tap the bulb for a hint.':''");
@@ -100,11 +117,11 @@ swap(" return min(startingSpins,spinsLeft+1)-spinsLeft"," return mainDemo()?0:mi
 swap("if(labMode!=='mix'||completed.has(deckIndex))return;","if(labMode!=='mix'||mainDemo()||completed.has(deckIndex))return;");
 swap('if(!lesson)sevenRow();return;','if(!lesson&&!mainDemo())sevenRow();return;');
 swap("coachFooter(deckIndex===0?'A clear gives 1 back.':","coachFooter(deckIndex===0?'':");
-swap("else if(action&&!finished())label('A clear gives 1 move back.',360,1220,32,ice);","else if(action&&!finished()&&!mainDemo())label('A clear gives 1 move back.',360,1220,32,ice);");
+swap("else if(action&&!finished())label('A clear gives 1 move back.',360,1220,32,ice);","else if(action&&!finished()&&!mainDemo())label('Bigger clears give more moves.',360,1220,32,ice);");
 swap("labPans()?flickLine():'A clear gives 1 move back.';","labPans()?flickLine():'';");
 // With nothing saved, the win card has only the result to show, so it takes the middle.
 swap('label(labResult(),0,108,36,','label(labResult(),0,sevenEarned?108:42,sevenEarned?36:50,');
-swap('A clear gives 1 move back. Moves left at the end','From deck 5, a clear gives 1 move back. Moves left at the end');
+swap('A clear gives 1 move back. Moves left at the end','From deck 5, clears give moves back, and big ones give more. The last 2 only need to touch. Moves left at the end');
 
 swap('decks[i]=sevenDecks[i-4]||d)','decks[i]=i===labPanFrom?mainDeck4:sevenDecks[i-4]||d)');
 // The hand slides beside the three stacks of deck 4, not over them.

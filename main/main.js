@@ -86,14 +86,56 @@ const mainSignY=395,mainDrop=()=>deckIndex>=labPanFrom&&!intro?74:0;
 // coilWind the spins toward the next one, and flickRun only says ready or not to older code.
 let mainStock=0,mainGainAt=-9;
 const mainCost=stock=>stock?3:2;
-const mainCode=(stock,wound)=>(stock?1:maxFlicks)+10*(wound+3*stock);
-const mainRead=run=>{const n=floor(run/10);return [floor(n/3),n%3]};
+const mainCode=(stock,wound,chain=0)=>(stock?1:maxFlicks)+10*(wound+3*stock)+1000*chain;
+const mainRead=run=>{const n=floor(run%1000/10);return [floor(n/3),n%3,floor(run/1000)]};
 function mainAfter(run,turn,flick){
+ if(!turn&&!flick)return run;
  let [stock,wound]=mainRead(run);
  if(turn&&++wound>=mainCost(stock)){stock++;wound=0}
  // The spins already made toward an extra flick are enough for a first one.
  if(flick&&!--stock&&wound>=2){stock=1;wound=0}
  return mainCode(stock,wound)
+}
+// Leftovers. The last 2 of a color clear as soon as they touch. When every color left has only
+// one tile, those tiles go by themselves. So no deck is ever lost for lack of a third tile.
+// Takes the board after a landing, empties the leftover cells and returns them as matches.
+function mainLeftovers(a){
+ const found=[],take=(cells,color)=>{for(const q of cells)a[q]='.';found.push({cells,color,left:true})};
+ const of=color=>a.flatMap((v,q)=>v===color?[q]:[]),colors=['B','R','Y'];
+ for(const color of colors){
+  const [p,q,more]=of(color);
+  if(q!==undefined&&more===undefined&&(q-p===5||q-p===1&&p%5<4))take([p,q],color)
+ }
+ const last=colors.map(of);
+ if(last.every(cells=>cells.length<2))last.forEach((cells,i)=>{if(cells.length)take(cells,colors[i])});
+ return found
+}
+// What a clear is worth in moves: 1 for 3 tiles in a line, 1 more for each tile beyond, and
+// each separate group pays on its own. Lines that cross are one group. Leftovers pay nothing.
+function mainGroups(matches){
+ const groups=[];
+ for(const m of matches)if(!m.left){
+  const cells=new Set(m.cells);
+  for(let i=groups.length;i--;)if(m.cells.some(q=>groups[i].has(q))){for(const q of groups[i])cells.add(q);groups.splice(i,1)}
+  groups.push(cells)
+ }
+ return groups.map(g=>g.size)
+}
+const mainWorth=(matches,chain)=>{const g=mainGroups(matches);return g.length?g.reduce((n,k)=>n+k-2,0)+chain:0};
+// A chain is a clear on the very next roll with no move in between. Each link pays 1 more.
+let mainChain=0;
+const mainLink=(run,cleared)=>cleared?run+(run<3000?1000:0):run%1000;
+function mainPaid(){
+ const n=mainWorth(path.matches,mainChain);
+ return mainDemo()?0:min(startingSpins,spinsLeft+n)-spinsLeft
+}
+// The word on the sign for this clear.
+function mainCall(){
+ const g=mainGroups(path.matches),n=g.length,big=max(0,...g),dunk=!!path.toss;
+ if(!n)return 'SWEEP!';
+ if(mainChain)return 'CHAIN x'+(mainChain+1);
+ const much=n>2?'TRIPLE':n>1?'DOUBLE':big>4?'HUGE':big>3?'BIG':'';
+ return much?much+(dunk?' DUNK!':' MATCH!'):dunk?'DUNK!':'MATCH!'
 }
 function mainSpun(had,now){
  if(mainStock<=had)return;
@@ -117,7 +159,7 @@ function mainSign(){
  if(!mainSigned())return;
  const k=spinsLeft||action||t-flickAt<.45?mainCharge():0,full=k>.98,w=430,h=66,now=performance.now()/1000,away=t-flickAt,gone=away>=0&&away<.45?1-away/.45:0;
  // A clear is called out on the sign too.
- const call=action?coilMatch():'',word=call||(full?'FLIP READY':'FLIP'),lit=call||full,col=call?gold:mint,size=lit?50:47;
+ const call=action?action.call:'',word=call||(full?'FLIP READY':'FLIP'),lit=call||full,col=call?gold:mint,size=lit?50:47;
  // While a flick waits, the sign gives a small bump every 1.5 seconds.
  const beat=now%1.5,hop=full&&!call&&beat<.36?sin(pi*beat/.36):0;
  scope(()=>{
