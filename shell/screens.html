@@ -7,17 +7,20 @@
 <div id="home" data-view="home" hidden><div class="ayn-screen">
  <div class="ayn-top">
   <div class="ayn-count on-home"><b id="shellCount"></b> CLEARED</div>
-  <button id="shellBack" class="ayn-btn icon on-decks" type="button" aria-label="Back to home"><svg viewBox="0 0 24 24" stroke-width="4" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-  <button id="shellGear" class="ayn-btn icon" type="button" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 2h4.4l.6 2.5 1.5.9 2.5-.8 2.2 3.8-1.9 1.8v3.6l1.9 1.8-2.2 3.8-2.5-.8-1.5.9-.6 2.5H9.8l-.6-2.5-1.5-.9-2.5.8L3 15.6l1.9-1.8v-3.6L3 8.4l2.2-3.8 2.5.8 1.5-.9Z"/><circle cx="12" cy="12" r="3.35"/></svg></button>
+  <button id="shellBack" class="ayn-btn icon off-home" type="button" aria-label="Back"><svg viewBox="0 0 24 24" stroke-width="4" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button id="shellGear" class="ayn-btn icon off-help" type="button" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 2h4.4l.6 2.5 1.5.9 2.5-.8 2.2 3.8-1.9 1.8v3.6l1.9 1.8-2.2 3.8-2.5-.8-1.5.9-.6 2.5H9.8l-.6-2.5-1.5-.9-2.5.8L3 15.6l1.9-1.8v-3.6L3 8.4l2.2-3.8 2.5.8 1.5-.9Z"/><circle cx="12" cy="12" r="3.35"/></svg></button>
  </div>
- <h1 class="ayn-title on-home" aria-label="ROLY">R<b>O</b>L<i>Y</i></h1>
- <ul id="homeNotes" class="on-home">{{notes}}</ul>
+ <h1 class="ayn-title on-home" aria-label="Holy Roly">H<b>O</b>L<i>Y</i><br>R<b>O</b>L<i>Y</i></h1>
+ <h2 class="ayn-heading on-help">HOW TO PLAY</h2>
+ <ul id="homeNotes" class="on-help">{{notes}}</ul>
  <h2 class="ayn-heading on-decks">DECKS</h2>
  <div id="shellDecks" class="ayn-grid on-decks"></div>
- <p id="homeNote" aria-live="polite">Turn on portrait lock. If your phone asks for motion, tap Allow.</p>
+ <p class="ayn-tip on-help">Turn on portrait lock. If your phone asks for motion, tap Allow.</p>
+ <p id="homeNote" class="off-help" aria-live="polite"></p>
  <div class="ayn-dock">
   <button id="shellDecksOpen" class="ayn-btn on-home" type="button"><span>DECKS</span></button>
-  <button id="homePlay" class="ayn-btn go" type="button"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  <button id="shellHelpDone" class="ayn-btn go on-help" type="button"><span></span></button>
+  <button id="homePlay" class="ayn-btn go off-help" type="button"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
  </div>
  <button id="homeTests" type="button" hidden>Other tests</button>
 </div></div>

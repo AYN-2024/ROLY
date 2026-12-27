@@ -1,0 +1,64 @@
+// Makes the main page, ../index.html: spin, spin, flick. It is the 2 SPINS version of
+// coil/, with the choice of version taken out and a lesson put in.
+// Run from anywhere, last: node max2/build.mjs && node coil/build.mjs && node main/build.mjs
+import {readFileSync,writeFileSync} from 'node:fs';
+import {lines} from './lines.mjs';
+const at=p=>new URL(p,import.meta.url),read=p=>readFileSync(at(p),'utf8');
+let game=read('../coil/index.html');
+// Each change must match the game exactly once, so a changed game stops the build
+// instead of producing a broken page.
+function swap(from,to){
+ const n=game.split(from).length-1;
+ if(n!==1)throw new Error(`Expected 1 match, found ${n}: ${from.slice(0,90)}`);
+ game=game.replace(from,()=>to)
+}
+function between(from,to){
+ const a=game.indexOf(from),b=game.indexOf(to,a);
+ if(a<0||b<0)throw new Error(`Not found: ${from.slice(0,60)} ... ${to.slice(0,60)}`);
+ return game.slice(a,b+to.length)
+}
+swap('<title>Holy Roly board and spring test</title>\n<meta name="robots" content="noindex">','<title>Holy Roly</title>');
+swap('aria-label="Holy Roly test. Four versions of how the board answers a move. ','aria-label="Holy Roly. ');
+
+// One version, no choice.
+swap(between('let coilPick=2;\n{','coilPick=n\n}\n'),'const coilPick=2;\n');
+swap(between('// Changing version.',"'TitleBar','center',122)\n}\n"),'');
+swap(' coilOpen();\n','');
+swap("  if(!lesson&&!trial&&!guiding)coilBadge();else round(265,76,6,6,col);\n","  round(265,76,6,6,col);\n");
+swap(":'',336,87",":labTests[labMode]?.name||'SOLO',336,87");
+swap(' if(y<=123&&x>=262&&x<402&&!lesson){coilChoose((coilPick+1)%4);return}\n','');
+swap(between(' <div class="coil-pick on-home"',' </div>\n'),'');
+swap(between('/* the four versions */','#0b6f6c}\n\n'),'');
+
+// The lit rim in place of the spring under the tray.
+swap('function deck(){\n coilDraw();\n','function deck(){\n mainRim();\n');
+swap(between('// The spring and its foot,','2.5)\n }\n}\n'),'');
+swap(' labGhostDraw(now,draw);\n labGhostSheet',' mainGhost=true;labGhostDraw(now,draw);mainGhost=false;\n labGhostSheet');
+// The lesson has its own words for a loaded flick.
+swap(' if(finished())return;\n if(noRoute&&!spin&&!action)return;',' if(finished()||labTeaching)return;\n if(noRoute&&!spin&&!action)return;');
+
+// The main game's own saves and sound settings. New players start on deck 1.
+swap("'roly.coil.mixer.v1'","'roly.shell.mixer.v1'");
+swap("progressKey='roly.coil.'+coilSave()+'.v1'","progressKey='roly.main.v1'");
+swap(between('function shellCarry(){','\n}\n'),read('main.js'));
+swap("labLoad('mix');shellPick=firstOpen();shellShow('home');","mainCarry();labLoad('mix');shellPick=firstOpen();shellShow('home');");
+swap('decks.findIndex((d,i)=>i>labPanFrom&&!completed.has(i))','decks.findIndex((d,i)=>!completed.has(i))');
+
+// Deck 4 stops the tray for spin, spin, flick. A failed try shows its winning line.
+swap(between('const labLines=[','];'),`const labLines=${JSON.stringify(lines)};`);
+swap('!coilEarns()&&(deckIndex===labPanFrom&&rollId<3||labHelps())','(mainLesson()||labHelps())');
+swap("step:help?labLines[deckIndex][rollId-1]:'d'}",'step:labLines[deckIndex][rollId-1]}');
+swap("if(!labAsk.help&&way!=='down'){labRefuse();return}","if(!labAsk.help&&way!==labWay[labAsk.step]){labRefuse();return}");
+swap(' if(!labTeaching||!labAsk.help)return false;\n'," if(!labTeaching)return false;\n if(!labAsk.help&&side!=='L.R'.indexOf(labAsk.step)-1){labRefuse();return true}\n");
+swap("wrong?'SLIDE DOWN':help?'WATCH, THEN TRY':rollId===1?'SLIDE DOWN':'AND AGAIN'","wrong?mainWrong(way,step):help?'WATCH, THEN TRY':mainStep()");
+swap(' if(help){\n  const side='," if(help||!labWay[step]){\n  const side=");
+swap("label('Or play your own move.',360,1220,33,ice);return","label(help?'Or play your own move.':mainNote(),360,1220,33,ice);return");
+swap("label('A spin or a flick uses 1 move.',","label(mainNote(),");
+swap('labLines[deckIndex]&&!coilEarns()?','labLines[deckIndex]?');
+
+// How to Play.
+swap('The tiles fly that way. From deck 4, up to 2 flicks in a row, then a spin.','From deck 4, any 2 spins load 1 flick. The tiles fly that way.');
+swap('<strong>Slide, or flick your phone</strong>','<strong>Spin, spin, flick</strong>Slide on the board, or flick your phone. ');
+swap('Tap Spin Left or Spin Right, as often as you like. You get 9 moves.','Tap Spin Left or Spin Right. You get 9 moves.');
+writeFileSync(at('../index.html'),game);
+console.log(`index.html written, ${(game.length/1e6).toFixed(2)} MB`);
