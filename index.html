@@ -352,11 +352,11 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
   <li><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(9 32 32)"><rect x="5" y="20" width="54" height="28" rx="6" fill="#203653" stroke="#688aa4" stroke-width="2.5"/><path d="M54.5 25v5M54.500 38v5" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/><rect x="29" y="25" width="18" height="18" rx="4" fill="#269aff" stroke="#d7f9ff" stroke-width="2"/><path d="M13 30h9M13 38h9" stroke="#bbecff" stroke-width="3" stroke-linecap="round"/></g></svg>
    <div><strong>The tray rolls by itself</strong>Tiles slide one square toward the gold lights.</div></li>
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffda52" d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74c-3.6-.76-3.54-.75-3.67-.75-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>
-   <div><strong>You turn it</strong>Tap Spin Left or Spin Right. You get 7 moves.</div></li>
+   <div><strong>You turn it</strong>Tap Spin Left or Spin Right. You get 9 moves.</div></li>
   <li><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#269aff" stroke="#d7f9ff" stroke-width="2"><rect x="3" y="23" width="18" height="18" rx="4"/><rect x="23" y="23" width="18" height="18" rx="4"/><rect x="43" y="23" width="18" height="18" rx="4"/></g><path d="M12 27l5 5-5 5-5-5zM32 27l5 5-5 5-5-5zM52 27l5 5-5 5-5-5z" fill="#fff"/><path d="M3 50h58" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/></svg>
-   <div><strong>Line up 3 of a color</strong>A clear gives 1 move back. Moves left at the end are saved, and 7 make a refill.</div></li>
+   <div><strong>Line up 3 of a color</strong>A clear gives 1 move back. Moves left at the end are saved, and 9 make a refill.</div></li>
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 .8v7" fill="none" stroke="#ffda52" stroke-width="3" stroke-linecap="round" opacity=".55"/><path fill="#ffda52" transform="translate(0 1)" d="m18.89 14.75-4.09-2.04c-.28-.14-.58-.21-.89-.21H13v-6c0-.83-.67-1.5-1.5-1.5S10 5.67 10 6.5v10.74l-3.25-.74a.99.99 0 0 0-.92.28l-.83.84 4.54 4.79c.38.38 1.14.59 1.67.59h6.16c1 0 1.84-.73 1.98-1.72l.63-4.46c.12-.85-.32-1.68-1.09-2.07z"/></svg>
-   <div><strong>Slide, or flick your phone</strong>From deck 4 the tiles fly that way.</div></li>
+   <div><strong>Spin, spin, flick</strong>Slide on the board, or flick your phone. From deck 4, any 2 spins load 1 flick. The tiles fly that way.</div></li>
  </ul>
  <h2 class="ayn-heading on-decks">DECKS</h2>
  <div id="shellDecks" class="ayn-grid on-decks"></div>
@@ -635,9 +635,10 @@ function heavy(s,x,y,size,col=white,align='center',w=622,shade='#10243d',stroke=
 }
 function chevron(x,y,d,r,col,w){c.beginPath();c.moveTo(x-d*r*.5,y-r);c.lineTo(x+d*r*.5,y);c.lineTo(x-d*r*.5,y+r);style(null,col,w)}
 function P(ax,ay,z=0){
- const x=ax*ca-ay*sa, y=ax*sa+ay*ca;
- const a=x*cos(angle)+z*sin(angle),b=z*cos(angle)-x*sin(angle),p=K*24/(24-y*.656059-b*.75471);
- return [cx+a*p,cy+(y*.75471-b*.656059)*p]
+ const x=ax*ca-ay*sa, y0=ax*sa+ay*ca,lean=angle+kickA*kickHold,tip=kickP*kickHold,y=y0*cos(tip)+z*sin(tip);
+ z=z*cos(tip)-y0*sin(tip)+kickZ*kickHold;
+ const a=x*cos(lean)+z*sin(lean),b=z*cos(lean)-x*sin(lean),p=K*24/(24-y*.656059-b*.75471);
+ return [cx+kickX*kickHold+a*p,cy+(y*.75471-b*.656059)*p]
 }
 let elevation=0;
 const view=V.paint({K:106,ctx:c,face:()=>labFace(),P:(x,y,z=0)=>labPoint(x,y,z),poly,round,grad,line});
@@ -811,7 +812,7 @@ const period=1.25, point=q=>[q%5-2,floor(q/5)-2], onDeck=(q,z=.28)=>P(...point(q
 const mod4=j=>((j%4)+4)%4;
 const emptyDeck='.'.repeat(25);
 const decks=[{"b":"..B....B.........B.......","g":3,"hint":"Spin right to line up the blues.","seq":"R","practice":true,"walls":[0,5,10,15,20,4,9,14,19,24]},{"b":"...B..BB..R.....RR.......","g":6,"hint":"Spin left. The metal blocks stop the tiles.","seq":"L","practice":true,"walls":[1,5,11,12,13,19,21,22,23]},{"b":".....B.BB...R...R.R......","g":6,"hint":"Tap Left, then Right before the tiles slide.","seq":"LR","practice":true,"walls":[0,1,2,3,4,20,21,22,23,24]},{"b":".R....RB.Y......RB.Y..B.Y","g":9,"hint":"Watch the gaps in the three columns.","seq":"LLR","practice":true,"walls":[]},{"b":"RB.B.RBRB...R..R.B..RBRB.","g":14,"hint":"Let the columns slide to the edge.","seq":".LRL","practice":true,"walls":[]},{"b":"RR.RRY.......YY.....B.B.B","g":10,"hint":"Let the top reds slide together.","seq":".LRL","practice":false,"walls":[]},{"b":"RYR..BRB....B..BY...BYB..","g":12,"hint":"Can you clear all six blues at once?","seq":"LLRLR","practice":false,"walls":[]},{"b":"..B.B..R.R..B.R..R....R.R","g":9,"hint":"Let the two blue tiles at the top meet.","seq":".RLRL","practice":false,"walls":[]},{"b":"RY.B..R....Y.B.RR.B.RY.R.","g":12,"hint":"Bring two yellows together first.","seq":"RLLRL","practice":false,"walls":[]},{"b":"..........YYRRY.....BB.BR","g":9,"hint":"Try two left spins to gather the blues.","seq":"LLRLRL","practice":false,"walls":[]},{"b":"B....R.....RB....BB.RB.B.","g":9,"hint":"Let the wall hold the blue pair.","seq":"L.LRRL","practice":false,"walls":[]},{"b":"....B........B...BB.BRBRR","g":9,"hint":"Six blues can make two lines.","seq":"LRLLRLR","practice":false,"walls":[]},{"b":".....RB.B..YBR.YRY.......","g":9,"hint":"Keep an eye on the three reds.","seq":"RRLRLLR","practice":false,"walls":[]},{"b":"....B.....BB.RR.....R....","g":6,"hint":"Watch the two lone corner tiles.","seq":".RLRLRRL","practice":false,"walls":[]},{"b":".YBB.YBB....RB..B.Y.RR...","g":12,"hint":"Where will the yellows be after the clear?","seq":"LLRLLRLR","practice":false,"walls":[]},{"b":".B.YRBR.B.YRBRRB..B..R.Y.","g":15,"hint":"Keep an eye on the three yellows.","seq":"LLRLLRLR","practice":false,"walls":[]},{"b":".BB...BRBYRR..YRBY....RBR","g":15,"hint":"Leave a free roll between left spins.","seq":".L.LRRLRL","practice":false,"walls":[]},{"b":"BY.B..R....Y.RR.Y....B...","g":9,"hint":"Let the yellows slide after the reds clear.","seq":".L.LRRLLR","practice":false,"walls":[]},{"b":"....YBB..R..B.RY..YB....R","g":10,"hint":"Line up all four blues before the reds.","seq":"LLR.LRLRRL","practice":false,"walls":[]},{"b":"B....Y...RB.....YYRBBB.BR","g":12,"hint":"Spin right, then left to clear three blues.","seq":"RLRLLRLRRL","practice":false,"walls":[]}];
-const startingSpins=7,tilesPerSpin=3;
+const startingSpins=9,tilesPerSpin=3;
 let spinsLeft,defeat,refillUntil=-1;
 const finished=()=>victory<Infinity||defeat<Infinity;
 const resultAt=()=>min(victory,defeat);
@@ -875,7 +876,7 @@ function reset(i,now){
  usedGuide=guiding;
  t=now;state=decks[deckIndex].b;goal=decks[deckIndex].g;
  score=displayed=0;heading=queued=0;dir=1;rollId=0;events=[];trail=null;
- born=t;defeat=victory=Infinity;lastTap=lastSpin=-100;tapSide=0;
+ born=t;coilStart();defeat=victory=Infinity;lastTap=lastSpin=-100;tapSide=0;
  spinsLeft=startingSpins;refillUntil=-1;
  sevenEarned=0;labReset();labMoved=0;noRoute=labSkipTeach=false;labRefill();beginTurn(t);
  if(audioReady)snd('spawn2',now,.76)
@@ -896,7 +897,7 @@ function startSpin(side,now){
  if(openingTip&&!lesson&&(deckIndex<2||rollId===2))openingTip=false;
  // Only a rotation that actually starts costs a spin. Queuing is free.
  spinsLeft--;
- labMoved++;labDid+=side>0?'R':'L';labSpent(spinsLeft);spin={side,start:now,from:heading};
+ labMoved++;labDid+=side>0?'R':'L';labSpent(spinsLeft);spin={side,start:now,from:heading};coilSpin(side,now);
  heading+=side;
  lastSpin=now;
  startSlide=max(startAt+.65,now+turnTime);
@@ -917,10 +918,11 @@ function input(side){
  }else startSpin(side,t)
 }
 function settle(now){
+ coilLand(now);
  // Resolve the landing before checking the last spin. Waiting never costs one.
  if(path.removed===0){
   state=path.state.board;
-  snd(dir>0?'landR':'landL',now,.85);
+  snd(coilLandSide()?'landR':'landL',now,.85);
   sevenRunOut();
   if(labEmpty()&&decks[deckIndex].practice){
    labRefill();labSay('REFILLED!');
@@ -940,7 +942,7 @@ function settle(now){
  const hit={at:popAt,score:score+removed,matches,
   cells:tiles.filter(o=>o.clear).map(o=>({q:o.to,color:o.color}))};
  events.push(hit);
- snd('match2',popAt-.212,.77);
+ snd('match2',popAt-.212,.77);coilPop(popAt,removed,winning);
  if(audioReady)audio.dip(popAt,true);
  snd(dir>0?'lockR':'lockL',now,.91);
  waitUntil=now+.56;
@@ -992,7 +994,7 @@ function advanceRoll(sec){
  theta=yaw*pi*.5;ca=cos(theta);sa=sin(theta);
  angle=-dir*.0785*cos(pi*phase/period)*(1-rise(t-resultAt(),0,.6));
  if(labRestart!=null)labSmooth(labRestart);
- labAngle();labFollow();labThink();
+ labAngle();coilStep();labFollow();labThink();
  K=arenaScale;cx=360;cy=arenaY(t,spin?t-spin.start:null)+labLift();
 }
 function poses(){
@@ -1034,7 +1036,7 @@ function motion(){
      round(...p,6,6,white);round(...z,7,7,white);sparkle(...z,21*(1-u*.8),u*4,white)
    })
  }
- V.MatchFX.paint(c,K,onDeck,t,events,false)
+ coilSlam();V.MatchFX.paint(c,K,onDeck,t,events,false)
 }
 // A still field of light. Only the arena tilts and floats.
 const backdrop=c.createRadialGradient(360,568,25,360,600,705);
@@ -1072,7 +1074,7 @@ function rollLights(direction=dir,elapsed=phase,yaw=theta){
 }
 function paintRollLights(elapsed){
  for(const {dx,dy,x,y,lit} of rollLights(dir,elapsed,theta)){
-  const active=lit&&(intro||!finished()&&!action);
+  const active=lit&&(intro||!finished()&&!action&&!(coilMoves()&&path.toss));
   const fill=action&&!intro?mint:active?gold:'#415b7a';
   if(active)rounded(x,y,.006,dx ? .19 : .95,dx ? .95 : .19,.088,'#ffc45c59');
   const w=active ? .15 : .115;
@@ -1083,6 +1085,7 @@ function paintRollLights(elapsed){
 }
 
 function deck(){
+ coilDraw();
  scope(()=>{c.shadowColor='#031323ae';c.shadowBlur=25*scale;c.shadowOffsetY=13*scale;rounded(0,0,-.37,5.48,5.49,.14,'#061d33')});
  rounded(0,0,-.29,5.51,5.5,.14,'#081527','#061223',3);
  rounded(0,0,-.21,5.54,5.5,.14,'#223753','#142b49',2);
@@ -1297,7 +1300,7 @@ function lossCopy(){
  return 'No winning route from here.'
 }
 function restoreRoll(s,now){
- state=s.state;dir=s.dir;heading=s.heading;score=displayed=s.score;spinsLeft=s.spinsLeft;
+ flickAt=-9;coilTake(s.run||0);state=s.state;dir=s.dir;heading=s.heading;score=displayed=s.score;spinsLeft=s.spinsLeft;
  rollId=s.rollId-1;queued=0;events=[];trail=null;action=spin=null;
  defeat=victory=waitUntil=guideStop=Infinity;
  lastSpin=lastTap=-100;tapSide=0;refillUntil=-1;activeTouch=null;
@@ -1668,6 +1671,7 @@ function controls(){
  }
  if((openingTip||guiding||guideHold||trial)&&!finished()){guideControls();return}
  if(!labControls())opacity((finished()||!spinsLeft)?.47:1,()=>{uiButton(-1);uiButton(1)});
+ if(!noRoute)flickGlow();
  if(showRetryHint()){
   coachFooter('Tap here to retry.',true,true);return
  }
@@ -1687,11 +1691,11 @@ function controls(){
    coachFooter(promptFor(a),a.risky);return
   }
  }
- let msg=queued?(queued<0?'Left spin queued':'Right spin queued'):!action&&t-lastSpin<.43?'Spinning 90°':'A clear gives 1 move back.';
+ let msg=queued?(queued<0?'Left spin queued':'Right spin queued'):!action&&t-lastSpin<.43?'Spinning 90°':labPans()?flickLine():'A clear gives 1 move back.';
  if(!queued&&!action&&!spin&&score===0&&(rollId<=4||labMode==='pan'))msg=labHint();
  if(!labPans()&&spinsLeft===1&&!queued&&t-lastSpin>.55)msg=decks[deckIndex].practice?'Practice refills your spins at zero.':labMode==='pan'?'One flick left.':'One spin left. Waiting is free.';
  if(t<refillUntil&&!queued&&!action)msg=decks[deckIndex].practice?'Practice refill. Keep going!':'Refill used. '+sevenRefills+' left.';
- if(action&&action.credited&&!queued)msg='Rolls are free. Only spins count.';
+ if(action&&action.credited&&!queued)msg='Rolls are free. Only your moves count.';
  if(!queued&&!action&&labWarning())msg=labWarning()[1];
  if(finished())msg=displayed===goal?'All tiles cleared!':'';
  label(msg,360,1220,33,queued?mint:'#c1ddef')
@@ -1760,7 +1764,7 @@ function showRoll(){
  const y=944;
  if(t>=defeat)return;
  if(action){
-  if(t>=victory)return;const text='MATCH!';
+  if(t>=victory)return;const text=coilMatch();
   scope(()=>{c.translate(360,y+17);const s=1+.135*bounce(t-action.popAt);c.scale(s,s);heavy(text,0,0,57,t>=victory?gold:mint,'center',390,ink,3)});
   return
  }
@@ -1834,7 +1838,7 @@ function success(){
    for(const [w,col] of [[14,ink],[7,white]]){line([-16,-152],[-4,-140],col,w);line([-4,-140],[17,-163],col,w)}
    heavy('DECK CLEAR!',0,-70,65,white,'center',403,ink,2);
    if(sevenEarned)sevenResult();
-  label(labResult(),0,108,36,labMode==='mix'&&!usedGuide&&labMoved===labFewest[deckIndex]?gold:ice,'Geo','center',394);
+  label(labResult(),0,108,36,labMode==='mix'&&!usedGuide&&labMoved===coilFewest()[deckIndex]?gold:ice,'Geo','center',394);
    for(let s of [-1,1]){sparkle(s*160,-178,16+6*sin(elapsed*6),elapsed,gold);sparkle(s*192,-198,7,-elapsed,white)}
  });
  for(let i=0;i<58;i++){
@@ -1852,7 +1856,7 @@ function success(){
 function render(sec){
  if(intro)paintIntro();
  else{
- advance(sec);labScene(()=>{ocean();deck();motion()},false);
+ advance(sec);labScene(()=>{ocean();scope(()=>{c.translate(0,coilQuake());deck();motion()})},false);
  if(lesson){deckHeader();paintLesson()}
  else{success();outOfSpins();deckHeader();showRoll();labText();controls();labGhostHand();paintSpinBonus()}
  }
@@ -2205,7 +2209,7 @@ function labWarning(){
  if(!labPans()||finished()||labTeaching||noRoute||decks[deckIndex].practice&&t<refillUntil)return null;
  // One left: the big words go after a moment, the line under the buttons stays.
  const loud=t-labSpentAt<2.6;
- if(spinsLeft===1)return [loud?'ONE MOVE LEFT':'',sevenRefills?'One move left. Then a refill is used.':'One move left. A clear gives 1 back.'];
+ if(spinsLeft===1)return [loud?'ONE MOVE LEFT':'',sevenRefills?'One move left. Then a refill is used.':flickSpent()?'One move left, and it must be a spin.':'One move left. A clear gives 1 back.'];
  return null
 }
 function labLowRow(y,left){
@@ -2214,12 +2218,12 @@ function labLowRow(y,left){
  opacity(.35+.65*beat,()=>rect(48,y-20,612,42,14,'#ff7a5c33','#ff9382',4))
 }
 // Deck 4 stops the tray until the player makes the two flicks that clear it.
-const labTeach=()=>labPans()&&!labSkipTeach&&(deckIndex===labPanFrom&&rollId<3||labHelps());
+const labTeach=()=>labPans()&&!labSkipTeach&&(mainLesson()||labHelps());
 let labSkipTeach=false,labAsk=null;
 // After a failed try, the next one stops the tray and shows the winning move: the
 // first move on the second try, every move from the third. One letter per roll:
 // L and R spin, l r u d flick, a dot lets the roll pass. Found by exhaustive search.
-const labLines=["","","","","dd","Ld.",".dLu.","lu",".Rd.",".d.r","u.l",".ru","ddd.","LL.u","R.l","uul.","u.uu",".Ru.d.",".u.r",".r.d."];
+const labLines=["","","","RRd","RR.d","LRd",".L.L..u","RLu",".RLd",".RLr","RLl","R.Lr","RLlR","LL.u","R.Ru","RLl.R","RRdR",".RR.uL",".LRr",".RRu."];
 const labWay={l:'left',r:'right',u:'up',d:'down'};
 let labTries=0,labDid='',labOnLine=true;
 function labCount(i){
@@ -2240,7 +2244,7 @@ function labHelps(){
 function labHoldTeach(){
  if(!labTeach())return false;
  const help=deckIndex!==labPanFrom;
- labAsk={help,step:help?labLines[deckIndex][rollId-1]:'d'};
+ labAsk={help,step:labLines[deckIndex][rollId-1]};
  if(help)usedGuide=true;
  labTeaching=true;guideHold=true;guideStop=Infinity;tip={side:99};
  activeTouch=null;displayed=score;events=[];return true
@@ -2254,25 +2258,26 @@ function labRefuse(){
 }
 function labTeachText(){
  const wrong=labWrongAge()<1.1,{help,step}=labAsk,way=labWay[step];
- heavy(wrong?'SLIDE DOWN':help?'WATCH, THEN TRY':rollId===1?'SLIDE DOWN':'AND AGAIN',360,934,51,wrong?'#ff9382':mint,'center',622,ink,3);
+ heavy(wrong?mainWrong(way,step):help?'WATCH, THEN TRY':mainStep(),360,934,51,wrong?'#ff9382':mint,'center',622,ink,3);
  label(!way?'Tap Spin '+(step==='L'?'Left.':'Right.')
   :!help&&labTilt.seen?'Or flick your phone toward you.'
   :'Slide '+way+' on the board'+(labTilt.seen?', or flick your phone '+({down:'toward you',up:'away from you'}[way]||way):'')+'.',360,986,33,ice,'Geo','center',650)
 }
 function labTeachControls(){
  const {help,step}=labAsk;
- if(help){
+ if(help||!labWay[step]){
   const side='L.R'.indexOf(step)-1;
   if(side===1||side===-1)rect(360+side*161-155,1020,310,149,38,null,mint,5);
   uiButton(-1);uiButton(1);
-  label('Or play your own move.',360,1220,33,ice);return
+  label(help?'Or play your own move.':mainNote(),360,1220,33,ice);return
  }
  inactiveTurn(-1);inactiveTurn(1);
- label('A spin or a flick uses 1 move.',360,1220,33,ice)
+ label(mainNote(),360,1220,33,ice)
 }
 // A move of your own ends the help for this try.
 function labOwnSpin(side){
- if(!labTeaching||!labAsk.help)return false;
+ if(!labTeaching)return false;
+ if(!labAsk.help&&side!=='L.R'.indexOf(labAsk.step)-1){labRefuse();return true}
  labTeaching=false;releaseGuide();input(side);render(t);return true
 }
 // The ghost: while the tray waits, the move being taught plays over the board at half
@@ -2403,7 +2408,7 @@ function labBest(){
 }
 function labResult(){
  if(labMode!=='mix')return completed.size===decks.length?'All 20 cleared!':score+' tiles  •  '+(usedGuide?'Guided':'Solo');
- const fewest=labFewest[deckIndex],moves=n=>n+(n===1?' move':' moves');
+ const fewest=coilFewest()[deckIndex],moves=n=>n+(n===1?' move':' moves');
  if(usedGuide)return 'Guided  •  Perfect is '+moves(fewest);
  if(labMoved===fewest)return 'PERFECT!  '+moves(labMoved);
  return 'You '+labMoved+'  •  Best '+labBests[deckIndex]+'  •  Perfect '+fewest
@@ -2482,11 +2487,12 @@ function labToss(way){
  if(!labFlicks()||paused||finished()||lesson)return;
  const by=labStep[way];
  if(labTeaching){
-  if(!labAsk.help&&way!=='down'){labRefuse();return}
+  if(!labAsk.help&&way!==labWay[labAsk.step]){labRefuse();return}
   if(labStays(by)){labNoRoom(t);return}
   labTeaching=false;labWrong=-9;releaseGuide()
  }
- if(action||path.toss||labMode==='mix'&&t>=startSlide){
+ if(!flickRoom()){flickRefuse();return}
+ if(action||path.toss||flickRun===maxFlicks||labMode==='mix'&&t>=startSlide){
   // Too late for this roll, so it waits for the next one. FLICK READY says so.
   const due=path.removed;
   if(!due&&labBroke())return;
@@ -2497,16 +2503,16 @@ function labToss(way){
 }
 // A flick that can move no tile is not a move: nothing flies and nothing is spent.
 const labStays=way=>labThrow(way,state,heading).tiles.every(o=>o.from===o.to);
-function labNoRoom(now){labSay('NO ROOM THAT WAY','#ff9382');snd('landR',now,.5);labBuzz(18)}
+function labNoRoom(now){coilRefuse(now);labSay('NO ROOM THAT WAY','#ff9382');snd('landR',now,.5);labBuzz(18)}
 function labFly(way,now){
- if(labBroke())return;
+ if(flickRun===maxFlicks||labBroke())return;
  if(labStays(way)){labNoRoom(now);return}
- labSpent(--spinsLeft);
+ labSpent(--spinsLeft);flickRun++;flickAt=now;
  labMoved++;labDid+={'-1':'l',1:'r','-5':'u',5:'d'}[way];
  path=labThrow(way,state,heading);
  path.toss=way;path.sound=true;
- startSlide=now;landAt=now+.52;
- snd(way>0?'slideR':'slideL',now,.98);labBuzz(12)
+ startSlide=now;landAt=now+coilAir();
+ snd(way>0?'slideR':'slideL',now,.98);labBuzz(12);coilLaunch(way,now)
 }
 // The flick is a screen direction. The board may be turned any way under it.
 function labThrow(way,board,turned){
@@ -2522,7 +2528,7 @@ const labShort=b=>['B','R','Y'].some(k=>{const n=b.split(k).length-1;return n>0&
 function labWatch(){
  labFollowLine();
  if(labClassic()){noRoute=!canWin(state,dir,heading,score,spinsLeft,deckIndex);rememberRoll();return}
- const now={state,dir,heading,score,spinsLeft,rollId,refills:sevenRefills,saved:sevenSaved};
+ const now={state,dir,heading,score,spinsLeft,rollId,refills:sevenRefills,saved:sevenSaved,run:coilRun()};
  // A lost deck stays lost, so an earlier answer still holds.
  if(noRoute){labScan=null;return}
  if(labShort(state)){noRoute=true;labScan=null;return}
@@ -2540,21 +2546,21 @@ function* labSearch(s){
  // Boards wait in piles by tiles left, so the search heads for a clear board first.
  // More spins or more flicks is never worse, so keep only the best pairs per board.
  const pans=false,best=new Map(),piles=Array.from({length:26},()=>[]);
- const add=(b,g,left,flicks)=>{
+ const add=(b,g,left,flicks,run)=>{
   if(labShort(b))return;
-  const k=b+g,had=best.get(k)||[];
+  const k=b+g+run,had=best.get(k)||[];
   if(had.some(([x,y])=>x>=left&&y>=flicks))return;
   const kept=had.filter(([x,y])=>x>left||y>flicks);
   kept.push([left,flicks]);best.set(k,kept);
-  piles[tiles(b)].push([b,g,left,flicks])
+  piles[tiles(b)].push([b,g,left,flicks,run])
  };
  // g counts quarter turns of the slide on the board: right, down, left, up.
- add(s.state,still?0:mod4((s.dir>0?0:2)-s.heading),s.spinsLeft,s.refills);
+ add(s.state,still?0:mod4((s.dir>0?0:2)-s.heading),s.spinsLeft,s.refills,s.run);
  for(;;){
   const pile=piles.find(p=>p.length);
   if(!pile)return false;
-  const [b,g,left,flicks]=pile.pop();
-  if(!best.get(b+g).some(([x,y])=>x===left&&y===flicks))continue;
+  const [b,g,left,flicks,run]=pile.pop();
+  if(!best.get(b+g+run).some(([x,y])=>x===left&&y===flicks))continue;
   const go=(way,next,turn,flick)=>{
    let rest=left-turn-(pans?0:flick),more=flicks;
    if(rest<0||more<0)return false;
@@ -2566,7 +2572,7 @@ function* labSearch(s){
    if(pans){if(has>had)[rest,more]=labPay(has-had,flick,rest,more)}
    else if(has>had)rest=min(startingSpins,rest+1);
    if(!rest&&(practice||more)){rest=startingSpins;if(!practice)more--}
-   if(rest+more||has>had)add(to,next,rest,more);
+   if(rest+more||has>had)add(to,next,rest,more,coilAfter(run,turn,flick));
    return false
   };
   if(still){
@@ -2574,7 +2580,7 @@ function* labSearch(s){
   }else for(const turn of [0,1,-1]){
    const h=mod4(g-turn),next=mod4(h+2);
    if(go(h,next,abs(turn),0))return true;
-   for(let w=0;w<4;w++)if(go(w,next,abs(turn),1))return true
+   if(coilCan(run,turn))for(let w=0;w<4;w++)if(go(w,next,abs(turn),1))return true
   }
   yield
  }
@@ -2628,7 +2634,7 @@ function labPose(o,slide,x,y,a,b){
  if(path.toss&&!action){
   const k=U((t-startSlide)/(landAt-startSlide)),q=o.from%5+floor(o.from/5);
   // A tile with no room stays down.
-  px=lerp(x,a,S(k));py=lerp(y,b,S(k));lift=o.from===o.to?0:1.25*sin(pi*U(k*1.12-.012*q))
+  px=lerp(x,a,S(k));py=lerp(y,b,S(k));lift=o.from===o.to?0:coilHigh()*sin(pi*U(k*1.12-coilLag()*q))
  }
  const p=labPushed;
  if(p&&p.q===o.from){
@@ -2643,7 +2649,7 @@ let labTurning=null;
 const labMiddle=.1455;
 function labFlip(e){
  if(labMode!=='mix'||!path.toss||action||e.still)return null;
- const k=U((t-startSlide)/(landAt-startSlide))*1.12-.012*(e.from%5+floor(e.from/5)),turn=TAU*S((k-.06)/.88);
+ const k=U((t-startSlide)/(landAt-startSlide))*1.12-coilLag()*(e.from%5+floor(e.from/5)),turn=TAU*S((k-.06)/.88);
  if(turn<=0||turn>=TAU)return null;
  // The flick is a screen direction. Turn it into a board direction, as labFly does.
  const dx=path.toss%5,dy=Math.trunc(path.toss/5),n=mod4(heading),u=[1,0,-1,0][n],v=[0,1,0,-1][n];
@@ -2672,9 +2678,10 @@ function labBox(e){
   const [x,y]=P(e.x,e.y,.01),s=K*(.44-.1*e.lift);
   opacity(.42-.16*e.lift,()=>round(x,y,s,s*.76,'#04101f'))
  }
- elevation=e.lift||0;labTurn(e);
+ // A tile in the air no longer rides the tray.
+ kickHold=1-S((e.lift||0)/.4);elevation=e.lift||0;labTurn(e);
  box(e.x,e.y,e.color,e.size,false,false,e.flash*.59);
- elevation=0;labTurning=null;
+ elevation=0;labTurning=null;kickHold=1;
  if(labGrab&&labGrab.roll===rollId&&labGrab.from===e.from)
   rounded(e.x,e.y,.3,.95,.95,.13,null,white,4)
 }
@@ -2696,7 +2703,7 @@ function labTurnBegins(){
   t=startAt;labPush(q,by);t=was
  }
 }
-function labReset(){labTeaching=false;labScan=null;labSafe=[];labNote=labGrab=labPushed=labPushNext=labJolt=null;labTossNext=0}
+function labReset(){coilClear();labTeaching=false;labScan=null;labSafe=[];labNote=labGrab=labPushed=labPushNext=labJolt=null;labTossNext=0}
 // Remember where a held tile is about to land, so a slow finger still pushes it.
 function labFollow(){
  if(labGrab&&labGrab.roll===rollId&&!action){
@@ -2723,6 +2730,7 @@ function labText(){
  const y=labMode==='tilt'?917:960;
  if(labTossNext){heavy('FLICK READY',360,y,46,gold,'center',622,ink,3);return}
  if(labNote&&t<labNote.until&&!action)heavy(labNote.text,360,y,labNote.text.length>12?38:46,labNote.color,'center',622,ink,3);
+ else if(!action&&flickLoud())heavy('NOW SPIN',360,y,50,mint,'center',622,ink,3);
  else if(!action&&labWarning()?.[0])heavy(labWarning()[0],360,y,50,'#ff9382','center',622,ink,3)
 }
 function labControls(){
@@ -2737,13 +2745,13 @@ function labControls(){
 function labHint(){
  if(labMode==='pan'&&!labTilt.seen)return 'Swipe the board. The tiles fly that way.';
  if(labClassic())return decks[deckIndex].hint;
-if(labPans())return '7 moves. Spin or flick, you choose.';
+if(labPans())return flickLine();
  if(labMode==='tilt'&&!labTilt.seen)return 'No motion here. Open this on a phone.';
  return labTests[labMode]?.hint||''
 }
 function labLoad(mode){
  labMode=mode;labReset();labTries=labMoved=0;
- progressKey='roly.shell.seven.v1';sevenLoad();
+ progressKey='roly.main.v1';sevenLoad();
  const order=mode==='mix'?labOrder.map(n=>labDecks[n-1]):labDecks;
  order.forEach((d,i)=>decks[i]=sevenDecks[i-4]||d);
  completed.clear();solo.clear();labBests=[];
@@ -2751,7 +2759,7 @@ function labLoad(mode){
   const saved=JSON.parse(window.localStorage.getItem(progressKey)||'null');
   for(const i of saved?.all||[])if(decks[i]){completed.add(i);solo.add(i)}
   const best=JSON.parse(window.localStorage.getItem(labBestKey())||'null');
-  if(Array.isArray(best))best.forEach((n,i)=>{if(decks[i]&&Number.isInteger(n)&&n>=labFewest[i])labBests[i]=n})
+  if(Array.isArray(best))best.forEach((n,i)=>{if(decks[i]&&Number.isInteger(n)&&n>=coilFewest()[i])labBests[i]=n})
  }catch{}
  let first=labTests[mode].from;
  while(completed.has(first)&&first<decks.length-1)first++;
@@ -2855,7 +2863,7 @@ function sevenRunOut(){
 // too long to be sure, the player gets the benefit of the doubt.
 function sevenHope(){
  if(labShort(state))return false;
- const search=labSearch({state,dir:-dir,heading,score,spinsLeft:startingSpins,refills:sevenRefills-1});
+ const search=labSearch({state,dir:-dir,heading,score,spinsLeft:startingSpins,refills:sevenRefills-1,run:coilRun()});
  const end=performance.now()+60;
  while(performance.now()<end){const r=search.next();if(r.done)return r.value}
  return true
@@ -2927,30 +2935,29 @@ function shellHome(){
 // First visit since 7 moves became the main game. Someone who played its test page keeps
 // everything. From the 10 spins and 10 flicks game only decks 1 to 4 count, since the
 // others are new boards, and each of those brings the 7 moves a clean win saves.
-function shellCarry(){
+// The main game around the spring: the 1, 2, 3 lesson on deck 4 and the move from the 7
+// moves game's saves. build.mjs places this inside the game's own closure.
+const mainLesson=()=>deckIndex===labPanFrom&&labOnLine&&!labDid&&!!labLines[deckIndex][rollId-1];
+const mainWrong=(way,step)=>way?'SLIDE '+way.toUpperCase():step==='L'?'SPIN LEFT':'SPIN RIGHT';
+const mainStep=()=>['1.  SPIN','2.  SPIN','3.  FLICK!'][rollId-1]||'';
+const mainNote=()=>['Any 2 spins load the spring.','One more spin and the flick is loaded.','The flick is loaded. Let it go.'][rollId-1]||'';
+// First visit: cleared decks and saved moves come along from the 7 moves game. Its best
+// scores do not, because they were made under another rule. A refill there was 7 saved
+// moves and is 9 here, so each whole one stays whole. Nothing old is deleted.
+function mainCarry(){
  try{
-  const to='roly.shell.seven.v1',store=window.localStorage,read=k=>JSON.parse(store.getItem(k)||'null');
+  const to='roly.main.v1',from='roly.shell.seven.v1',store=window.localStorage;
   if(store.getItem(to))return;
-  const test='roly.seven.v2',mine=read(test),all=new Set(mine?.all),solo=new Set(mine?.solo);
-  const best=read(test+'.best')||[];
-  let saved=sevenStored(test);
-  for(const old of ['roly.shell.mix.v2','roly.lab.mix.v2']){
-   const was=read(old),wasBest=read(old+'.best')||[];
-   for(const i of was?.all||[])if(i<4){
-    if(!all.has(i)){all.add(i);saved+=7}
-    if(was.solo?.includes(i))solo.add(i);
-    if(wasBest[i]&&!(best[i]<=wasBest[i]))best[i]=wasBest[i]
-   }
-  }
-  if(!all.size)return;
-  store.setItem(to,JSON.stringify({all:[...all],solo:[...solo]}));
-  store.setItem(to+'.best',JSON.stringify(best));
+  const was=JSON.parse(store.getItem(from)||'null');
+  if(!was?.all?.length)return;
+  const had=store.getItem(from+'.saved'),n=had===null?Number(store.getItem(from+'.refills'))*7:Number(had);
+  const saved=Number.isInteger(n)&&n>0?floor(n/7)*startingSpins+n%7:0;
+  store.setItem(to,JSON.stringify({all:was.all,solo:was.solo||[]}));
   store.setItem(to+'.saved',String(saved))
  }catch{}
 }
 function shellOpen(){
- shellCarry();
- labLoad('mix');shellPick=firstOpen();shellShow('home');
+ mainCarry();labLoad('mix');shellPick=firstOpen();shellShow('home');
  ui('shellBack').addEventListener('click',shellBack);
  ui('shellHelpDone').addEventListener('click',shellLeaveHelp);
  ui('shellDecksOpen').addEventListener('click',()=>shellShow('decks'));
@@ -2972,6 +2979,176 @@ function shellOpen(){
  },true);
  setTimeout(leave,1400)
 }
+
+// At most 2 flicks in a row, from deck 4. A spin makes room for 2 more, and spins have no
+// limit. build.mjs places this inside the game's own closure. A refused flick is free.
+const maxFlicks=2;
+let flickRun=0,flickAt=-9;
+// How many flicks in a row the board will have seen when the next flick flies. A spin
+// that is already queued goes first.
+const flickRoom=()=>coilCan(coilRun(),queued);
+function flickRefuse(){
+ coilRefuse(t);labSay(coilRefused(),'#ff9382');snd('landR',t,.5);labBuzz(18)
+}
+const flickSpent=()=>labPans()&&flickRun===maxFlicks&&!queued&&!finished()&&!coilEarns();
+// The line under the buttons. The big words come once, when the second flick has landed.
+const flickLine=()=>coilEarns()?coilLine():flickRun===maxFlicks?'2 flicks in a row. Now spin.':flickRun?'1 more flick, then you need a spin.':'Spin any time. Up to 2 flicks in a row.';
+const flickLoud=()=>flickSpent()&&t-flickAt>.6&&t-flickAt<3.2;
+// Spin buttons light up when only a spin can come next.
+function flickGlow(){
+ if(!flickSpent()||t-flickAt<.5)return;
+ opacity(.45+.55*(.5+.5*sin(t*6)),()=>{for(const side of [-1,1])rect(360+side*161-155,1020,310,149,38,null,mint,5)})
+}
+
+// Four versions of one page, to compare what a move does to the board.
+// 0 today, 1 the board reacts by the same rules. In 2 and 3 a flick is the trophy move:
+// spins wind a spring under the tray and a full spring holds one flick. Version 2 needs
+// 2 spins, any way. Version 3 needs 3 spins the same way, and a spin the other way starts
+// a new count. build.mjs places this inside the game's own closure.
+const coilNames=['TODAY','BOARD','2 SPINS','3 SPINS'];
+const coilPick=2;
+const coilMoves=()=>coilPick>0,coilEarns=()=>coilPick>1,coilDrawn=()=>coilEarns()&&labPans()&&!intro;
+const coilSave=()=>['two','two','any2','same3'][coilPick];
+
+// In versions 2 and 3, flickRun is 1 with a flick loaded and 2 with an empty spring.
+// coilWind counts the spins so far: in version 3 right is above zero and left below.
+let coilWind=0,coilLoadAt=-9,coilSlamAt=-9;
+const coilFewest=()=>coilPick===2?[1,1,2,3,3,3,3,3,3,3,3,3,4,3,3,4,4,4,3,3]:coilPick===3?[1,1,2,3,3,3,3,3,3,4,4,3,4,3,3,5,4,4,4,4]:labFewest;
+// The spring as one number, for the search and for Rewind.
+const coilCode=(used,wind)=>used+10*(wind+3),coilRun=()=>coilEarns()?coilCode(flickRun,coilWind):flickRun;
+function coilAfter(run,turn,flick){
+ if(!coilEarns())return (turn?0:run)+flick;
+ let used=run%10,wind=floor(run/10)-3;
+ // A loaded spring is full. More spins do not store a second flick.
+ if(turn&&used===maxFlicks){
+  wind=coilPick===2?wind+1:Math.sign(wind)===turn?wind+turn:turn;
+  if(abs(wind)>=coilPick){used=1;wind=0}
+ }
+ return coilCode(used+flick,wind)
+}
+const coilCan=(run,turn)=>coilAfter(run,turn,0)%10<maxFlicks;
+function coilTake(run){flickRun=run%10;coilWind=coilEarns()?floor(run/10)-3:0}
+function coilStart(){flickAt=-9;coilTake(coilEarns()?coilCode(maxFlicks,0):0)}
+const coilLoaded=()=>coilDrawn()&&flickRun<maxFlicks;
+// How far down the spring is pushed, 0 to 2.
+const coilPress=()=>coilLoaded()?2:abs(coilWind)/coilPick*1.4;
+
+// The board's answer to each move: a short push that swings back and dies out.
+// tx, ty tip the tray, z lifts it, x slides it. f is swings a second, d how fast it dies.
+let coilKicks=[],coilEase={from:0,to:0,at:-9,long:.1},coilDown=0;
+let kickA=0,kickP=0,kickZ=0,kickX=0,kickHold=1;
+function coilKick(at,o){if(coilMoves())coilKicks.push({at,tx:0,ty:0,z:0,x:0,f:2.6,d:7,...o})}
+function coilClear(){
+ coilKicks=[];coilSlamAt=coilLoadAt=-9;kickA=kickP=kickZ=kickX=0;kickHold=1;
+ coilDown=coilDrawn()?coilPress():0;coilEase={from:coilDown,to:coilDown,at:-9,long:.1}
+}
+function coilStep(){
+ kickA=kickP=kickZ=kickX=0;
+ coilKicks=coilKicks.filter(k=>t-k.at<1.1);
+ for(const k of coilKicks){
+  const age=t-k.at;if(age<0)continue;
+  const w=TAU*k.f,top=Math.atan(w/k.d)/w,v=sin(w*age)*exp(-k.d*age)/(sin(w*top)*exp(-k.d*top));
+  kickA+=k.tx*v;kickP+=k.ty*v;kickZ+=k.z*v;kickX+=k.x*v
+ }
+ const to=coilDrawn()?coilPress():0;
+ if(to!==coilEase.to)coilEase={from:coilDown,to,at:t,long:to>coilEase.to?turnTime:.07};
+ coilDown=lerp(coilEase.from,coilEase.to,E((t-coilEase.at)/coilEase.long));
+ kickZ-=.1*coilDown;
+ // Today the tray goes on tipping its own way under a flick. Here it levels first.
+ if(coilMoves()&&path.toss)angle*=1-S((t-startSlide)/.09)*(1-S((t-landAt)/.4))
+}
+function coilSpin(side,now){
+ const had=coilLoaded();
+ coilTake(coilAfter(coilRun(),side,0));
+ if(!coilMoves())return;
+ labBuzz(10);coilKick(now+turnTime,{z:-.05,f:3.4,d:10});
+ if(coilLoaded()&&!had){coilLoadAt=now+turnTime;labSay('FLICK LOADED');labNote.until=now+1.9;snd('lockR',coilLoadAt,.7);labBuzz([10,60,30])}
+}
+// The far edge kicks up and throws the tiles, so the tray tips the way they fly.
+function coilLaunch(way,now){
+ const dx=way%5,dy=Math.trunc(way/5);
+ const k=coilEarns()?1.5:1;
+ if(coilEarns())labNote=null;
+ coilKick(now,{tx:.088*dx*k,ty:.088*dy*k,z:.17*k,x:-6*dx*k});
+ if(coilMoves())snd(way>0?'lockR':'lockL',now,.5*k)
+}
+// Every landing has weight: more tiles, more push. A flick lands from the air, a roll slides in.
+function coilLand(now){
+ const n=path.tiles.filter(o=>o.from!==o.to).length;
+ if(!n)return;
+ const w=min(1.3,.55+n*.09),way=path.toss;
+ if(way){
+  const dx=way%5,dy=Math.trunc(way/5);
+  const k=coilEarns()?1.6:1;
+  coilKick(now-.03,{tx:.05*dx*w*k,ty:.05*dy*w*k,z:-.13*w*k,x:5*dx*w*k,f:3,d:9});
+  if(coilMoves())labBuzz(coilEarns()?45:20);
+  // The slam: every tile lands together, a ring runs over the tray and the view shakes.
+  if(coilEarns()){coilSlamAt=now;snd('landL',now,1);snd('landR',now,1)}
+ }else coilKick(now,{tx:.014*dir*w,z:-.025*w,x:3*dir*w,f:3.2,d:10})
+}
+const coilLandSide=()=>coilMoves()&&path.toss?path.toss>0:dir>0;
+function coilPop(at,removed,winning){
+ coilKick(at,{z:-.09*min(2,removed/3),f:3.2,d:9});
+ if(coilMoves())labBuzz(winning?[20,40,40]:24);
+ if(winning)coilKick(at+.5,{z:.2,f:2.2,d:5})
+}
+function coilRefuse(now){coilKick(now,{x:5,z:-.03,f:8,d:11})}
+
+// A loaded flick flies higher and longer than today's, and the tiles come down as one.
+const coilAir=()=>coilEarns()?.64:.52,coilHigh=()=>coilEarns()?1.5:1.25,coilLag=()=>coilEarns()?0:.012;
+function coilSlam(){
+ const age=t-coilSlamAt;
+ if(!coilDrawn()||age<0||age>.5)return;
+ const u=E(age/.42),[x,y]=P(0,0,.02);
+ for(const [late,w] of [[0,13],[.14,6]]){
+  const k=u-late;if(k<=0)continue;
+  opacity((1-U(age/.42))*.85,()=>round(x,y,330*k,330*.755*k,null,'#e9fbff',w*(1-u*.6)))
+ }
+}
+// The whole scene, for a quarter of a second, only when a trophy flick lands.
+const coilQuake=()=>{const a=t-coilSlamAt;return coilEarns()&&a>=0&&a<.26?7*(1-a/.26)*sin(a*95):0};
+
+// Words.
+function coilLine(){
+ if(coilLoaded())return 'Flick loaded. Save it for the big one.';
+ if(coilPick===2)return coilWind?'1 more spin loads the flick.':'2 spins load a flick.';
+ const n=abs(coilWind);
+ return n?n+' of 3 '+(coilWind>0?'right':'left')+' spins. The other way starts over.':'3 spins the same way load a flick.'
+}
+const coilRefused=()=>coilEarns()?'NOT LOADED YET':'SPIN FIRST';
+const coilMatch=()=>coilEarns()&&path.toss?'DUNK!':'MATCH!';
+
+// The spring and its foot, under the tray. The foot never moves, the top follows the tray.
+const coilFoot=-2.7,coilWide=2.15,coilTurns=4;
+function coilPoint(a,h){
+ const top=P(coilWide*cos(a),coilWide*sin(a),-.4);
+ const p=90*24/(24-coilWide*sin(a)*.656059-coilFoot*.75471);
+ return [lerp(360+coilWide*cos(a)*p,top[0],h),lerp(588+(coilWide*sin(a)*.75471-coilFoot*.656059)*p,top[1],h)]
+}
+function coilDraw(){
+ if(!coilDrawn())return;
+ const full=coilLoaded(),turned=full?coilTurns:abs(coilWind)/coilPick*coilTurns,floorY=588-coilFoot*.656059*90*.93;
+ round(360,floorY+13,223,160,'#04101f');
+ round(360,floorY+8,216,156,'#142b49','#0a1b30',3);
+ round(360,floorY,216,156,'#223f5c','#547794',2.5);
+ round(360,floorY,176,126,'#0b1f36','#0a1b30',2);
+ // Back of each loop first, then the front. The turn of the tray twists the top.
+ const steps=36,seg=[];
+ for(let i=0;i<coilTurns*steps;i++){
+  const at=j=>{const h=j/(coilTurns*steps),a=h*coilTurns*TAU-pi/2;return coilPoint(a-theta*(1-h),h)};
+  const mid=(i+.5)/steps*TAU-pi/2;
+  seg.push({a:at(i),b:at(i+1),front:sin(mid)>-.05,lit:i/steps<turned})
+ }
+ for(const front of [false,true])for(const [w,pick] of [[19,()=>'#071a2e'],[13,s=>s.lit?front?full?'#1fb99f':'#e59a1f':full?'#0f6f68':'#8a5a12':front?'#5b7891':'#33495f'],[4,s=>s.lit?front?full?'#c9fff2':'#fff1a6':full?'#2fa392':'#c98a2a':front?'#b9d0e0':'#4c6579']])
+  for(const s of seg)if(s.front===front)line([s.a[0],s.a[1]-(w===4?3:0)],[s.b[0],s.b[1]-(w===4?3:0)],pick(s),w);
+ // One light on the foot for each spin the spring needs.
+ for(let i=0;i<coilPick;i++){
+  const x=360+(i-(coilPick-1)/2)*42,y=floorY+146,on=full||i<abs(coilWind),col=full?mint:gold;
+  if(on)glow(x,y,full?30+5*sin(t*6):22,col,.5);
+  round(x,y,11,9,on?col:'#07172f',on?white:'#446080',2.5)
+ }
+}
+
 
 // The illustrated rules are a separate, untimed preview. They never run the
 // campaign clock, consume a spin, change the solver position or award a win.
