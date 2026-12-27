@@ -59,7 +59,7 @@ swap("y>=462&&y<=738","y>=462+mainDrop()&&y<=738+mainDrop()");
 swap(" let used=run%10,wind=floor(run/10)-3;"," if(coilEarns())return mainAfter(run,turn,flick);\n let used=run%10,wind=floor(run/10)-3;");
 swap("coilRun=()=>coilEarns()?coilCode(flickRun,coilWind):flickRun","coilRun=()=>mainCode(mainStock,coilWind)");
 swap("flickRun=run%10;coilWind=coilEarns()?floor(run/10)-3:0","flickRun=run%10;[mainStock,coilWind]=mainRead(run)");
-swap("flickAt=-9;coilTake(coilEarns()?coilCode(maxFlicks,0):0)","flickAt=mainGainAt=-9;coilTake(mainCode(0,0))");
+swap("flickAt=-9;coilTake(coilEarns()?coilCode(maxFlicks,0):0)","mainTop=0;mainLeft=startingSpins;flickAt=mainGainAt=-9;coilTake(mainCode(0,0))");
 swap(" const had=coilLoaded();\n coilTake(coilAfter(coilRun(),side,0));"," const had=coilLoaded(),stock=mainStock;\n coilTake(coilAfter(coilRun(),side,0));mainSpun(stock,now);");
 swap("labSpent(--spinsLeft);flickRun++;","labSpent(--spinsLeft);coilTake(coilAfter(coilRun(),0,1));");
 swap(between("if(coilLoaded())return 'Flick loaded.","'2 spins load a flick.';"),"return mainLine();");
@@ -69,17 +69,31 @@ swap(between("const labShort=b=>","n>0&&n<3});"),"const labShort=()=>false;");
 swap(between(" const count=['B','R','Y'].map(k=>state","left. You need 3.';\n"),"");
 swap("[mainStock,coilWind]=mainRead(run)","[mainStock,coilWind,mainChain]=mainRead(run)");
 swap("coilRun=()=>mainCode(mainStock,coilWind)","coilRun=()=>mainCode(mainStock,coilWind,mainChain)");
-swap("const earned=labEarned(removed,floor((score+removed)/tilesPerSpin)-floor(score/tilesPerSpin));","const earned=mainPaid(),call=mainCall();\n coilTake(mainLink(coilRun(),true));");
-swap("action={now,popAt,winning,earned,pays,credited:false};","action={now,popAt,winning,earned,pays,call,credited:false};");
-swap(" if(path.removed===0){\n  state=path.state.board;"," if(path.removed===0){\n  coilTake(mainLink(coilRun(),false));state=path.state.board;");
-swap("dir:g<2?1:-1},g%2===1).state.board;slides.set(k,v)}","dir:g<2?1:-1},g%2===1);v=[v.state.board,v.matches];slides.set(k,v)}");
-swap("   const to=slide(b,way);\n   if(to===emptyDeck)","   const [to,matches]=slide(b,way);\n   if(to===emptyDeck)");
-swap("   else if(has>had)rest=min(startingSpins,rest+1);","   let link=coilAfter(run,turn,flick);\n   if(has>had)rest=min(startingSpins,rest+(mainDemo()?0:mainWorth(matches,floor(link/1000))));\n   link=mainLink(link,has>had);");
+swap("const earned=labEarned(removed,floor((score+removed)/tilesPerSpin)-floor(score/tilesPerSpin));","const earned=mainPaid(),call=mainCall();\n mainPop(now+.148);coilTake(mainLink(coilRun(),true));mainTopKeep();");
+swap("action={now,popAt,winning,earned,pays,credited:false};","action={now,popAt,winning,earned,pays,call,link:mainChain,credited:false};");
+swap(" snd('match2',popAt-.212,.77);coilPop("," coilPop(");
+swap("s.buffer=buffers.sfx;","s.buffer=buffers.sfx;s.playbackRate.value=mainPitch;");
+swap(" waitUntil=now+.56;"," waitUntil=now+.52;");
+swap("    if(sec<waitUntil)break;\n","    if(sec<waitUntil)break;\n    if(!action.keep&&mainFall(waitUntil))continue;\n");
+swap(" if(path.toss&&!action){\n  const k=U("," if(path.fall&&!action){const k=U((t-startSlide)/(landAt-startSlide));px=lerp(x,a,k);py=lerp(y,b,k)}\n if(path.toss&&!action){\n  const k=U(");
+swap("coilSlam();V.MatchFX.paint(c,K,onDeck,t,events,false)","coilSlam();V.MatchFX.paint(c,K,onDeck,t,events,false);mainChainDraw()");
+swap("coilEarns()&&a>=0&&a<.26?7*(1-a/.26)*sin(a*95):0","coilEarns()&&a>=0&&a<.26?(7+3*min(4,mainChain))*(1-a/.26)*sin(a*95):0");
+swap(" if(path.removed===0){\n  state=path.state.board;"," if(path.removed===0){\n  state=path.state.board;if(path.fall){if(mainFall(now))return}else coilTake(mainLink(coilRun(),false));");
+swap("v=RollMatch.step({board:b,walls,dir:g<2?1:-1},g%2===1).state.board;","v=mainLand(b,walls,g);");
+swap("   const to=slide(b,way);\n   if(to===emptyDeck)","   const [to,worth,links]=slide(b,way);\n   if(to===emptyDeck)");
+swap("   else if(has>had)rest=min(startingSpins,rest+1);","   let link=coilAfter(run,turn,flick);\n   if(has>had)rest=min(startingSpins,rest+(mainDemo()?0:worth+links*floor(link/1000)));\n   link=has>had?link+1000*min(9-floor(link/1000),links):link%1000;");
 swap("add(to,next,rest,more,coilAfter(run,turn,flick));","add(to,next,rest,more,link);");
 swap("'One move left. A clear gives 1 back.'","'One move left. A clear gives moves back.'");
 // The decks from 5 on, made for these rules.
 swap(between('const sevenDecks=[','}];'),'const sevenDecks='+JSON.stringify(boards.map(b=>({b:b.replaceAll('#','.'),g:b.replace(/[.#]/g,'').length,hint:'',seq:'',practice:false,walls:[...b].flatMap((v,q)=>v==='#'?[q]:[])})))+';');
 swap(between('const coilFewest=()=>',':labFewest;'),`const coilFewest=()=>${JSON.stringify(fewest)};`);
+// A long chain fills the moves again, so only what was left at the last move is saved.
+// Otherwise every chain would end in a whole refill.
+swap('function labSpent(left){\n','function labSpent(left){\n mainLeft=left;\n');
+swap(' // The last clear pays its move back too, even when that has not reached the counter yet.\n sevenEarned=spinsLeft+(action&&!action.credited?action.earned:0);',' sevenEarned=min(mainLeft,startingSpins);');
+// The moves a chain gives show on the counter. The board has room for its number only.
+swap('trail={cleared:removed,when:popAt,earned,pans};','trail={cleared:removed,when:popAt,earned,pans,quiet:mainChain>1};');
+swap('if(!trail||!(trail.earned||trail.pans)||t<trail.when||paused)return;','if(!trail||trail.quiet||!(trail.earned||trail.pans)||t<trail.when||paused)return;');
 // Help is a hint the player asks for. Nothing shows by itself after a lost try.
 swap("if(!labTries||!labOnLine||labDid||!step||step==='.')return false;\n return labTries>1||!line.slice(0,rollId-1).replace(/\\./g,'')","return mainHintDeck===deckIndex&&labOnLine&&!labDid&&!!step&&step!=='.'");
 swap("labLines[deckIndex]&&!coilEarns()?'Next try, watch the move first.':'Every clear gives 1 move back.'","mainBulb()&&(mainHints||mainHintDeck===deckIndex)?'Or tap the bulb for a hint.':''");
@@ -93,7 +107,7 @@ swap('if(t>=victory)return;const text=coilMatch();','if(t>=victory||mainSigned()
 swap("'roly.coil.mixer.v1'","'roly.shell.mixer.v1'");
 swap("progressKey='roly.coil.'+coilSave()+'.v1'","progressKey='roly.main.v1'");
 swap(between('function shellCarry(){','\n}\n'),read('main.js'));
-swap("labLoad('mix');shellPick=firstOpen();shellShow('home');","mainCarry();mainHintsLoad();labLoad('mix');shellPick=startDeck();shellShow('home');");
+swap("labLoad('mix');shellPick=firstOpen();shellShow('home');","mainCarry();mainHintsLoad();mainTopsLoad();labLoad('mix');shellPick=startDeck();shellShow('home');");
 swap('decks.findIndex((d,i)=>i>labPanFrom&&!completed.has(i))','decks.findIndex((d,i)=>!completed.has(i))');
 
 // Deck 4 stops the tray for spin, spin, flick. A failed try shows its winning line.
@@ -120,8 +134,9 @@ swap("coachFooter(deckIndex===0?'A clear gives 1 back.':","coachFooter(deckIndex
 swap("else if(action&&!finished())label('A clear gives 1 move back.',360,1220,32,ice);","else if(action&&!finished()&&!mainDemo())label('Bigger clears give more moves.',360,1220,32,ice);");
 swap("labPans()?flickLine():'A clear gives 1 move back.';","labPans()?flickLine():'';");
 // With nothing saved, the win card has only the result to show, so it takes the middle.
-swap('label(labResult(),0,108,36,','label(labResult(),0,sevenEarned?108:42,sevenEarned?36:50,');
-swap('A clear gives 1 move back. Moves left at the end','From deck 5, clears give moves back, and big ones give more. The last 2 only need to touch. Moves left at the end');
+swap('label(labResult(),0,108,36,',"if(!sevenEarned&&mainTop>1)heavy(mainTopLine(),0,8,mainTops[deckIndex]>mainTop?44:58,gold,'center',390,ink,3);\n  label(labResult(),0,sevenEarned||mainTop>1?108:42,sevenEarned||mainTop>1?36:50,");
+swap("label(ready?'REFILL READY':part+' of '+startingSpins+' to a refill',0,54,34,ready?mint:white,ready?'TitleBar':'Geo','center',380)","if(mainTop>1)label(mainTopLine(),0,58,40,mint,'TitleBar','center',380);\n else label(ready?'REFILL READY':part+' of '+startingSpins+' to a refill',0,54,34,ready?mint:white,ready?'TitleBar':'Geo','center',380)");
+swap('A clear gives 1 move back. Moves left at the end','From deck 5, clears give moves back, and chains give more. The last 2 only need to touch. Moves left at the end');
 
 swap('decks[i]=sevenDecks[i-4]||d)','decks[i]=i===labPanFrom?mainDeck4:sevenDecks[i-4]||d)');
 // The hand slides beside the three stacks of deck 4, not over them.

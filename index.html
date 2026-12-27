@@ -366,7 +366,7 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffda52" d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74c-3.6-.76-3.54-.75-3.67-.75-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>
    <div><strong>You turn it</strong>Tap Spin Left or Spin Right. You get 9 moves. A spin or a flip uses 1.</div></li>
   <li><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#269aff" stroke="#d7f9ff" stroke-width="2"><rect x="3" y="23" width="18" height="18" rx="4"/><rect x="23" y="23" width="18" height="18" rx="4"/><rect x="43" y="23" width="18" height="18" rx="4"/></g><path d="M12 27l5 5-5 5-5-5zM32 27l5 5-5 5-5-5zM52 27l5 5-5 5-5-5z" fill="#fff"/><path d="M3 50h58" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/></svg>
-   <div><strong>Line up 3 of a color</strong>From deck 5, clears give moves back, and big ones give more. The last 2 only need to touch. 9 saved moves make a refill.</div></li>
+   <div><strong>Line up 3 of a color</strong>From deck 5, clears give moves back, and chains give more. The last 2 only need to touch. 9 saved moves make a refill.</div></li>
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 .8v7" fill="none" stroke="#ffda52" stroke-width="3" stroke-linecap="round" opacity=".55"/><path fill="#ffda52" transform="translate(0 1)" d="m18.89 14.75-4.09-2.04c-.28-.14-.58-.21-.89-.21H13v-6c0-.83-.67-1.5-1.5-1.5S10 5.67 10 6.5v10.74l-3.25-.74a.99.99 0 0 0-.92.28l-.83.84 4.54 4.79c.38.38 1.14.59 1.67.59h6.16c1 0 1.84-.73 1.98-1.72l.63-4.46c.12-.85-.32-1.68-1.09-2.07z"/></svg>
    <div><strong>Spin, spin, flip</strong>From deck 4, 2 spins load a flip and 3 more add another. Slide a finger on the board, or flick your phone.</div></li>
  </ul>
@@ -721,7 +721,7 @@ const audio=(()=>{
    return
   }
   const [off,length]=cues[key],s=ac.createBufferSource(),a=ac.currentTime;
-  s.buffer=buffers.sfx;
+  s.buffer=buffers.sfx;s.playbackRate.value=mainPitch;
   if(vol!==1){
    const gain=ac.createGain();gain.gain.value=vol;s.connect(gain);gain.connect(bus.sfx)
   }else s.connect(bus.sfx);
@@ -998,7 +998,7 @@ function settle(now){
  coilLand(now);
  // Resolve the landing before checking the last spin. Waiting never costs one.
  if(path.removed===0){
-  coilTake(mainLink(coilRun(),false));state=path.state.board;
+  state=path.state.board;if(path.fall){if(mainFall(now))return}else coilTake(mainLink(coilRun(),false));
   snd(coilLandSide()?'landR':'landL',now,.85);
   sevenRunOut();
   if(labEmpty()&&decks[deckIndex].practice){
@@ -1014,19 +1014,19 @@ function settle(now){
  // Count distinct cleared cells, even when two lines intersect.
  // Any remainder carries forward to the next clear on this deck.
  const earned=mainPaid(),call=mainCall();
- coilTake(mainLink(coilRun(),true));
+ mainPop(now+.148);coilTake(mainLink(coilRun(),true));mainTopKeep();
  const pays=path.pays,pans=0;
  const popAt=now+.36;
  const hit={at:popAt,score:score+removed,matches,
   cells:tiles.filter(o=>o.clear).map(o=>({q:o.to,color:o.color}))};
  events.push(hit);
- snd('match2',popAt-.212,.77);coilPop(popAt,removed,winning);
+ coilPop(popAt,removed,winning);
  if(audioReady)audio.dip(popAt,true);
  snd(dir>0?'lockR':'lockL',now,.91);
- waitUntil=now+.56;
- action={now,popAt,winning,earned,pays,call,credited:false};
+ waitUntil=now+.52;
+ action={now,popAt,winning,earned,pays,call,link:mainChain,credited:false};
 
- trail={cleared:removed,when:popAt,earned,pans};
+ trail={cleared:removed,when:popAt,earned,pans,quiet:mainChain>1};
  score+=removed;state=path.state.board;
  if(winning){
    queued=0;
@@ -1051,6 +1051,7 @@ function advanceRoll(sec){
    if(finished())break;
    if(action){
     if(sec<waitUntil)break;
+    if(!action.keep&&mainFall(waitUntil))continue;
     const keep=action.keep,before=angle;
     if(!keep)dir*=-1;
     beginTurn(waitUntil);if(keep)labRestart=before;continue
@@ -1114,7 +1115,7 @@ function motion(){
      round(...p,6,6,white);round(...z,7,7,white);sparkle(...z,21*(1-u*.8),u*4,white)
    })
  }
- coilSlam();V.MatchFX.paint(c,K,onDeck,t,events,false)
+ coilSlam();V.MatchFX.paint(c,K,onDeck,t,events,false);mainChainDraw()
 }
 // A still field of light. Only the arena tilts and floats.
 const backdrop=c.createRadialGradient(360,568,25,360,600,705);
@@ -1875,7 +1876,7 @@ function outOfSpins(){
  })
 }
 function paintSpinBonus(){
- if(!trail||!(trail.earned||trail.pans)||t<trail.when||paused)return;
+ if(!trail||trail.quiet||!(trail.earned||trail.pans)||t<trail.when||paused)return;
  // The game clock stops on a Guide prompt. Only the reward keeps animating.
  const won=victory<Infinity;
  const now=performance.now();
@@ -1919,7 +1920,8 @@ function success(){
    for(const [w,col] of [[14,ink],[7,white]]){line([-16,-152],[-4,-140],col,w);line([-4,-140],[17,-163],col,w)}
    heavy('DECK CLEAR!',0,-70,65,white,'center',403,ink,2);
    if(sevenEarned)sevenResult();
-  label(labResult(),0,sevenEarned?108:42,sevenEarned?36:50,labMode==='mix'&&!usedGuide&&labMoved===coilFewest()[deckIndex]?gold:ice,'Geo','center',394);
+  if(!sevenEarned&&mainTop>1)heavy(mainTopLine(),0,8,mainTops[deckIndex]>mainTop?44:58,gold,'center',390,ink,3);
+  label(labResult(),0,sevenEarned||mainTop>1?108:42,sevenEarned||mainTop>1?36:50,labMode==='mix'&&!usedGuide&&labMoved===coilFewest()[deckIndex]?gold:ice,'Geo','center',394);
    for(let s of [-1,1]){sparkle(s*160,-178,16+6*sin(elapsed*6),elapsed,gold);sparkle(s*192,-198,7,-elapsed,white)}
  });
  for(let i=0;i<58;i++){
@@ -2283,6 +2285,7 @@ const labEmpty=()=>!spinsLeft;
 // Running low is easy to miss while watching the tiles, so say it where they look.
 let labSpentAt=-9;
 function labSpent(left){
+ mainLeft=left;
  if(!labPans()||left>1)return;
  labSpentAt=t;snd('landR',t+.12,.6);labBuzz([30,60,30])
 }
@@ -2304,7 +2307,7 @@ let labSkipTeach=false,labAsk=null;
 // After a failed try, the next one stops the tray and shows the winning move: the
 // first move on the second try, every move from the third. One letter per roll:
 // L and R spin, l r u d flick, a dot lets the roll pass. Found by exhaustive search.
-const labLines=["","","","LRd",".LLd",".RRu",".RRu","RRd",".R.RR.l",".RLRl",".R.R.Rl","RLRr","L.RLl","L.LRl",".RRLd","LLR.Lr",".R.RRLl","L.RLLr",".RLR.d",".LLRLru"];
+const labLines=["","","","LRd","L.Ru","RLl",".RLu","LRl","L.Rr",".RLr","L.Rd",".L.Rd","LL.L.u",".RRu.L","L..L.u","L.Lu.","LLRd.",".L.Ld.R",".RL.L.d..","R.RL.d."];
 const labWay={l:'left',r:'right',u:'up',d:'down'};
 let labTries=0,labDid='',labOnLine=true;
 function labCount(i){
@@ -2620,7 +2623,7 @@ function* labSearch(s){
  const tiles=b=>25-(b.split('.').length-1),slides=new Map();
  const slide=(b,g)=>{
   const k=b+g;let v=slides.get(k);
-  if(v===undefined){v=RollMatch.step({board:b,walls,dir:g<2?1:-1},g%2===1);v=[v.state.board,v.matches];slides.set(k,v)}
+  if(v===undefined){v=mainLand(b,walls,g);slides.set(k,v)}
   return v
  };
  // Boards wait in piles by tiles left, so the search heads for a clear board first.
@@ -2644,15 +2647,15 @@ function* labSearch(s){
   const go=(way,next,turn,flick)=>{
    let rest=left-turn-(pans?0:flick),more=flicks;
    if(rest<0||more<0)return false;
-   const [to,matches]=slide(b,way);
+   const [to,worth,links]=slide(b,way);
    if(to===emptyDeck)return true;
    // A flick with no room is refused, so it is never a way to hold the tiles.
    if(flick&&to===b)return false;
    const had=goal-tiles(b),has=goal-tiles(to);
    if(pans){if(has>had)[rest,more]=labPay(has-had,flick,rest,more)}
    let link=coilAfter(run,turn,flick);
-   if(has>had)rest=min(startingSpins,rest+(mainDemo()?0:mainWorth(matches,floor(link/1000))));
-   link=mainLink(link,has>had);
+   if(has>had)rest=min(startingSpins,rest+(mainDemo()?0:worth+links*floor(link/1000)));
+   link=has>had?link+1000*min(9-floor(link/1000),links):link%1000;
    if(!rest&&(practice||more)){rest=startingSpins;if(!practice)more--}
    if(rest+more||has>had)add(to,next,rest,more,link);
    return false
@@ -2711,6 +2714,7 @@ function labPose(o,slide,x,y,a,b){
   px=lerp(x,u,k);py=lerp(y,v,k)
  }
  if(labMode==='pan'&&!path.toss)[px,py]=[x,y];
+ if(path.fall&&!action){const k=U((t-startSlide)/(landAt-startSlide));px=lerp(x,a,k);py=lerp(y,b,k)}
  if(path.toss&&!action){
   const k=U((t-startSlide)/(landAt-startSlide)),q=o.from%5+floor(o.from/5);
   // A tile with no room stays down.
@@ -2901,7 +2905,7 @@ window.addEventListener('keydown',e=>{
 // One pool of 7 moves, and refills the player earns. rules.mjs places this inside the
 // game's own closure. The moves left when a deck is cleared for the first time are saved,
 // with no limit. Every 7 saved moves make one refill, used when the moves run out.
-const sevenDecks=[{"b":"..BR........R...B.RR.B..R","g":8,"hint":"","seq":"","practice":false,"walls":[4,8,9]},{"b":"..B.R....R........BR..RBR","g":8,"hint":"","seq":"","practice":false,"walls":[14]},{"b":"R..R.B.....BB.....R.BB..R","g":9,"hint":"","seq":"","practice":false,"walls":[14]},{"b":"B......B.R.BB.R..R..RR...","g":9,"hint":"","seq":"","practice":false,"walls":[8,19]},{"b":"..BB..BR.R.BR..R.BR......","g":10,"hint":"","seq":"","practice":false,"walls":[1,20,22]},{"b":"RR.BRB..B....RR........BB","g":10,"hint":"","seq":"","practice":false,"walls":[]},{"b":".B.....B.......BBRR..R.R.","g":8,"hint":"","seq":"","practice":false,"walls":[4,20,22,24]},{"b":"RRBB....B...R...R.....B.B","g":9,"hint":"","seq":"","practice":false,"walls":[5,10,15,20]},{"b":"R.B..RYBY...YB...B..Y.RR.","g":12,"hint":"","seq":"","practice":false,"walls":[15,16,19]},{"b":"......B...R..BB.B.RRRR.B.","g":10,"hint":"","seq":"","practice":false,"walls":[4]},{"b":".B...RRB.BRB....B.......R","g":9,"hint":"","seq":"","practice":false,"walls":[13]},{"b":"Y.....RB.B...BR.YYRR...BY","g":12,"hint":"","seq":"","practice":false,"walls":[10,20]},{"b":".BB....YR.RY...BBRYRYYB.R","g":15,"hint":"","seq":"","practice":false,"walls":[0,23]},{"b":".RBYY..RBY...RRR.....BYBY","g":14,"hint":"","seq":"","practice":false,"walls":[]},{"b":"Y...B.YR..Y..RBRY.B.B.Y.R","g":13,"hint":"","seq":"","practice":false,"walls":[19]},{"b":"Y..B.RRBBY..RR...BYY...BR","g":14,"hint":"","seq":"","practice":false,"walls":[16,21,22]}];
+const sevenDecks=[{"b":"R.B..RB.....R...B.R.RBB..","g":10,"hint":"","seq":"","practice":false,"walls":[4,10]},{"b":"..BB.....B.BR..B..R.R.BRR","g":11,"hint":"","seq":"","practice":false,"walls":[]},{"b":"R...B..R..RB.R..R.B..B..B","g":10,"hint":"","seq":"","practice":false,"walls":[9]},{"b":".BRYY..RY.RRB..YBBR..B...","g":14,"hint":"","seq":"","practice":false,"walls":[5,20,23,24]},{"b":"..B.Y....YBYRBBY..RRBR.RY","g":15,"hint":"","seq":"","practice":false,"walls":[1,22]},{"b":".Y...RB.B.RRBYY.R.RYYBB..","g":15,"hint":"","seq":"","practice":false,"walls":[0,9,15]},{"b":".YB..YBRR.B.RY.YB...YB.RR","g":15,"hint":"","seq":"","practice":false,"walls":[22]},{"b":"..B..R..YB.Y.YRBYBRYRRB..","g":15,"hint":"","seq":"","practice":false,"walls":[]},{"b":".YYR..BB...YRYB.Y.RRB.R.B","g":15,"hint":"","seq":"","practice":false,"walls":[4,5,9,21]},{"b":"R...YBRR.Y..BR.B..YBRYYB.","g":15,"hint":"","seq":"","practice":false,"walls":[11]},{"b":"RR..BYB.BYB..B.R.RYYYR...","g":15,"hint":"","seq":"","practice":false,"walls":[14]},{"b":"..Y.B.RRYRY.B...B.RR.BYBY","g":15,"hint":"","seq":"","practice":false,"walls":[0,3,5,20]},{"b":"YRY.BY...B.B.Y..R.BYRRBR.","g":15,"hint":"","seq":"","practice":false,"walls":[]},{"b":"YBRBRY..B..R..Y.RB...YYRB","g":15,"hint":"","seq":"","practice":false,"walls":[9,12]},{"b":"B..RYRRB.BYB..Y..YY.B.R.R","g":15,"hint":"","seq":"","practice":false,"walls":[]},{"b":"B.RB.BB..BY..YRY.R.BR.RYY","g":16,"hint":"","seq":"","practice":false,"walls":[]}];
 let sevenSaved=0,sevenRefills=0,sevenEarned=0,sevenUsedAt=-9;
 function sevenSet(n){sevenSaved=n;sevenRefills=floor(n/startingSpins)}
 function sevenKeep(n){
@@ -2921,8 +2925,7 @@ function sevenLoad(){
 }
 function sevenEarn(){
  if(labMode!=='mix'||mainDemo()||completed.has(deckIndex))return;
- // The last clear pays its move back too, even when that has not reached the counter yet.
- sevenEarned=spinsLeft+(action&&!action.credited?action.earned:0);
+ sevenEarned=min(mainLeft,startingSpins);
  sevenKeep(sevenSaved+sevenEarned)
 }
 // Runs when a roll ends with no clear, before the next one starts.
@@ -2957,7 +2960,8 @@ function sevenRow(){
 function sevenResult(){
  const part=sevenSaved%startingSpins,ready=part<sevenEarned;
  heavy('+'+sevenEarned+' SAVED',0,4,60,gold,'center',380,ink,3);
- label(ready?'REFILL READY':part+' of '+startingSpins+' to a refill',0,54,34,ready?mint:white,ready?'TitleBar':'Geo','center',380)
+ if(mainTop>1)label(mainTopLine(),0,58,40,mint,'TitleBar','center',380);
+ else label(ready?'REFILL READY':part+' of '+startingSpins+' to a refill',0,54,34,ready?mint:white,ready?'TitleBar':'Geo','center',380)
 }
 
 // The AYN shell around Holy Roly: opening screen, home, decks, how to play and settings.
@@ -3117,7 +3121,8 @@ function mainLeftovers(a){
  return found
 }
 // What a clear is worth in moves: 1 for 3 tiles in a line, 1 more for each tile beyond, and
-// each separate group pays on its own. Lines that cross are one group. Leftovers pay nothing.
+// each separate group pays on its own. Lines that cross are one group. Leftovers pay nothing
+// by themselves. Every link of a chain adds its number less one.
 function mainGroups(matches){
  const groups=[];
  for(const m of matches)if(!m.left){
@@ -3127,19 +3132,71 @@ function mainGroups(matches){
  }
  return groups.map(g=>g.size)
 }
-const mainWorth=(matches,chain)=>{const g=mainGroups(matches);return g.length?g.reduce((n,k)=>n+k-2,0)+chain:0};
-// A chain is a clear on the very next roll with no move in between. Each link pays 1 more.
+const mainWorth=(matches,chain)=>mainGroups(matches).reduce((n,k)=>n+k-2,0)+chain;
+// Chains. After a clear the board stays tipped, so the tiles keep sliding the same way, one
+// square at a time, until nothing can move. Each clear on the way is the next link. The chain
+// goes on through the free rolls too, and ends with a roll that clears nothing or with a move.
 let mainChain=0;
-const mainLink=(run,cleared)=>cleared?run+(run<3000?1000:0):run%1000;
+const mainLink=(run,cleared)=>cleared?run+(run<9000?1000:0):run%1000;
+const mainFallTime=.2,mainFalls=()=>!mainDemo();
+function mainFall(now){
+ if(!mainFalls()||state===emptyDeck)return false;
+ const way=path.toss||path.way||0,next=way?labThrow(way,state,heading):move(state,dir,heading);
+ if(next.tiles.every(o=>o.from===o.to))return false;
+ if(!path.fall)snd(way?(way>0?'slideR':'slideL'):dir>0?'slideR':'slideL',now,.8);
+ // After a flip the board leans the way the tiles were thrown.
+ if(way&&!path.fall)coilKick(now,{tx:.075*(way%5),ty:.075*Math.trunc(way/5),f:.8,d:1.6});
+ next.fall=next.sound=true;next.way=way;
+ action=null;path=next;startSlide=now;landAt=now+mainFallTime;return true
+}
+// Everything a move sets off before the player is asked again: the board it leaves and the
+// worth and number of the clears.
+function mainLand(board,walls,g){
+ const o={board,walls,dir:g<2?1:-1},pitch=g%2===1;
+ let now=RollMatch.step(o,pitch),worth=0,links=0;
+ if(!now.removed)return [now.state.board,0,0];
+ for(;;){
+  if(now.removed)worth+=mainWorth(now.matches,links++);
+  const was=now.state.board;
+  if(!mainFalls()||was===emptyDeck)return [was,worth,links];
+  now=RollMatch.step({...o,board:was},pitch);
+  if(!now.removed&&now.state.board===was)return [was,worth,links]
+ }
+}
+// Each link sounds a step higher.
+let mainPitch=1;
+function mainPop(at){mainPitch=2**([0,2,4,5,7,9,11,12][min(7,mainChain)]/12);snd('match2',at,.77);mainPitch=1}
+// The longest chain of this try, and the best one kept for each deck.
+let mainTop=0,mainTops=[],mainLeft=0;
+const mainTopsKey=()=>'roly.main.v1.chains';
+function mainTopsLoad(){try{const a=JSON.parse(window.localStorage.getItem(mainTopsKey())||'[]');mainTops=Array.isArray(a)?a:[]}catch{mainTops=[]}}
+function mainTopKeep(){
+ mainTop=max(mainTop,mainChain);
+ if(mainChain<2||usedGuide||mainChain<=(mainTops[deckIndex]||1))return;
+ mainTops[deckIndex]=mainChain;try{window.localStorage.setItem(mainTopsKey(),JSON.stringify(mainTops))}catch{}
+}
+// On the win card: this try's chain and the best one, the number to beat.
+const mainTopLine=()=>'CHAIN x'+mainTop+(mainTops[deckIndex]>mainTop?'  •  BEST x'+mainTops[deckIndex]:'');
+// The number of the link, over the board, bigger with every link.
+function mainChainDraw(){
+ if(!action?.link||action.link<2)return;
+ const age=t-action.popAt+.08,n=action.link;
+ if(age<0||age>.75)return;
+ const grow=.75+.25*min(1,age/.12)+.35*bounce(age-.1),size=min(210,96+22*n),col=['#ffd84d','#ffb02e','#ff8a3c','#ff6a5e','#ff5fa8','#c08bff'][min(5,n-2)];
+ opacity(U(age/.06)*(1-U((age-.5)/.25)),()=>{
+  c.translate(360,588+mainDrop()-26*age);c.rotate(-.06);c.scale(grow,grow);
+  glow(0,-size*.3,size*1.6,col,.5);heavy('x'+n,0,size*.12,size,col,'center',500,ink,9)
+ })
+}
 function mainPaid(){
  const n=mainWorth(path.matches,mainChain);
  return mainDemo()?0:min(startingSpins,spinsLeft+n)-spinsLeft
 }
 // The word on the sign for this clear.
 function mainCall(){
- const g=mainGroups(path.matches),n=g.length,big=max(0,...g),dunk=!!path.toss;
- if(!n)return 'SWEEP!';
+ const g=mainGroups(path.matches),n=g.length,big=max(0,...g),dunk=!!(path.toss||path.way);
  if(mainChain)return 'CHAIN x'+(mainChain+1);
+ if(!n)return 'SWEEP!';
  const much=n>2?'TRIPLE':n>1?'DOUBLE':big>4?'HUGE':big>3?'BIG':'';
  return much?much+(dunk?' DUNK!':' MATCH!'):dunk?'DUNK!':'MATCH!'
 }
@@ -3249,7 +3306,7 @@ function mainBulbDraw(){
  })
 }
 function shellOpen(){
- mainCarry();mainHintsLoad();labLoad('mix');shellPick=startDeck();shellShow('home');
+ mainCarry();mainHintsLoad();mainTopsLoad();labLoad('mix');shellPick=startDeck();shellShow('home');
  ui('shellBack').addEventListener('click',shellBack);
  ui('shellHelpDone').addEventListener('click',shellLeaveHelp);
  ui('shellDecksOpen').addEventListener('click',()=>shellShow('decks'));
@@ -3305,7 +3362,7 @@ const coilSave=()=>['two','two','any2','same3'][coilPick];
 // In versions 2 and 3, flickRun is 1 with a flick loaded and 2 with an empty spring.
 // coilWind counts the spins so far: in version 3 right is above zero and left below.
 let coilWind=0,coilLoadAt=-9,coilSlamAt=-9;
-const coilFewest=()=>[1,1,2,3,3,3,3,3,4,4,4,4,4,4,4,5,5,5,4,6];
+const coilFewest=()=>[1,1,2,3,3,3,3,3,3,3,3,3,4,4,3,3,4,4,4,4];
 // The spring as one number, for the search and for Rewind.
 const coilCode=(used,wind)=>used+10*(wind+3),coilRun=()=>mainCode(mainStock,coilWind,mainChain);
 function coilAfter(run,turn,flick){
@@ -3321,7 +3378,7 @@ function coilAfter(run,turn,flick){
 }
 const coilCan=(run,turn)=>coilAfter(run,turn,0)%10<maxFlicks;
 function coilTake(run){flickRun=run%10;[mainStock,coilWind,mainChain]=mainRead(run)}
-function coilStart(){flickAt=mainGainAt=-9;coilTake(mainCode(0,0))}
+function coilStart(){mainTop=0;mainLeft=startingSpins;flickAt=mainGainAt=-9;coilTake(mainCode(0,0))}
 const coilLoaded=()=>coilDrawn()&&flickRun<maxFlicks;
 // How far down the spring is pushed, 0 to 2.
 const coilPress=()=>coilLoaded()?2:abs(coilWind)/coilPick*1.4;
@@ -3399,7 +3456,7 @@ function coilSlam(){
  }
 }
 // The whole scene, for a quarter of a second, only when a trophy flick lands.
-const coilQuake=()=>{const a=t-coilSlamAt;return coilEarns()&&a>=0&&a<.26?7*(1-a/.26)*sin(a*95):0};
+const coilQuake=()=>{const a=t-coilSlamAt;return coilEarns()&&a>=0&&a<.26?(7+3*min(4,mainChain))*(1-a/.26)*sin(a*95):0};
 
 // Words.
 function coilLine(){
