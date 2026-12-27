@@ -10,7 +10,7 @@ function swap(from,to){
  if(n!==1)throw new Error(`Expected 1 match, found ${n}: ${from.slice(0,90)}`);
  game=game.replace(from,()=>to)
 }
-swap('<title>ROLY Spin • 20 Decks</title>','<title>ROLY tests</title>\n<meta name="robots" content="noindex">');
+swap('<title>Holy Roly • 20 Decks</title>','<title>Holy Roly tests</title>\n<meta name="robots" content="noindex">');
 swap('<div id="stage">',read('menu.html')+'<div id="stage">');
 swap(' <button id="howToPlay" type="button">HOW TO PLAY</button>',' <button id="labBack" type="button">CHANGE TEST</button>\n <button id="howToPlay" type="button">HOW TO PLAY</button>');
 swap('<div id="guideRow" class="block guideRow">','<div id="guideRow" class="block guideRow" style="display:none">');

@@ -10,7 +10,7 @@ function swap(from,to){
  if(n!==1)throw new Error(`Expected 1 match, found ${n}: ${from.slice(0,90)}`);
  game=game.replace(from,()=>to)
 }
-swap('<title>ROLY tests</title>','<title>ROLY big board test</title>');
+swap('<title>Holy Roly tests</title>','<title>Holy Roly big board test</title>');
 // Rules, for any board width.
 swap('const RollMatch=(()=>{\n const inside=(q,delta)=>delta===1?q%5!==4:delta===-1?q%5!==0:delta===5?q<20:q>=5;',
  'let side=9;\nconst RollMatch=(()=>{\n const inside=(q,delta)=>delta===1?q%side!==side-1:delta===-1?q%side!==0:delta===side?q<side*(side-1):q>=side;');

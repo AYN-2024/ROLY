@@ -1,4 +1,4 @@
-// The AYN shell around ROLY: opening screen, home, decks, how to play and settings.
+// The AYN shell around Holy Roly: opening screen, home, decks, how to play and settings.
 // build.mjs places this inside the game's own closure. It never touches the rules.
 let shellPick=0,shellFrom='';
 function shellRefresh(){

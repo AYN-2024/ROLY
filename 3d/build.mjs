@@ -19,7 +19,7 @@ const {outputFiles:[scene]}=await build({
 });
 if(/<\/script/i.test(scene.text))throw new Error('The packed scene would end its script tag early');
 
-swap('<title>ROLY tests</title>','<title>ROLY 3D test</title>');
+swap('<title>Holy Roly tests</title>','<title>Holy Roly 3D test</title>');
 swap('<div id="stage">',`<style>
 #scene{position:fixed;inset:0;width:100%;height:100%;cursor:default;pointer-events:none}
 #scene[hidden]{display:none}

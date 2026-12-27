@@ -1,4 +1,4 @@
-// ROLY as a flicking game, in two versions. build.mjs places this inside the game's own
+// Holy Roly as a flicking game, in two versions. build.mjs places this inside the game's own
 // closure. The player never spins. In the second version the tray turns itself, a quarter
 // to the right, every 7 seconds. That turn is free.
 const flickEvery=7;
