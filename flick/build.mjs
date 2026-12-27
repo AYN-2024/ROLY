@@ -1,4 +1,4 @@
-// Makes flick/index.html, ROLY as a flicking game in two versions, from ../seven/index.html.
+// Makes flick/index.html, Holy Roly as a flicking game in two versions, from ../seven/index.html.
 // Run from anywhere, after the shell: node shell/build.mjs && node flick/build.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
 const at=p=>new URL(p,import.meta.url),read=p=>readFileSync(at(p),'utf8');
@@ -15,7 +15,7 @@ function between(from,to){
  if(a<0||b<0)throw new Error(`Not found: ${from.slice(0,60)} ... ${to.slice(0,60)}`);
  return game.slice(a,b+to.length)
 }
-swap('<title>ROLY</title>\n<meta name="robots" content="noindex">','<title>ROLY flick test</title>\n<meta name="robots" content="noindex">');
+swap('<title>Holy Roly</title>\n<meta name="robots" content="noindex">','<title>Holy Roly flick test</title>\n<meta name="robots" content="noindex">');
 // Own saves, one set for each version. Nothing comes over from the main game.
 swap("'roly.shell.mixer.v1'","'roly.flick.mixer.v1'");
 swap("progressKey='roly.shell.seven.v1'","progressKey='roly.flick.'+(flickAuto?'spin':'only')+'.v1'");
@@ -60,7 +60,7 @@ swap('Number.isInteger(n)&&n>=labFewest[i])','Number.isInteger(n)&&(flickAuto?n>
 swap("labTests[labMode]?.name||'SOLO'","flickAuto?'AUTO SPIN':'FLICK'");
 swap("if(labPans())return '7 moves. Spin or flick, you choose.';","if(labPans())return flickOn()?'The tray spins by itself every 7 seconds.':labTilt.seen?'Flick your phone. The tiles fly that way.':'Swipe the board. The tiles fly that way.';");
 swap("'Rolls are free. Only spins count.'","flickOn()?'Rolls and spins are free. Only flicks count.':'Rolls are free. Only flicks count.'");
-swap('aria-label="ROLY Spin. ','aria-label="ROLY flick test. Swipe the board or use the arrow keys to flick every tile that way. ');
+swap('aria-label="Holy Roly. ','aria-label="Holy Roly flick test. Swipe the board or use the arrow keys to flick every tile that way. ');
 swap(between('  <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffda52" d="M9 11.24','</li>\n'),'');
 swap('<strong>Slide, or flick your phone</strong>From deck 4 the tiles fly that way.','<strong>Slide, or flick your phone</strong>All the tiles fly that way. You get 7 moves.');
 swap(' </ul>\n <h2 class="ayn-heading on-decks">',`  <li><svg viewBox="0 0 24 24" fill="none" stroke="#ffda52" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3v4.200h-4.200"/></svg>

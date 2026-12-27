@@ -1,4 +1,4 @@
-// ROLY control tests. build.mjs places this file inside the game's own closure,
+// Holy Roly control tests. build.mjs places this file inside the game's own closure,
 // so it can read and change the live game state. Only the /lab/ page has it.
 const labTests={
  mix:{name:'FLICK+SPIN',from:0,title:'Flick and spin',

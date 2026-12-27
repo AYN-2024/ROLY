@@ -1,4 +1,4 @@
-// Makes max2/index.html, ROLY with 9 moves and at most 2 flicks in a row, from
+// Makes max2/index.html, Holy Roly with 9 moves and at most 2 flicks in a row, from
 // ../seven/index.html. Run from anywhere, after the shell:
 // node shell/build.mjs && node max2/build.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -16,7 +16,7 @@ function between(from,to){
  if(a<0||b<0)throw new Error(`Not found: ${from.slice(0,60)} ... ${to.slice(0,60)}`);
  return game.slice(a,b+to.length)
 }
-swap('<title>ROLY</title>\n<meta name="robots" content="noindex">','<title>ROLY 2 flicks in a row test</title>\n<meta name="robots" content="noindex">');
+swap('<title>Holy Roly</title>\n<meta name="robots" content="noindex">','<title>Holy Roly 2 flicks in a row test</title>\n<meta name="robots" content="noindex">');
 // Own saves. Nothing comes over from the main game.
 swap("'roly.shell.mixer.v1'","'roly.max2.mixer.v1'");
 swap("progressKey='roly.shell.seven.v1'","progressKey='roly.max2.v1'");
@@ -60,7 +60,7 @@ swap("'Spinning 90°':'A clear gives 1 move back.'","'Spinning 90°':labPans()?f
 swap("if(labPans())return '7 moves. Spin or flick, you choose.';","if(labPans())return flickLine();");
 swap("'Rolls are free. Only spins count.'","'Rolls are free. Only your moves count.'");
 swap("'One move left. A clear gives 1 back.'","flickSpent()?'One move left, and it must be a spin.':'One move left. A clear gives 1 back.'");
-swap('aria-label="ROLY Spin. ','aria-label="ROLY test. At most 2 flicks in a row, then a spin. ');
+swap('aria-label="Holy Roly. ','aria-label="Holy Roly test. At most 2 flicks in a row, then a spin. ');
 swap('Tap Spin Left or Spin Right. You get 7 moves.','Tap Spin Left or Spin Right, as often as you like. You get 9 moves.');
 swap('From deck 4 the tiles fly that way.','The tiles fly that way. From deck 4, up to 2 flicks in a row, then a spin.');
 swap('Moves left at the end are saved, and 7 make a refill.','Moves left at the end are saved, and 9 make a refill.');

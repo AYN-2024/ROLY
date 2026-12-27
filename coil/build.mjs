@@ -10,7 +10,7 @@ function swap(from,to,times=1){
  if(n!==times)throw new Error(`Expected ${times} match, found ${n}: ${from.slice(0,90)}`);
  game=game.split(from).join(to)
 }
-swap('<title>ROLY 2 flicks in a row test</title>','<title>ROLY board and spring test</title>');
+swap('<title>Holy Roly 2 flicks in a row test</title>','<title>Holy Roly board and spring test</title>');
 swap("'roly.max2.mixer.v1'","'roly.coil.mixer.v1'");
 swap("progressKey='roly.max2.v1'","progressKey='roly.coil.'+coilSave()+'.v1'");
 
@@ -59,7 +59,7 @@ swap("label(lost?(labLines[deckIndex]?","label(lost?(labLines[deckIndex]&&!coilE
 swap("  round(265,76,6,6,col);\n","  if(!lesson&&!trial&&!guiding)coilBadge();else round(265,76,6,6,col);\n");
 swap(":'MAX 2',336,87",":'',336,87");
 swap(' if(y<=123&&x>=591){pause();return}',' if(y<=123&&x>=262&&x<402&&!lesson){coilChoose((coilPick+1)%4);return}\n if(y<=123&&x>=591){pause();return}');
-swap('aria-label="ROLY test. At most 2 flicks in a row, then a spin. ','aria-label="ROLY test. Four versions of how the board answers a move. ');
+swap('aria-label="Holy Roly test. At most 2 flicks in a row, then a spin. ','aria-label="Holy Roly test. Four versions of how the board answers a move. ');
 swap('<div class="ayn-dock">\n',`<div class="coil-pick on-home" role="group" aria-label="Version">
   <button id="coil0" class="ayn-btn" type="button"><span>TODAY</span><small>Only the tiles move.</small></button>
   <button id="coil1" class="ayn-btn" type="button"><span>BOARD</span><small>Same rules. The board reacts.</small></button>

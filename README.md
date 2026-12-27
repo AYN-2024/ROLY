@@ -1,6 +1,6 @@
-# ROLY
+# Holy Roly
 
-[Play ROLY](https://ayn-2024.github.io/ROLY/)
+[Play Holy Roly](https://ayn-2024.github.io/ROLY/)
 
 Clear every tile across 20 decks. The tray rolls by itself. Tap Left or Right to turn it, and from deck 4 flick your phone, or swipe the board, to send the tiles flying. From deck 4 any 2 spins load 1 flick. You get 9 moves, and the moves you have left after a deck are saved. Every 9 saved moves make a refill. Use the gear for music and sound effects.
 
@@ -19,7 +19,7 @@ All versions are listed on the [versions page](https://ayn-2024.github.io/ROLY/v
 | `/3d/` | Flick and spin with a 3D tray | `3d/build.mjs`, from `lab/index.html` |
 | `/big/` | Flick and spin on 7x7, 9x9 and 11x11 boards, with a target to clear | `big/build.mjs`, from `lab/index.html` |
 | `/beat/` | The 7 moves game with its music tied to the roll. A switch in Settings gives back the old music and timing | `beat/build.mjs`, from `seven/index.html` |
-| `/flick/` | ROLY as a flicking game, in two versions: flick only, and flick with a free automatic spin every 7 seconds | `flick/build.mjs`, from `seven/index.html` |
+| `/flick/` | Holy Roly as a flicking game, in two versions: flick only, and flick with a free automatic spin every 7 seconds | `flick/build.mjs`, from `seven/index.html` |
 | `/max2/` | The 7 moves game with 9 moves and at most 2 flicks in a row. Spins have no limit | `max2/build.mjs`, from `seven/index.html` |
 | `/coil/` | Four versions of how the board answers a move, two of them with a spring that spins wind to load one big flick | `coil/build.mjs`, from `max2/index.html` |
 | `/shell/`, `/both/` | Send old links to the main game | edited by hand |

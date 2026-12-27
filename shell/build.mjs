@@ -22,7 +22,7 @@ function between(from,to){
 // They sit under Settings, How to Play. New players start on deck 1, which shows each move.
 const notes=between('<ul id="homeNotes">','</ul>').slice('<ul id="homeNotes">'.length,-'</ul>'.length);
 
-swap('<title>ROLY tests</title>','<title>ROLY</title>');
+swap('<title>Holy Roly tests</title>','<title>Holy Roly</title>');
 swap(between('<style>\n#home{','Other tests</button>\n</div></div>'),
  `<style>\n#settingsButton{z-index:4}\n${read('shell.css')}</style>\n`+read('screens.html').replace('{{notes}}',()=>notes));
 // The game's own settings, with a way home.

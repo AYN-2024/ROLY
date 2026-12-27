@@ -10,7 +10,7 @@ function swap(from,to){
  if(n!==1)throw new Error(`Expected 1 match, found ${n}: ${from.slice(0,90)}`);
  game=game.replace(from,()=>to)
 }
-swap('<title>ROLY</title>\n<meta name="robots" content="noindex">','<title>ROLY on the beat</title>\n<meta name="robots" content="noindex">');
+swap('<title>Holy Roly</title>\n<meta name="robots" content="noindex">','<title>Holy Roly on the beat</title>\n<meta name="robots" content="noindex">');
 // Own saves. The first visit brings the main game's decks and best scores along.
 swap("'roly.shell.mixer.v1'","'roly.beat.mixer.v1'");
 swap("progressKey='roly.shell.seven.v1'","progressKey='roly.beat.seven.v1'");

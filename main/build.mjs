@@ -17,8 +17,8 @@ function between(from,to){
  if(a<0||b<0)throw new Error(`Not found: ${from.slice(0,60)} ... ${to.slice(0,60)}`);
  return game.slice(a,b+to.length)
 }
-swap('<title>ROLY board and spring test</title>\n<meta name="robots" content="noindex">','<title>ROLY</title>');
-swap('aria-label="ROLY test. Four versions of how the board answers a move. ','aria-label="ROLY Spin. ');
+swap('<title>Holy Roly board and spring test</title>\n<meta name="robots" content="noindex">','<title>Holy Roly</title>');
+swap('aria-label="Holy Roly test. Four versions of how the board answers a move. ','aria-label="Holy Roly. ');
 
 // One version, no choice.
 swap(between('let coilPick=2;\n{','coilPick=n\n}\n'),'const coilPick=2;\n');
