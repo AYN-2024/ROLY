@@ -2,7 +2,7 @@
 
 [Play Holy Roly](https://ayn-2024.github.io/ROLY/)
 
-Clear every tile across 20 decks. The tray rolls by itself. Tap Left or Right to turn it, and from deck 4 flick your phone, or swipe the board, to send the tiles flying. From deck 4 any 2 spins load 1 flick. You get 9 moves, and the moves you have left after a deck are saved. Every 9 saved moves make a refill. Use the gear for music and sound effects.
+Clear every tile across 20 decks. The board rolls by itself. Tap Left or Right to turn it. From deck 4 any 2 spins load 1 flick: flick your phone, or slide a finger on the board, to send the tiles flying. You get 9 moves, and a spin or a flick uses 1. Decks 1 to 4 teach the moves. From deck 5 a clear gives 1 move back, and the moves you have left after a deck are saved. Every 9 saved moves make a refill. Use the gear for music and sound effects.
 
 Progress is saved in this browser on this device.
 
@@ -24,11 +24,11 @@ All versions are listed on the [versions page](https://ayn-2024.github.io/ROLY/v
 | `/coil/` | Four versions of how the board answers a move, two of them with a spring that spins wind to load one big flick | `coil/build.mjs`, from `max2/index.html` |
 | `/shell/`, `/both/` | Send old links to the main game | edited by hand |
 
-Never edit the root `index.html`, `lab/index.html` or `3d/index.html` by hand. After any change to `classic/`, `lab/`, `seven/` or `shell/`, rebuild in this order:
+Never edit an `index.html` that the table says is made by a build. The main game's own wording is in `main/words.mjs`. After any change to `classic/`, `lab/`, `seven/` or `shell/`, rebuild in this order:
 
 ```
 npm ci --prefix 3d
-node lab/build.mjs && node 3d/build.mjs && node shell/build.mjs
+node lab/build.mjs && node 3d/build.mjs && node big/build.mjs && node shell/build.mjs
 ```
 
 `/beat/`, `/flick/` and `/max2/` are made from `/seven/`, `/coil/` from `/max2/`, and the main game from `/coil/`. So after those, or after a change to `max2/`, `coil/` or `main/`, run `node beat/build.mjs && node flick/build.mjs && node max2/build.mjs && node coil/build.mjs && node main/build.mjs`.
