@@ -40,6 +40,11 @@ swap(" ui('howToPlay').hidden=ui('guideRow').hidden=!!intro;"," ui('howToPlay').
 // How to Play opens the notes. The older pages only teach spinning.
 swap('settings.close();gear.blur();openSound();startIntro(true);animate()','shellHelp()');
 swap("if(e.key==='Enter'&&e.target!==ui('homePlay')&&e.target!==gear","if(e.key==='Enter'&&!e.target.closest?.('button')");
+// One tap on Play starts the game. An iPhone may ask its own motion question first. Whatever
+// the answer, sliding on the board works, so the game says nothing and waits for nothing.
+swap(" for(let i=0;i<12&&!labTilt.seen;i++)await new Promise(r=>setTimeout(r,100));\n return labTilt.seen",' return true');
+swap("const home=!ui('home').hidden,box=ui('lab'),note=ui(home?'homeNote':'labNote');\n let ok=true;","const box=ui('lab');");
+swap(between(" if(labTests[mode].motion){\n  note.textContent=","  return\n }\n")," if(labTests[mode].motion)await labMotion();\n labStarting=false;\n");
 swap('advance(0);labOpen();','advance(0);labOpen();shellOpen();');
 swap('// The illustrated rules are a separate',read('view.js')+'\n// The illustrated rules are a separate');
 writeFileSync(at('../seven/index.html'),game);
