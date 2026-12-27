@@ -30,6 +30,13 @@ swap(' if(y<=123&&x>=262&&x<402&&!lesson){coilChoose((coilPick+1)%4);return}\n',
 swap(between(' <div class="coil-pick on-home"',' </div>\n'),'');
 swap(between('/* the four versions */','#0b6f6c}\n\n'),'');
 
+// The lit rim in place of the spring under the tray.
+swap('function deck(){\n coilDraw();\n','function deck(){\n mainRim();\n');
+swap(between('// The spring and its foot,','2.5)\n }\n}\n'),'');
+swap(' labGhostDraw(now,draw);\n labGhostSheet',' mainGhost=true;labGhostDraw(now,draw);mainGhost=false;\n labGhostSheet');
+// The lesson has its own words for a loaded flick.
+swap(' if(finished())return;\n if(noRoute&&!spin&&!action)return;',' if(finished()||labTeaching)return;\n if(noRoute&&!spin&&!action)return;');
+
 // The main game's own saves and sound settings. New players start on deck 1.
 swap("'roly.coil.mixer.v1'","'roly.shell.mixer.v1'");
 swap("progressKey='roly.coil.'+coilSave()+'.v1'","progressKey='roly.main.v1'");

@@ -1085,7 +1085,7 @@ function paintRollLights(elapsed){
 }
 
 function deck(){
- coilDraw();
+ mainRim();
  scope(()=>{c.shadowColor='#031323ae';c.shadowBlur=25*scale;c.shadowOffsetY=13*scale;rounded(0,0,-.37,5.48,5.49,.14,'#061d33')});
  rounded(0,0,-.29,5.51,5.5,.14,'#081527','#061223',3);
  rounded(0,0,-.21,5.54,5.5,.14,'#223753','#142b49',2);
@@ -2331,7 +2331,7 @@ function labScene(draw,solid){
  if(!now){draw();return}
  // The 3D page has one scene, so there the tray itself plays the move.
  if(solid){if(now.shown>.5)labGhostDraw(now,draw);else draw();return}
- labGhostDraw(now,draw);
+ mainGhost=true;labGhostDraw(now,draw);mainGhost=false;
  labGhostSheet??=document.createElement('canvas');
  const w=canvas.width,h=Math.round(labGhostTall*scale),top=Math.round(labGhostTop*scale);
  if(labGhostSheet.width!==w||labGhostSheet.height!==h){labGhostSheet.width=w;labGhostSheet.height=h}
@@ -2724,7 +2724,7 @@ function labMeter(){
  round(x,y,14,14,held?mint:gold,ink,3)
 }
 function labText(){
- if(finished())return;
+ if(finished()||labTeaching)return;
  if(noRoute&&!spin&&!action)return;
  if(labMode==='tilt')labMeter();
  const y=labMode==='tilt'?917:960;
@@ -2935,12 +2935,12 @@ function shellHome(){
 // First visit since 7 moves became the main game. Someone who played its test page keeps
 // everything. From the 10 spins and 10 flicks game only decks 1 to 4 count, since the
 // others are new boards, and each of those brings the 7 moves a clean win saves.
-// The main game around the spring: the 1, 2, 3 lesson on deck 4 and the move from the 7
+// The main game around the loaded flick: the lit rim, the 1, 2, 3 lesson on deck 4 and the move from the 7
 // moves game's saves. build.mjs places this inside the game's own closure.
 const mainLesson=()=>deckIndex===labPanFrom&&labOnLine&&!labDid&&!!labLines[deckIndex][rollId-1];
 const mainWrong=(way,step)=>way?'SLIDE '+way.toUpperCase():step==='L'?'SPIN LEFT':'SPIN RIGHT';
 const mainStep=()=>['1.  SPIN','2.  SPIN','3.  FLICK!'][rollId-1]||'';
-const mainNote=()=>['Any 2 spins load the spring.','One more spin and the flick is loaded.','The flick is loaded. Let it go.'][rollId-1]||'';
+const mainNote=()=>['Any 2 spins load the flick.','One more spin loads it.','The flick is loaded. Let it go.'][rollId-1]||'';
 // First visit: cleared decks and saved moves come along from the 7 moves game. Its best
 // scores do not, because they were made under another rule. A refill there was 7 saved
 // moves and is 9 here, so each whole one stays whole. Nothing old is deleted.
@@ -2955,6 +2955,22 @@ function mainCarry(){
   store.setItem(to,JSON.stringify({all:was.all,solo:was.solo||[]}));
   store.setItem(to+'.saved',String(saved))
  }catch{}
+}
+// The charge shows on the board itself: a lit line runs round the rim, half way for each
+// spin, gold on the way and mint when the flick is loaded. It is fixed to the tray, so it
+// turns and tips with it. On the side near the player it sits lower, to clear the tray's edge.
+let mainGhost=false;
+function mainRim(){
+ // The ghost of a taught move plays over the board. A second rim there would flicker.
+ if(mainGhost||!coilDrawn()||finished())return;
+ const full=coilLoaded(),k=U(full?.5+(coilDown-.7)/2.6:coilDown/1.4);
+ if(k<.02)return;
+ const h=2.86,at=u=>{const s=u*8*h;return s<=h?[s,h]:s<=3*h?[h,2*h-s]:s<=5*h?[4*h-s,-h]:s<=7*h?[-h,s-6*h]:[s-8*h,h]};
+ const pts=[],col=full?mint:gold;
+ for(let i=0;i<=64;i++){const [x,y]=at(i/64*k);pts.push(P(x,y,-.05-.24*U((x*sa+y*ca)/h*.5+.5)))}
+ for(const [w,color,a] of [[24,col,.22],[11,col,1],[3.5,'#ffffff',.85]])opacity(a,()=>{
+  c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.strokeStyle=color;c.lineWidth=w;c.stroke()
+ })
 }
 function shellOpen(){
  mainCarry();labLoad('mix');shellPick=firstOpen();shellShow('home');
@@ -3118,36 +3134,6 @@ function coilLine(){
 const coilRefused=()=>coilEarns()?'NOT LOADED YET':'SPIN FIRST';
 const coilMatch=()=>coilEarns()&&path.toss?'DUNK!':'MATCH!';
 
-// The spring and its foot, under the tray. The foot never moves, the top follows the tray.
-const coilFoot=-2.7,coilWide=2.15,coilTurns=4;
-function coilPoint(a,h){
- const top=P(coilWide*cos(a),coilWide*sin(a),-.4);
- const p=90*24/(24-coilWide*sin(a)*.656059-coilFoot*.75471);
- return [lerp(360+coilWide*cos(a)*p,top[0],h),lerp(588+(coilWide*sin(a)*.75471-coilFoot*.656059)*p,top[1],h)]
-}
-function coilDraw(){
- if(!coilDrawn())return;
- const full=coilLoaded(),turned=full?coilTurns:abs(coilWind)/coilPick*coilTurns,floorY=588-coilFoot*.656059*90*.93;
- round(360,floorY+13,223,160,'#04101f');
- round(360,floorY+8,216,156,'#142b49','#0a1b30',3);
- round(360,floorY,216,156,'#223f5c','#547794',2.5);
- round(360,floorY,176,126,'#0b1f36','#0a1b30',2);
- // Back of each loop first, then the front. The turn of the tray twists the top.
- const steps=36,seg=[];
- for(let i=0;i<coilTurns*steps;i++){
-  const at=j=>{const h=j/(coilTurns*steps),a=h*coilTurns*TAU-pi/2;return coilPoint(a-theta*(1-h),h)};
-  const mid=(i+.5)/steps*TAU-pi/2;
-  seg.push({a:at(i),b:at(i+1),front:sin(mid)>-.05,lit:i/steps<turned})
- }
- for(const front of [false,true])for(const [w,pick] of [[19,()=>'#071a2e'],[13,s=>s.lit?front?full?'#1fb99f':'#e59a1f':full?'#0f6f68':'#8a5a12':front?'#5b7891':'#33495f'],[4,s=>s.lit?front?full?'#c9fff2':'#fff1a6':full?'#2fa392':'#c98a2a':front?'#b9d0e0':'#4c6579']])
-  for(const s of seg)if(s.front===front)line([s.a[0],s.a[1]-(w===4?3:0)],[s.b[0],s.b[1]-(w===4?3:0)],pick(s),w);
- // One light on the foot for each spin the spring needs.
- for(let i=0;i<coilPick;i++){
-  const x=360+(i-(coilPick-1)/2)*42,y=floorY+146,on=full||i<abs(coilWind),col=full?mint:gold;
-  if(on)glow(x,y,full?30+5*sin(t*6):22,col,.5);
-  round(x,y,11,9,on?col:'#07172f',on?white:'#446080',2.5)
- }
-}
 
 
 // The illustrated rules are a separate, untimed preview. They never run the
