@@ -1,4 +1,4 @@
-/* The AYN shell's screens in ROLY's own look: the board's night-blue and teal, the
+/* The AYN shell's screens in Holy Roly's own look: the board's night-blue and teal, the
    spin buttons' yellow, mint for anything done, slanted headings. The shell always
    follows the game, so take colours from the game here, never the other way round.
    1rem is 10 units of a 360-unit-wide frame, half the size of the game's own canvas
@@ -33,14 +33,13 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
  box-shadow:0 0 0 .2rem #07172b,0 .5rem 0 .2rem #af6109,0 .8rem 0 .2rem #020e21}
 .ayn-btn.go:active{box-shadow:0 0 0 .2rem #07172b,0 .2rem 0 .2rem #af6109}
 .ayn-btn.icon{width:4.4rem;min-height:4.4rem;padding:0;border-radius:1.2rem}
-#homeShare{min-height:4.4rem;margin:0 1rem 0 auto;padding:0 1.6rem;border-radius:1.2rem;font-size:2rem}
 .ayn-btn svg{flex:none;width:2.6rem;height:2.6rem;fill:none;stroke:currentColor;stroke-width:2.15;stroke-linecap:round;stroke-linejoin:round}
 .ayn-btn.go svg{stroke-width:4}
 .ayn-top{display:flex;justify-content:space-between;align-items:center;min-height:4.4rem}
 .ayn-count{font:700 2rem/1 TitleBar,Impact,sans-serif;letter-spacing:.03em;color:var(--ice);transform:skew(-6deg)}
 .ayn-count b{color:var(--mint)}
 
-/* opening screen: AYN's sail on one of ROLY's tiles, and a spin meter that fills */
+/* opening screen: AYN's sail on one of Holy Roly's tiles, and a spin meter that fills */
 #splash .ayn-screen{align-items:center;justify-content:center;gap:3rem}
 .ayn-tile{position:relative;width:15rem;height:17.4rem;border-radius:2.4rem;border:.3rem solid #0a2036;
  background:repeating-linear-gradient(90deg,#bf5609 0 1.1rem,#713410 1.1rem 1.4rem);box-shadow:0 1rem 2.4rem #020e21aa;animation:ayn-drop .45s cubic-bezier(.2,.9,.3,1.3) both}
@@ -54,16 +53,17 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
 @keyframes ayn-lit{from{opacity:0}}
 .ayn-line{color:var(--ice);font-size:1.4rem}
 
-/* home */
+/* home: the name and Play. The notes are a page of their own, opened from Settings */
+#home .ayn-title{margin:auto 0;font-size:13rem;line-height:.95}
 #home #homeNotes{list-style:none;margin:auto 0;padding:.4rem 1.6rem;border:.2rem solid #497390;border-radius:1.8rem;background:linear-gradient(#174763f2,#0d3150f2 50%,#07203af2);box-shadow:0 .5rem #04152c}
 #home #homeNotes li{display:flex;align-items:center;gap:1.2rem;padding:.8rem 0;border:0;font:700 1.35rem/1.25 Geo,sans-serif;color:#dbeefa;text-wrap:pretty}
 #home #homeNotes li+li{border-top:.1rem solid #3d6480}
 #home #homeNotes svg{flex:none;width:5rem;height:5rem}
 #home #homeNotes strong{display:block;margin-bottom:.1rem;font:700 2.1rem/1.1 TitleBar,Impact,sans-serif;color:var(--mint)}
-#home #homeNote{margin:0 0 1.4rem;font:700 1.25rem/1.3 Geo,sans-serif;color:var(--ice);text-align:center;text-wrap:balance}
+#home #homeNote,#home .ayn-tip{margin:0 0 1.4rem;font:700 1.25rem/1.3 Geo,sans-serif;color:var(--ice);text-align:center;text-wrap:balance}
 .ayn-dock{display:grid;grid-template-columns:1fr 2fr;gap:1.4rem;padding-bottom:.6rem}
-#home[data-view=home] .on-decks,#home[data-view=decks] .on-home{display:none}
-#home[data-view=decks] .ayn-dock{grid-template-columns:1fr}
+#home:not([data-view=home]) .on-home,#home:not([data-view=decks]) .on-decks,#home:not([data-view=help]) .on-help,#home[data-view=home] .off-home,#home[data-view=help] .off-help{display:none}
+#home:not([data-view=home]) .ayn-dock{grid-template-columns:1fr}
 
 /* decks: squares of the board. Mint is cleared, gold is the one Play opens */
 .ayn-grid{flex:1;min-height:0;max-height:46rem;margin:auto 0;padding:1.6rem 0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);gap:1.1rem}
@@ -75,4 +75,4 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
 .ayn-grid small{font:700 1.15rem/1 Geo,sans-serif}
 
 @media(prefers-reduced-motion:reduce){#splash *,#home *,.ayn-meter i::after{animation:none!important;transition:none!important}}
-#settings #labBack[hidden]~#done{margin-top:14px}
+#settings #labBack[hidden]+#howToPlay{margin-top:14px}

@@ -19,7 +19,7 @@ const {outputFiles:[scene]}=await build({
 });
 if(/<\/script/i.test(scene.text))throw new Error('The packed scene would end its script tag early');
 
-swap('<title>ROLY tests</title>','<title>ROLY 3D test</title>');
+swap('<title>Holy Roly tests</title>','<title>Holy Roly 3D test</title>');
 swap('<div id="stage">',`<style>
 #scene{position:fixed;inset:0;width:100%;height:100%;cursor:default;pointer-events:none}
 #scene[hidden]{display:none}
@@ -33,10 +33,6 @@ body{background:#030d26}
 <canvas id="scene" aria-hidden="true"></canvas>
 <div id="stage">`);
 swap("<script>\n'use strict';",'<script>\n'+scene.text+"\n</script>\n<script>\n'use strict';");
-swap("pageUrl='https://ayn-2024.github.io/ROLY/lab/?try=mix'","pageUrl='https://ayn-2024.github.io/ROLY/3d/'");
-swap("countAs='pan'","countAs='pan3d'");
-swap('og:url" content="https://ayn-2024.github.io/ROLY/lab/?try=mix"','og:url" content="https://ayn-2024.github.io/ROLY/3d/"');
-swap('ROLY/preview.jpg','ROLY/3d/preview.jpg');
 // Own saves, and only Pan and spin.
 swap("'roly.lab.mixer.v1'","'roly.3d.mixer.v1'");
 swap("'roly.lab.none'","'roly.3d.none'");
@@ -48,7 +44,7 @@ swap("const only=new URL(window.location.href).searchParams.get('try');","const 
 swap("getContext('2d',{alpha:false})","getContext('2d')");
 swap('arenaScale=90;','arenaScale=86;');
 swap('function P(ax,ay,z=0){','function P(ax,ay,z=0){\n if(look&&!intro)return look.project(ax,ay,z);');
-swap(' advance(sec);ocean();deck();motion();',' advance(sec);if(look)lookFrame();else{ocean();deck();motion()}');
+swap('labScene(()=>{ocean();deck();motion()},false);','labScene(()=>{if(look)lookFrame();else{ocean();deck();motion()}},!!look);');
 swap(" if(paused){\n  rect(0,0,W,H,0,'#041529c8');"," if(look&&intro)lookCanvas.style.opacity=0;else if(look)lookPaused();\n if(paused){\n  if(!look||intro)rect(0,0,W,H,0,'#041529c8');");
 swap("window.addEventListener('resize',()=>{resize();render(t)});","window.addEventListener('resize',()=>{resize();lookResize(lookPace.now);render(t)});");
 swap(" ui('home').hidden=false\n}\nfunction labMenu"," ui('home').hidden=false;lookIdle()\n}\nfunction labMenu");
