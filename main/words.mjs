@@ -22,9 +22,9 @@ export const words=[
 ["Tap Spin Left or Spin Right. You get 9 moves.","Tap Spin Left or Spin Right. You get 9 moves. A spin or a flip uses 1."],
 ["Slide on the board, or flick your phone. From deck 4, any 2 spins load 1 flick. The tiles fly that way.","From deck 4, 2 spins load a flip and 3 more add another. Slide a finger on the board, or flick your phone."],
 // The hints.
-["and 9 make a refill.","and 9 make a refill. The bulb gives a hint."],
+["Moves left at the end are saved, and 9 make a refill.","9 saved moves make a refill."],
 // PLAY DECK 10 and up stays on one line.
 [".ayn-btn.go svg{stroke-width:4}",".ayn-btn.go svg{stroke-width:4}\n#homePlay{gap:.6rem;padding:0 .8rem;font-size:2.8rem;white-space:nowrap}"]
 ];
 // What a screen reader says for the board.
-export const spoken='Holy Roly. Clear every tile on all 20 decks. The board rolls by itself, and tiles slide one square toward the gold lights. Line up 3 tiles of the same color to clear them. Metal blocks stop tiles. You get 9 moves. A spin or a flip uses 1. Rolls are free. Left and Right arrows spin the board. From deck 4, 2 spins load a flip, and every 3 more spins add another. I, J, K and L flip up, left, down and right. Decks 1 to 4 show you the moves and refill at zero. From deck 5, H uses a hint to show the winning moves. U rewinds when a deck can no longer be won. R restarts the deck. P pauses. M turns sound on or off. S opens Settings. Enter goes on after a result.';
+export const spoken='Holy Roly. Clear every tile on all 20 decks. The board rolls by itself, and tiles slide one square toward the gold lights. Line up 3 tiles of the same color to clear them. Metal blocks stop tiles. You get 9 moves. A spin or a flip uses 1. Rolls are free. From deck 5, clears give moves back, and bigger clears and chains give more. The last 2 tiles of a color clear when they touch. Left and Right arrows spin the board. From deck 4, 2 spins load a flip, and every 3 more spins add another. I, J, K and L flip up, left, down and right. Decks 1 to 4 show you the moves and refill at zero. From deck 5, H uses a hint to show the winning moves. U rewinds when a deck can no longer be won. R restarts the deck. P pauses. M turns sound on or off. S opens Settings. Enter goes on after a result.';
