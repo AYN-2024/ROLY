@@ -60,5 +60,30 @@ swap('labLines[deckIndex]&&!coilEarns()?','labLines[deckIndex]?');
 swap('The tiles fly that way. From deck 4, up to 2 flicks in a row, then a spin.','From deck 4, any 2 spins load 1 flick. The tiles fly that way.');
 swap('<strong>Slide, or flick your phone</strong>','<strong>Spin, spin, flick</strong>Slide on the board, or flick your phone. ');
 swap('Tap Spin Left or Spin Right, as often as you like. You get 9 moves.','Tap Spin Left or Spin Right. You get 9 moves.');
+
+// Link preview, Share button and player counter. Only the main page has them.
+const line='Spin, spin, flick. The tiles fly. Line up 3 of a color and clear all 20 decks.';
+const site='https://ayn-2024.github.io/ROLY/';
+swap('<title>Holy Roly</title>',`<title>Holy Roly</title>
+<meta name="description" content="${line}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Holy Roly">
+<meta property="og:description" content="${line}">
+<meta property="og:url" content="${site}">
+<meta property="og:image" content="${site}main/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">`);
+swap('#stage button, #settings button',`#winShare{position:absolute;left:29%;width:42%;top:66.5%;height:6.2%;min-height:40px;padding:0;border:2px solid #5ffcdc;border-radius:16px;background:#0e304b;color:#5ffcdc;font:700 21px/1 TitleBar,Impact,sans-serif}
+#winShare[hidden]{display:none}
+#stage button, #settings button`);
+swap('#settings #howToPlay{','#settings #howToPlay,#settings #setShare{');
+swap('<button id="settingsButton" type="button" aria-haspopup','<button id="winShare" type="button" hidden>SHARE</button>\n<button id="settingsButton" type="button" aria-haspopup');
+swap('HOW TO PLAY</button>\n','HOW TO PLAY</button>\n <button id="setShare" type="button">SHARE</button>\n');
+swap('let progressKey=',read('share.js')+'let progressKey=');
+swap(' completed.add(deckIndex);\n if(!usedGuide)solo'," tally('cleared-'+String(deckIndex+1).padStart(2,'0'));\n completed.add(deckIndex);\n if(!usedGuide)solo");
+swap(" if(paused){\n  rect(0,0,W,H,0,'#041529c8');"," ui('winShare').hidden=!!intro||paused||!(victory<Infinity&&t>=victory+.35);\n if(paused){\n  rect(0,0,W,H,0,'#041529c8');");
+swap('advance(0);labOpen();shellOpen();','advance(0);labOpen();shellOpen();shareReady();');
+swap(' labSpent(--spinsLeft);flickRun++;flickAt=now;'," labSpent(--spinsLeft);flickRun++;flickAt=now;tally('flick');");
 writeFileSync(at('../index.html'),game);
 console.log(`index.html written, ${(game.length/1e6).toFixed(2)} MB`);

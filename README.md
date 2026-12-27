@@ -34,3 +34,11 @@ node lab/build.mjs && node 3d/build.mjs && node shell/build.mjs
 `/beat/`, `/flick/` and `/max2/` are made from `/seven/`, `/coil/` from `/max2/`, and the main game from `/coil/`. So after those, or after a change to `max2/`, `coil/` or `main/`, run `node beat/build.mjs && node flick/build.mjs && node max2/build.mjs && node coil/build.mjs && node main/build.mjs`.
 
 The shell's screens follow the game's look, never the other way round.
+
+## Player counter
+
+The main game can count players anonymously on [GoatCounter](https://www.goatcounter.com). It stays off until `counterCode` in `main/share.js` holds the account's code. Run `node main/build.mjs` after changing it. The test pages are not counted.
+
+- Counted once per browser: `open`, `one-minute`, `cleared-01` to `cleared-20`, `flick`, `share`, `next-day`.
+- End a link with `?from=clip-a` to see which clip brought the player.
+- Open the game once with `?count=off` to leave your own phone out.
