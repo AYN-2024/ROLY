@@ -365,7 +365,7 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffda52" d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74c-3.6-.76-3.54-.75-3.67-.75-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>
    <div><strong>You turn it</strong>Tap Spin Left or Spin Right. You get 9 moves.</div></li>
   <li><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#269aff" stroke="#d7f9ff" stroke-width="2"><rect x="3" y="23" width="18" height="18" rx="4"/><rect x="23" y="23" width="18" height="18" rx="4"/><rect x="43" y="23" width="18" height="18" rx="4"/></g><path d="M12 27l5 5-5 5-5-5zM32 27l5 5-5 5-5-5zM52 27l5 5-5 5-5-5z" fill="#fff"/><path d="M3 50h58" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/></svg>
-   <div><strong>Line up 3 of a color</strong>A clear gives 1 move back. Moves left at the end are saved, and 9 make a refill.</div></li>
+   <div><strong>Line up 3 of a color</strong>From deck 5, a clear gives 1 move back. Moves left at the end are saved, and 9 make a refill.</div></li>
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 .8v7" fill="none" stroke="#ffda52" stroke-width="3" stroke-linecap="round" opacity=".55"/><path fill="#ffda52" transform="translate(0 1)" d="m18.89 14.75-4.09-2.04c-.28-.14-.58-.21-.89-.21H13v-6c0-.83-.67-1.5-1.5-1.5S10 5.67 10 6.5v10.74l-3.25-.74a.99.99 0 0 0-.92.28l-.83.84 4.54 4.79c.38.38 1.14.59 1.67.59h6.16c1 0 1.84-.73 1.98-1.72l.63-4.46c.12-.85-.32-1.68-1.09-2.07z"/></svg>
    <div><strong>Spin, spin, flick</strong>Slide on the board, or flick your phone. From deck 4, any 2 spins load 1 flick. The tiles fly that way.</div></li>
  </ul>
@@ -1305,7 +1305,7 @@ function openingTipButtons(){
    coachFooter('');
    rect(43,1181,216,79,24,'#102d47','#587891',2.5);
    label('SKIP TIP',151,1234,37,ice,'TitleBar')
-  }else coachFooter(deckIndex===0?'A clear gives 1 back.':deckIndex===1?'Match both colors at once.':first?'Two taps, one per side.':'The arena will wait.')
+  }else coachFooter(deckIndex===0?'':deckIndex===1?'Match both colors at once.':first?'Two taps, one per side.':'The arena will wait.')
  }
 }
 function inactiveTurn(side){
@@ -1608,7 +1608,7 @@ function guideControls(){
  }
  if(!guideHold){
    if(!action&&!finished())label('Guide pauses before each move.',360,1220,32,ice);
-   else if(action&&!finished())label('A clear gives 1 move back.',360,1220,32,ice);
+   else if(action&&!finished()&&!mainDemo())label('A clear gives 1 move back.',360,1220,32,ice);
    inactiveTurn(-1);inactiveTurn(1);
    return
  }
@@ -1763,7 +1763,7 @@ function controls(){
    coachFooter(promptFor(a),a.risky);return
   }
  }
- let msg=queued?(queued<0?'Left spin queued':'Right spin queued'):!action&&t-lastSpin<.43?'Spinning 90°':labPans()?flickLine():'A clear gives 1 move back.';
+ let msg=queued?(queued<0?'Left spin queued':'Right spin queued'):!action&&t-lastSpin<.43?'Spinning 90°':labPans()?flickLine():'';
  if(!queued&&!action&&!spin&&score===0&&(rollId<=4||labMode==='pan'))msg=labHint();
  if(!labPans()&&spinsLeft===1&&!queued&&t-lastSpin>.55)msg=decks[deckIndex].practice?'Practice refills your spins at zero.':labMode==='pan'?'One flick left.':'One spin left. Waiting is free.';
  if(t<refillUntil&&!queued&&!action)msg=decks[deckIndex].practice?'Practice refill. Keep going!':'Refill used. '+sevenRefills+' left.';
@@ -1910,7 +1910,7 @@ function success(){
    for(const [w,col] of [[14,ink],[7,white]]){line([-16,-152],[-4,-140],col,w);line([-4,-140],[17,-163],col,w)}
    heavy('DECK CLEAR!',0,-70,65,white,'center',403,ink,2);
    if(sevenEarned)sevenResult();
-  label(labResult(),0,108,36,labMode==='mix'&&!usedGuide&&labMoved===coilFewest()[deckIndex]?gold:ice,'Geo','center',394);
+  label(labResult(),0,sevenEarned?108:42,sevenEarned?36:50,labMode==='mix'&&!usedGuide&&labMoved===coilFewest()[deckIndex]?gold:ice,'Geo','center',394);
    for(let s of [-1,1]){sparkle(s*160,-178,16+6*sin(elapsed*6),elapsed,gold);sparkle(s*192,-198,7,-elapsed,white)}
  });
  for(let i=0;i<58;i++){
@@ -2262,7 +2262,7 @@ function labPay(removed,flick,spins,pans){
  return [min(labFull,spins+(both||!flick?1:0)),min(labFull,pans+(both||flick?1:0))]
 }
 function labEarned(removed,normal){
- return min(startingSpins,spinsLeft+1)-spinsLeft
+ return mainDemo()?0:min(startingSpins,spinsLeft+1)-spinsLeft
 }
 function labCredit(){
  spinsLeft+=action.earned
@@ -2448,7 +2448,7 @@ function labGhostHand(){
 }
 function labPanRow(){
  if(labMode==='mix'&&!lesson)labLowRow(281,spinsLeft);
- if(!lesson)sevenRow();return;
+ if(!lesson&&!mainDemo())sevenRow();return;
  const gain=trail&&trail.pans&&t>=trail.when&&t-trail.when<.82,low=spinsLeft<=1&&!finished()&&!gain;
  const tint=gain?mint:low?'#ff9382':ice;
  label('FLICKS',106,344,29,tint);
@@ -2912,7 +2912,7 @@ function sevenLoad(){
  sevenSet(n)
 }
 function sevenEarn(){
- if(labMode!=='mix'||completed.has(deckIndex))return;
+ if(labMode!=='mix'||mainDemo()||completed.has(deckIndex))return;
  // The last clear pays its move back too, even when that has not reached the counter yet.
  sevenEarned=spinsLeft+(action&&!action.credited?action.earned:0);
  sevenKeep(sevenSaved+sevenEarned)
@@ -3000,6 +3000,8 @@ function shellHome(){
 // moves game's saves. build.mjs places this inside the game's own closure.
 const mainLesson=()=>deckIndex===labPanFrom&&labOnLine&&!labDid&&!!labLines[deckIndex][rollId-1];
 const mainWrong=(way,step)=>way?'SLIDE '+way.toUpperCase():step==='L'?'SPIN LEFT':'SPIN RIGHT';
+// Decks 1 to 4 are demos: a clear there gives no moves, and nothing is saved from them.
+const mainDemo=()=>deckIndex<=labPanFrom;
 const mainNote=()=>['Any 2 spins load the flick.','One more spin loads it.','Loaded. Let it go!'][rollId-1]||'';
 // The count to the flick: 1 spin, 2 spin, 3 flick. Done steps get a tick, the step to make is lit.
 // It stays up while a move plays out, already on the next step.

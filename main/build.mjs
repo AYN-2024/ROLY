@@ -62,6 +62,17 @@ swap("label('Or play your own move.',360,1220,33,ice);return","if(help)label('Or
 swap(" inactiveTurn(-1);inactiveTurn(1);\n label('A spin or a flick uses 1 move.',360,1220,33,ice)"," mainSlide(labWay[step])");
 swap('labLines[deckIndex]&&!coilEarns()?','labLines[deckIndex]?');
 
+// The demo decks give nothing, say nothing about it, and hide the SAVED row.
+swap(" return min(startingSpins,spinsLeft+1)-spinsLeft"," return mainDemo()?0:min(startingSpins,spinsLeft+1)-spinsLeft");
+swap("if(labMode!=='mix'||completed.has(deckIndex))return;","if(labMode!=='mix'||mainDemo()||completed.has(deckIndex))return;");
+swap('if(!lesson)sevenRow();return;','if(!lesson&&!mainDemo())sevenRow();return;');
+swap("coachFooter(deckIndex===0?'A clear gives 1 back.':","coachFooter(deckIndex===0?'':");
+swap("else if(action&&!finished())label('A clear gives 1 move back.',360,1220,32,ice);","else if(action&&!finished()&&!mainDemo())label('A clear gives 1 move back.',360,1220,32,ice);");
+swap("labPans()?flickLine():'A clear gives 1 move back.';","labPans()?flickLine():'';");
+// With nothing saved, the win card has only the result to show, so it takes the middle.
+swap('label(labResult(),0,108,36,','label(labResult(),0,sevenEarned?108:42,sevenEarned?36:50,');
+swap('A clear gives 1 move back. Moves left at the end','From deck 5, a clear gives 1 move back. Moves left at the end');
+
 // How to Play.
 swap('The tiles fly that way. From deck 4, up to 2 flicks in a row, then a spin.','From deck 4, any 2 spins load 1 flick. The tiles fly that way.');
 swap('<strong>Slide, or flick your phone</strong>','<strong>Spin, spin, flick</strong>Slide on the board, or flick your phone. ');
