@@ -107,14 +107,15 @@ function mainLine(){
 }
 // The flick ready sign, above the board. The first spin lights half the word, the second
 // lights all of it and the bulbs run. The bubble at its end counts the flicks, and the ring
-// round the bubble fills with the spins toward the next one. Lessons and lost boards have
-// words of their own in its place.
-const mainSigned=()=>coilDrawn()&&t<victory&&t<defeat&&!labTeaching&&!mainCounts()&&(!noRoute||!!spin||!!action);
+// round the bubble fills with the spins toward the next one. It stays up from the
+// first roll to the result. Only a lesson or a hint puts its own words there. With no moves
+// left it goes dark, since a flip needs one.
+const mainSigned=()=>coilDrawn()&&!labTeaching&&!mainCounts();
 // 0 to 1, eased with the spin that adds to it.
 const mainCharge=()=>coilLoaded()?U(.5+(coilDown-.7)/2.6):U(coilDown/1.4);
 function mainSign(){
  if(!mainSigned())return;
- const k=mainCharge(),full=k>.98,w=430,h=66,now=performance.now()/1000,away=t-flickAt,gone=away>=0&&away<.45?1-away/.45:0;
+ const k=spinsLeft||action||t-flickAt<.45?mainCharge():0,full=k>.98,w=430,h=66,now=performance.now()/1000,away=t-flickAt,gone=away>=0&&away<.45?1-away/.45:0;
  // A clear is called out on the sign too.
  const call=action?coilMatch():'',word=call||(full?'FLIP READY':'FLIP'),lit=call||full,col=call?gold:mint,size=lit?50:47;
  // While a flick waits, the sign gives a small bump every 1.5 seconds.
