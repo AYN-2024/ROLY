@@ -2,7 +2,7 @@
   "name": "roly-spin-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Mobile app wrapper for ROLY Spin",
+  "description": "Mobile app wrapper for Holy Roly",
   "engines": {
     "node": ">=24"
   },

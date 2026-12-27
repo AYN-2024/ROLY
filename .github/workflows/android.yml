@@ -117,7 +117,8 @@ jobs:
           skip-decompress: true
       - run: |
           test "$(head -c 2 dist/ROLY-Test.apk)" = PK
-          gh release view android-test > /dev/null 2>&1 || gh release create android-test --prerelease \
-            --title "ROLY Test for Android" \
-            --notes "Test build. Download ROLY-Test.apk on an Android phone and open it to install."
+          title="Holy Roly Test for Android"
+          notes="Test build. Download ROLY-Test.apk on an Android phone and open it to install."
+          gh release edit android-test --title "$title" --notes "$notes" ||
+            gh release create android-test --prerelease --title "$title" --notes "$notes"
           gh release upload android-test dist/ROLY-Test.apk --clobber
