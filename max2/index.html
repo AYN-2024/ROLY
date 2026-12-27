@@ -2173,8 +2173,7 @@ async function labMotion(){
  }
  window.removeEventListener('deviceorientation',labReadTilt);
  window.addEventListener('deviceorientation',labReadTilt);
- for(let i=0;i<12&&!labTilt.seen;i++)await new Promise(r=>setTimeout(r,100));
- return labTilt.seen
+ return true
 }
 const labBuzz=n=>{try{navigator.vibrate?.(n)}catch{}};
 function labSay(text,color=mint){labNote={text,color,until:t+1.1}}
@@ -2767,18 +2766,9 @@ async function labStart(mode){
  if(labStarting)return;
  labStarting=true;
  openSound();
- const home=!ui('home').hidden,box=ui('lab'),note=ui(home?'homeNote':'labNote');
- let ok=true;
- if(labTests[mode].motion){
-  note.textContent='Turning motion on. Allow it if your phone asks.';
-  ok=await labMotion()
- }
+ const box=ui('lab');
+ if(labTests[mode].motion)await labMotion();
  labStarting=false;
- if(!ok&&!box.dataset.warned){
-  box.dataset.warned='1';
-  note.textContent='Motion is off, so tilting will not work. On iPhone, close this tab, open the link again in Safari and tap Allow. Or tap '+(home?'Play':'the test')+' again to play '+(mode==='pan'||mode==='mix'?'by swiping.':'without it.');
-  return
- }
  box.hidden=ui('home').hidden=true;gear.hidden=false;
  labLoad(mode);labTilt.base=null;
  resume()
@@ -2925,10 +2915,7 @@ function shellBack(){if(ui('home').dataset.view==='help')shellLeaveHelp();else s
 function shellHome(){
  if(settings.open)settings.close();
  shellPick=victory<Infinity?firstOpen():deckIndex;
- // Someone already playing by swiping is not told about motion a second time.
- const warned=ui('lab').dataset.warned;
- labHome();shellShow('home');ui('homeNote').textContent='';
- if(warned)ui('lab').dataset.warned=warned
+ labHome();shellShow('home')
 }
 // First visit since 7 moves became the main game. Someone who played its test page keeps
 // everything. From the 10 spins and 10 flicks game only decks 1 to 4 count, since the

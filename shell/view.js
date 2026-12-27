@@ -37,10 +37,7 @@ function shellBack(){if(ui('home').dataset.view==='help')shellLeaveHelp();else s
 function shellHome(){
  if(settings.open)settings.close();
  shellPick=victory<Infinity?firstOpen():deckIndex;
- // Someone already playing by swiping is not told about motion a second time.
- const warned=ui('lab').dataset.warned;
- labHome();shellShow('home');ui('homeNote').textContent='';
- if(warned)ui('lab').dataset.warned=warned
+ labHome();shellShow('home')
 }
 // First visit since 7 moves became the main game. Someone who played its test page keeps
 // everything. From the 10 spins and 10 flicks game only decks 1 to 4 count, since the
