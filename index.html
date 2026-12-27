@@ -2341,7 +2341,7 @@ function labTeachControls(){
  if(help||!labWay[step]){
   const side='L.R'.indexOf(step)-1;
   if(side===1||side===-1)rect(360+side*161-155,1020,310,149,38,null,mint,5);
-  uiButton(-1);uiButton(1);
+  for(const s of [-1,1])if(help||s===side)uiButton(s);else inactiveTurn(s);
   if(help)label('Or play your own move.',360,1220,33,ice);return
  }
  mainSlide(labWay[step])
