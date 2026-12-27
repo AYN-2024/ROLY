@@ -19,6 +19,7 @@ All versions are listed on the [versions page](https://ayn-2024.github.io/ROLY/v
 | `/big/` | Flick and spin on 7x7, 9x9 and 11x11 boards, with a target to clear | `big/build.mjs`, from `lab/index.html` |
 | `/beat/` | The main game with its music tied to the roll. A switch in Settings gives back the old music and timing | `beat/build.mjs`, from the root `index.html` |
 | `/flick/` | ROLY as a flicking game, in two versions: flick only, and flick with a free automatic spin every 7 seconds | `flick/build.mjs`, from the root `index.html` |
+| `/max2/` | The main game with 9 moves and at most 2 flicks in a row. Spins have no limit | `max2/build.mjs`, from the root `index.html` |
 | `/shell/`, `/seven/`, `/both/` | Send old links to the main game | edited by hand |
 
 Never edit the root `index.html`, `lab/index.html` or `3d/index.html` by hand. After any change to `classic/`, `lab/`, `seven/` or `shell/`, rebuild all three in this order:
@@ -28,6 +29,6 @@ npm ci --prefix 3d
 node lab/build.mjs && node 3d/build.mjs && node shell/build.mjs
 ```
 
-`/beat/` and `/flick/` are made from the main game, so run `node beat/build.mjs && node flick/build.mjs` after those to bring them up to date.
+`/beat/`, `/flick/` and `/max2/` are made from the main game, so run `node beat/build.mjs && node flick/build.mjs && node max2/build.mjs` after those to bring them up to date.
 
 The shell's screens follow the game's look, never the other way round.
