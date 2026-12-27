@@ -1,8 +1,8 @@
-// Makes beat/index.html, the main game with its music tied to the roll, from ../index.html.
+// Makes beat/index.html, the main game with its music tied to the roll, from ../seven/index.html.
 // Run from anywhere, last: node shell/build.mjs && node beat/build.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
 const at=p=>new URL(p,import.meta.url),read=p=>readFileSync(at(p),'utf8');
-let game=read('../index.html');
+let game=read('../seven/index.html');
 // Each change must match the game exactly once, so a changed game stops the build
 // instead of producing a broken page.
 function swap(from,to){
@@ -10,7 +10,7 @@ function swap(from,to){
  if(n!==1)throw new Error(`Expected 1 match, found ${n}: ${from.slice(0,90)}`);
  game=game.replace(from,()=>to)
 }
-swap('<title>ROLY</title>','<title>ROLY on the beat</title>\n<meta name="robots" content="noindex">');
+swap('<title>ROLY</title>\n<meta name="robots" content="noindex">','<title>ROLY on the beat</title>\n<meta name="robots" content="noindex">');
 // Own saves. The first visit brings the main game's decks and best scores along.
 swap("'roly.shell.mixer.v1'","'roly.beat.mixer.v1'");
 swap("progressKey='roly.shell.seven.v1'","progressKey='roly.beat.seven.v1'");

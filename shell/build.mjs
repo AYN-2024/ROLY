@@ -1,5 +1,6 @@
-// Makes the main page, ../index.html: 7 moves to spin or flick, inside the AYN Beirut
-// game shell, from lab/index.html and the rules in seven/.
+// Makes seven/index.html: 7 moves to spin or flick, inside the AYN Beirut game shell, from
+// lab/index.html and the rules in seven/. It was the main page until 27 December 2026.
+// The main page and the max2, flick and beat tests are built from it.
 // Run from anywhere: node lab/build.mjs && node shell/build.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
 import {sevenMoves} from '../seven/rules.mjs';
@@ -22,7 +23,6 @@ function between(from,to){
 const notes=between('<ul id="homeNotes">','</ul>').slice('<ul id="homeNotes">'.length,-'</ul>'.length);
 
 swap('<title>ROLY tests</title>','<title>ROLY</title>');
-swap('<meta name="robots" content="noindex">\n','');
 swap(between('<style>\n#home{','Other tests</button>\n</div></div>'),
  `<style>\n#settingsButton{z-index:4}\n${read('shell.css')}</style>\n`+read('screens.html').replace('{{notes}}',()=>notes));
 // The game's own settings, with a way home.
@@ -42,5 +42,5 @@ swap('settings.close();gear.blur();openSound();startIntro(true);animate()','shel
 swap("if(e.key==='Enter'&&e.target!==ui('homePlay')&&e.target!==gear","if(e.key==='Enter'&&!e.target.closest?.('button')");
 swap('advance(0);labOpen();','advance(0);labOpen();shellOpen();');
 swap('// The illustrated rules are a separate',read('view.js')+'\n// The illustrated rules are a separate');
-writeFileSync(at('../index.html'),game);
-console.log(`index.html written, ${(game.length/1e6).toFixed(2)} MB`);
+writeFileSync(at('../seven/index.html'),game);
+console.log(`seven/index.html written, ${(game.length/1e6).toFixed(2)} MB`);

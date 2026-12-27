@@ -1,8 +1,8 @@
-// Makes flick/index.html, ROLY as a flicking game in two versions, from ../index.html.
-// Run from anywhere, after the main page: node shell/build.mjs && node flick/build.mjs
+// Makes flick/index.html, ROLY as a flicking game in two versions, from ../seven/index.html.
+// Run from anywhere, after the shell: node shell/build.mjs && node flick/build.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
 const at=p=>new URL(p,import.meta.url),read=p=>readFileSync(at(p),'utf8');
-let game=read('../index.html');
+let game=read('../seven/index.html');
 // Each change must match the game exactly once, so a changed game stops the build
 // instead of producing a broken page.
 function swap(from,to){
@@ -15,7 +15,7 @@ function between(from,to){
  if(a<0||b<0)throw new Error(`Not found: ${from.slice(0,60)} ... ${to.slice(0,60)}`);
  return game.slice(a,b+to.length)
 }
-swap('<title>ROLY</title>','<title>ROLY flick test</title>\n<meta name="robots" content="noindex">');
+swap('<title>ROLY</title>\n<meta name="robots" content="noindex">','<title>ROLY flick test</title>\n<meta name="robots" content="noindex">');
 // Own saves, one set for each version. Nothing comes over from the main game.
 swap("'roly.shell.mixer.v1'","'roly.flick.mixer.v1'");
 swap("progressKey='roly.shell.seven.v1'","progressKey='roly.flick.'+(flickAuto?'spin':'only')+'.v1'");
