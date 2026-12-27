@@ -3,6 +3,7 @@
 // Run from anywhere, last: node max2/build.mjs && node coil/build.mjs && node main/build.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
 import {lines} from './lines.mjs';
+import {words,spoken} from './words.mjs';
 const at=p=>new URL(p,import.meta.url),read=p=>readFileSync(at(p),'utf8');
 let game=read('../coil/index.html');
 // Each change must match the game exactly once, so a changed game stops the build
@@ -106,5 +107,9 @@ swap(' completed.add(deckIndex);\n if(!usedGuide)solo'," tally('cleared-'+String
 swap(" if(paused){\n  rect(0,0,W,H,0,'#041529c8');"," ui('winShare').hidden=!!intro||paused||!(victory<Infinity&&t>=victory+.35);\n if(paused){\n  rect(0,0,W,H,0,'#041529c8');");
 swap('advance(0);labOpen();shellOpen();','advance(0);labOpen();shellOpen();shareReady();');
 swap(' labSpent(--spinsLeft);flickRun++;flickAt=now;'," labSpent(--spinsLeft);flickRun++;flickAt=now;tally('flick');");
+
+// Last, the main game's own words.
+for(const [from,to] of words)swap(from,to);
+swap(between('aria-label="Holy Roly. Clear','"></canvas>'),`aria-label="${spoken}"></canvas>`);
 writeFileSync(at('../index.html'),game);
 console.log(`index.html written, ${(game.length/1e6).toFixed(2)} MB`);

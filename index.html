@@ -303,6 +303,7 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
 .ayn-btn.icon{width:4.4rem;min-height:4.4rem;padding:0;border-radius:1.2rem}
 .ayn-btn svg{flex:none;width:2.6rem;height:2.6rem;fill:none;stroke:currentColor;stroke-width:2.15;stroke-linecap:round;stroke-linejoin:round}
 .ayn-btn.go svg{stroke-width:4}
+#homePlay{gap:.6rem;padding:0 .8rem;font-size:2.8rem;white-space:nowrap}
 .ayn-top{display:flex;justify-content:space-between;align-items:center;min-height:4.4rem}
 .ayn-count{font:700 2rem/1 TitleBar,Impact,sans-serif;letter-spacing:.03em;color:var(--ice);transform:skew(-6deg)}
 .ayn-count b{color:var(--mint)}
@@ -361,13 +362,13 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
  <h2 class="ayn-heading on-help">HOW TO PLAY</h2>
  <ul id="homeNotes" class="on-help">
   <li><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(9 32 32)"><rect x="5" y="20" width="54" height="28" rx="6" fill="#203653" stroke="#688aa4" stroke-width="2.5"/><path d="M54.5 25v5M54.500 38v5" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/><rect x="29" y="25" width="18" height="18" rx="4" fill="#269aff" stroke="#d7f9ff" stroke-width="2"/><path d="M13 30h9M13 38h9" stroke="#bbecff" stroke-width="3" stroke-linecap="round"/></g></svg>
-   <div><strong>The tray rolls by itself</strong>Tiles slide one square toward the gold lights.</div></li>
+   <div><strong>The board rolls by itself</strong>Tiles slide one square toward the gold lights.</div></li>
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffda52" d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74c-3.6-.76-3.54-.75-3.67-.75-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>
-   <div><strong>You turn it</strong>Tap Spin Left or Spin Right. You get 9 moves.</div></li>
+   <div><strong>You turn it</strong>Tap Spin Left or Spin Right. You get 9 moves. A spin or a flick uses 1.</div></li>
   <li><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#269aff" stroke="#d7f9ff" stroke-width="2"><rect x="3" y="23" width="18" height="18" rx="4"/><rect x="23" y="23" width="18" height="18" rx="4"/><rect x="43" y="23" width="18" height="18" rx="4"/></g><path d="M12 27l5 5-5 5-5-5zM32 27l5 5-5 5-5-5zM52 27l5 5-5 5-5-5z" fill="#fff"/><path d="M3 50h58" stroke="#ffda52" stroke-width="4" stroke-linecap="round"/></svg>
    <div><strong>Line up 3 of a color</strong>From deck 5, a clear gives 1 move back. Moves left at the end are saved, and 9 make a refill.</div></li>
   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 .8v7" fill="none" stroke="#ffda52" stroke-width="3" stroke-linecap="round" opacity=".55"/><path fill="#ffda52" transform="translate(0 1)" d="m18.89 14.75-4.09-2.04c-.28-.14-.58-.21-.89-.21H13v-6c0-.83-.67-1.5-1.5-1.5S10 5.67 10 6.5v10.74l-3.25-.74a.99.99 0 0 0-.92.28l-.83.84 4.54 4.79c.38.38 1.14.59 1.67.59h6.16c1 0 1.84-.73 1.98-1.72l.63-4.46c.12-.85-.32-1.68-1.09-2.07z"/></svg>
-   <div><strong>Spin, spin, flick</strong>Slide on the board, or flick your phone. From deck 4, any 2 spins load 1 flick. The tiles fly that way.</div></li>
+   <div><strong>Spin, spin, flick</strong>From deck 4, any 2 spins load 1 flick. Slide a finger on the board, or flick your phone. The tiles fly that way.</div></li>
  </ul>
  <h2 class="ayn-heading on-decks">DECKS</h2>
  <div id="shellDecks" class="ayn-grid on-decks"></div>
@@ -405,7 +406,7 @@ html{font-size:calc(min(100vw,56.25vh)/36);font-size:calc(min(100vw,56.25dvh)/36
  <p id="labNote" aria-live="polite"></p>
 </div></div>
 <div id="stage">
-<canvas id="game" aria-label="Holy Roly. Clear every tile on all twenty decks. Gold lights climb from the bottom of the side that tiles slide toward. Guide starts on. Press Enter or tap the highlighted move. Use the gear to set Music, Sound FX and Guide. Press G to switch between guided and solo play. Decks one through five refill your ten spins if you run out. Unlimited automatic rolls. Start each deck with 10 board spins. Every three tiles cleared earn one more spin. Line up three tiles of the same color. Swipe, tap Spin Left or Spin Right, or use the arrow keys. Rolls are free. Metal blocks stop tiles. Spin right on Deck one. Spin left on Deck two. On Deck three press Enter to watch the demo. Tap Left then Right before the tiles slide to queue your second spin. H previews the next two rolls. U rewinds an out-of-reach position. S opens Settings. M toggles sound. P pauses. R restarts. Enter retries or advances after a result."></canvas>
+<canvas id="game" aria-label="Holy Roly. Clear every tile on all 20 decks. The board rolls by itself, and tiles slide one square toward the gold lights. Line up 3 tiles of the same color to clear them. Metal blocks stop tiles. You get 9 moves. A spin or a flick uses 1. Rolls are free. Left and Right arrows spin the board. From deck 4, any 2 spins load 1 flick. I, J, K and L flick up, left, down and right. Decks 1 to 4 show you the moves and refill at zero. U rewinds when a deck can no longer be won. R restarts the deck. P pauses. M turns sound on or off. S opens Settings. Enter goes on after a result."></canvas>
 <div id="introButtons" hidden>
  <span id="tourMessage" aria-live="polite"></span>
  <button id="tourNext" type="button" aria-describedby="tourMessage" aria-label="Watch a roll"></button>
@@ -1280,7 +1281,7 @@ function openingTipPrompt(){
  const copy=deckIndex===0?'Spin right to fill the gap.':
    deckIndex===1?'Spin left. The metal blocks stop the tiles.':
    opening?'Tap Left, then Right before the tiles slide.':
-   queued?'The arena spins right after the reds clear.':
+   queued?'The board spins right after the reds clear.':
    guideHold?'Spin right to fill the gap.':
    t<startSlide?'Tap before the tiles slide.':'You can still tap Right.';
  heavy(title,360,934,51,queued?gold:mint,'center',622,ink,3);
@@ -1305,7 +1306,7 @@ function openingTipButtons(){
    coachFooter('');
    rect(43,1181,216,79,24,'#102d47','#587891',2.5);
    label('SKIP TIP',151,1234,37,ice,'TitleBar')
-  }else coachFooter(deckIndex===0?'':deckIndex===1?'Match both colors at once.':first?'Two taps, one per side.':'The arena will wait.')
+  }else coachFooter(deckIndex===0?'':deckIndex===1?'Match both colors at once.':first?'Two taps, one per side.':'The board will wait.')
  }
 }
 function inactiveTurn(side){
@@ -1363,7 +1364,7 @@ function offer(){
 function lossCopy(){
  if(!labClassic())return labStuckText();
  const cost=spinsNeeded(state,dir,heading,score,deckIndex);
- if(Number.isFinite(cost))return 'Need '+cost+' spins. You have '+spinsLeft+'.';
+ if(Number.isFinite(cost))return 'Need '+cost+' moves. You have '+spinsLeft+'.';
  const count=['B','R','Y'].map(c=>state.split(c).length-1);
  const i=count.findIndex(n=>n>0&&n<3);
  if(i>=0)return 'Only '+count[i]+' '+['blue','red','yellow'][i]+(count[i]===1?' tile':' tiles')+' left.';
@@ -1459,7 +1460,8 @@ function lessonButton(x,y,w,title,bright){
 }
 function coachFooter(text,alert=false,undo=false){
  const x=573,y=1223;
- label(text,239,y+10,31,alert?'#ffb09b':ice,'Geo','center',419);
+ label(text,undo?239:360,y+10,31,alert?'#ffb09b':ice,'Geo','center',undo?419:640);
+ if(!undo)return;
  rect(x-108,y-39,216,80,24,'#041529',ink,3);
  rect(x-108,y-42,216,79,24,undo?'#ffcd5f':'#113c52',undo?'#fff2ab':'#59dcce',2.5);
  if(!undo)poly([[492,y-18],[492,y+14],[518,y-2]],mint);
@@ -1487,7 +1489,7 @@ function paintLesson(){
   t<first.at?'WATCH THE TAPS':queuedNow?directionName(second.key).toUpperCase()+' QUEUED':
   k==='.'?'FREE ROLL':'SPIN '+directionName(k).toUpperCase();
  heavy(title,360,quick?934:961,51,mint,'center',624,ink,3);
- if(quick)label(j?'The arena spins right for the blues.':
+ if(quick)label(j?'The board spins right for the blues.':
    queuedNow?'Right is ready for the next roll.':'Tap both before the tiles slide.',360,986,33,ice,'Geo','center',650);
  const shown=queuedNow?second.key:k;
  if(shown==='.'){
@@ -1735,7 +1737,7 @@ function controls(){
    label(resultLabel,339,1092,51,ink,'TitleBar');
    if(lost)turnIcon(510,1074,-1,18,ink,6);
    else chevron(526,1074,1,14,ink,7);
-   label(lost?(labLines[deckIndex]?'Next try, watch the move first.':'Every clear gives 1 move back.'):completed.size+' of '+decks.length+' decks cleared  •  '+solo.size+' solo',360,1211,29,'#c2dff6')
+   label(lost?(labLines[deckIndex]?'Next try, watch the move first.':''):completed.size+' of '+decks.length+' decks cleared',360,1211,29,'#c2dff6')
   });return
  }
  if(finished()||spin&&!action&&score+path.removed===goal){
@@ -1765,7 +1767,7 @@ function controls(){
  }
  let msg=queued?(queued<0?'Left spin queued':'Right spin queued'):!action&&t-lastSpin<.43?'Spinning 90°':labPans()?flickLine():'';
  if(!queued&&!action&&!spin&&score===0&&(rollId<=4||labMode==='pan'))msg=labHint();
- if(!labPans()&&spinsLeft===1&&!queued&&t-lastSpin>.55)msg=decks[deckIndex].practice?'Practice refills your spins at zero.':labMode==='pan'?'One flick left.':'One spin left. Waiting is free.';
+ if(!labPans()&&spinsLeft===1&&!queued&&t-lastSpin>.55)msg=decks[deckIndex].practice?'Practice refills your moves at zero.':labMode==='pan'?'One flick left.':'One spin left. Waiting is free.';
  if(t<refillUntil&&!queued&&!action)msg=decks[deckIndex].practice?'Practice refill. Keep going!':'Refill used. '+sevenRefills+' left.';
  if(action&&action.credited&&!queued)msg='Rolls are free. Only your moves count.';
  if(!queued&&!action&&labWarning())msg=labWarning()[1];
@@ -1775,7 +1777,7 @@ function controls(){
 
 function deckHeader(){
  brand();
- if(!paused&&(!finished()||lesson)){
+ if(!paused&&(lesson||trial||guiding)){
   const col=guiding?mint:ice;
   round(265,76,6,6,col);
   label(lesson?'DEMO':trial?'TRY IT':guiding?'GUIDED':labTests[labMode]?.name||'SOLO',336,87,31,lesson?gold:col,'TitleBar')
@@ -2049,7 +2051,6 @@ function press(e){
    if(x>=455)rewindSafe();else selectDeck(deckIndex);
    return
   }
-  if(x>=455&&(guideHold||offer()?.left<=6||offer()?.risky)){watchDemo();return}
   return
  }
  if(guideHold&&tip.side===0){
@@ -2481,7 +2482,7 @@ function labBest(){
 function labResult(){
  if(labMode!=='mix')return completed.size===decks.length?'All 20 cleared!':score+' tiles  •  '+(usedGuide?'Guided':'Solo');
  const fewest=coilFewest()[deckIndex],moves=n=>n+(n===1?' move':' moves');
- if(usedGuide)return 'Guided  •  Perfect is '+moves(fewest);
+ if(usedGuide)return 'With help  •  Perfect is '+moves(fewest);
  if(labMoved===fewest)return 'PERFECT!  '+moves(labMoved);
  return 'You '+labMoved+'  •  Best '+labBests[deckIndex]+'  •  Perfect '+fewest
 }
@@ -3180,6 +3181,7 @@ function coilSpin(side,now){
  coilTake(coilAfter(coilRun(),side,0));
  if(!coilMoves())return;
  labBuzz(10);coilKick(now+turnTime,{z:-.05,f:3.4,d:10});
+ if(had)labSay('ALREADY LOADED');
  if(coilLoaded()&&!had){coilLoadAt=now+turnTime;labSay('FLICK LOADED');labNote.until=now+1.9;snd('lockR',coilLoadAt,.7);labBuzz([10,60,30])}
 }
 // The far edge kicks up and throws the tiles, so the tray tips the way they fly.
@@ -3429,7 +3431,7 @@ window.addEventListener('keydown',e=>{
  if(k==='s'||k==='escape'){e.preventDefault();openSettings();return}
  if(!paused&&(k==='h'||k==='u')){
   e.preventDefault();openSound();advance(time());
-  if(k==='u')rewindSafe();else watchDemo();
+  if(k==='u')rewindSafe();
   return
  }
  if(e.target===gear&&(k==='enter'||k===' '))return;
