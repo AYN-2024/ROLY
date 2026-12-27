@@ -60,7 +60,8 @@ function mainCarry(){
  }catch{}
 }
 // The charge shows on the board itself: a lit line runs round the rim, half way for each
-// spin, gold on the way and mint when the flick is loaded. It is fixed to the tray, so it
+// spin, dim on the way and bright when the flick is loaded. Gold is for the lights that show
+// where the tiles slide. It is fixed to the tray, so it
 // turns and tips with it. On the side near the player it sits lower, to clear the tray's edge.
 let mainGhost=false;
 function mainRim(){
@@ -70,9 +71,44 @@ function mainRim(){
  const full=coilLoaded(),k=U(full?.5+(coilDown-.7)/2.6:coilDown/1.4);
  if(k<.02)return;
  const h=2.86,at=u=>{const s=u*8*h;return s<=h?[s,h]:s<=3*h?[h,2*h-s]:s<=5*h?[4*h-s,-h]:s<=7*h?[-h,s-6*h]:[s-8*h,h]};
- const pts=[],col=full?mint:gold;
+ const pts=[],col=full?mint:'#2fb7a8';
  for(let i=0;i<=64;i++){const [x,y]=at(i/64*k);pts.push(P(x,y,-.05-.24*U((x*sa+y*ca)/h*.5+.5)))}
  for(const [w,color,a] of [[24,col,.22],[11,col,1],[3.5,'#ffffff',.85]])opacity(a,()=>{
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.strokeStyle=color;c.lineWidth=w;c.stroke()
+ })
+}
+// The flick ready sign, between the board and the buttons. The first spin lights half the
+// word, the second lights all of it and the bulbs run. Lessons and lost boards have words of
+// their own in its place.
+const mainSigned=()=>coilDrawn()&&t<victory&&t<defeat&&!labTeaching&&!mainCounts()&&(!noRoute||!!spin||!!action);
+// 0 to 1, eased with the spin that adds to it.
+const mainCharge=()=>coilLoaded()?U(.5+(coilDown-.7)/2.6):U(coilDown/1.4);
+function mainSign(){
+ if(!mainSigned())return;
+ const k=mainCharge(),full=k>.98,x=360,y=910,w=470,h=82,now=performance.now()/1000,away=t-flickAt,gone=away>=0&&away<.45?1-away/.45:0;
+ // A clear is called out on the sign too.
+ const call=action?coilMatch():'',word=call||(full?'FLICK READY':'FLICK'),lit=call||full,col=call?gold:mint,size=lit?58:54;
+ if(lit)glow(x,y,300,col,.28+.07*sin(now*4));
+ rect(x-w/2,y-h/2+7,w,h,24,'#020e21');
+ rect(x-w/2,y-h/2,w,h,24,grad(y-h/2,y+h/2,'#123350','#071a30'),lit?col:'#446080',3);
+ // Bulbs, evenly round the edge.
+ const n=34,a=w-26,b=h-18,all=2*(a+b);
+ for(let i=0;i<n;i++){
+  let s=i/n*all,p,q;
+  if(s<a){p=-a/2+s;q=-b/2}else if(s<a+b){p=a/2;q=-b/2+s-a}else if(s<2*a+b){p=a/2-(s-a-b);q=b/2}else{p=-a/2;q=b/2-(s-2*a-b)}
+  const run=lit&&(i-floor(now*9))%3===0,on=lit||i/n<k;
+  round(x+p,y+q,run?5.4:4,run?5.4:4,on?run?white:lit?col:'#2fb7a8':'#1c3c58')
+ }
+ scope(()=>{
+  font(size,'TitleBar');c.textAlign='center';c.lineJoin='round';
+  const wide=min(410,c.measureText(word).width);
+  if(!lit){c.fillStyle='#07172f';c.fillText(word,x,y+20,410);c.strokeStyle='#3d5f7c';c.lineWidth=2;c.strokeText(word,x,y+20,410)}
+  // One spin lights the first half of the word.
+  c.beginPath();c.rect(x-w/2,y-h/2,lit||gone?w:w/2-wide/2+wide*k,h);c.clip();
+  if(lit||gone||k>.02){
+   if(!lit&&k<.02)c.globalAlpha*=gone;
+   c.shadowColor=col;c.shadowBlur=(lit?22:10)*scale;c.strokeStyle=lit?col:'#2fb7a8';c.lineWidth=lit?5:3;c.strokeText(word,x,y+20,410);
+   c.shadowBlur=0;c.fillStyle=lit?white:'#bff5ea';c.fillText(word,x,y+20,410)
+  }
  })
 }

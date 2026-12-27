@@ -43,6 +43,13 @@ swap('color:e.color}))}]:[];\n draw();\n','color:e.color}))}]:[];\n mainGhostKic
 // The lesson has its own words for a loaded flick.
 swap(' if(finished())return;\n if(noRoute&&!spin&&!action)return;',' if(finished()||labTeaching)return;\n if(mainCounts()){mainCount();return}\n if(noRoute&&!spin&&!action)return;');
 
+// The flick ready sign, and the words that shared its place.
+swap('success();outOfSpins();deckHeader();','mainSign();success();outOfSpins();deckHeader();');
+swap("labSay('FLICK LOADED');labNote.until=now+1.9;",'');
+swap("const y=labMode==='tilt'?917:960;","const y=mainSigned()?1004:960;");
+swap("heavy('FLICK READY',360,y","heavy('HERE IT COMES',360,y");
+swap('if(t>=victory)return;const text=coilMatch();','if(t>=victory||mainSigned())return;const text=coilMatch();');
+
 // The main game's own saves and sound settings. New players start on deck 1.
 swap("'roly.coil.mixer.v1'","'roly.shell.mixer.v1'");
 swap("progressKey='roly.coil.'+coilSave()+'.v1'","progressKey='roly.main.v1'");
