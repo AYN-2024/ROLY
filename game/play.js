@@ -130,6 +130,8 @@ document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspe
 let busy=false,next=null,shown=0,tell=null,roller=null,flow=0,wish=null,counting=0;
 const best=()=>data.bests[N]||0,mine=()=>data.runs[N];
 const save=()=>{data.runs[N]=G;keep()};
+// The longest chain is noted with the move that makes it, before the save, not when it is drawn.
+const chained=n=>{if(n>1)G.chain=max(G.chain,n)};
 const sit=()=>{tiles=[];G.b.forEach((v,q)=>{if(v>0){const [x,y]=at(q);tiles.push({v,q,x,y,size:1})}})};
 const ended=()=>R.stuck(G.b,N)&&!(G.flips>0&&R.anyFlip(G.b,N));
 const stop=()=>{turn++;flow++;jobs.clear();busy=false;next=roller=wish=null;held=-1};
@@ -182,7 +184,7 @@ async function show(phases,d){
    // The first pops hold for a beat, with the tiles that touch ringed, so the reason is seen.
    const L=data.learn;L.pop=(L.pop||0)+1;if(L.pop<4){if(L.pop<2)say('3 of the same color touch, so they pop.',3,'teach');rings={cells:p.pops.flat(),at:t,till:t+(L.pop<2?.75:.3)};await pause(L.pop<2?.75:.3);rings=null}
    if(L.pop===1&&p.link<2)big={text:'3 OF A COLOR',sub:'TOUCH = POP!',color:'#5ffcdc',at:t,time:1.5};
-   pop(p);if(p.link>1){if(!L.chain){L.chain=1;say('The rest slid on and popped again. That is a chain, it pays x2.',4,'teach')}G.chain=max(G.chain,p.link);big={n:p.link,at:t,time:1};shove=DIR[d].map(x=>x*K*.06*min(4,p.link))}
+   pop(p);if(p.link>1){if(!L.chain){L.chain=1;say('The rest slid on and popped again. That is a chain, it pays x2.',4,'teach')}big={n:p.link,at:t,time:1};shove=DIR[d].map(x=>x*K*.06*min(4,p.link))}
    await tween(p.link>1?.42:.34)
   }
  }
@@ -214,7 +216,7 @@ async function swipe(d){
   if(seen&&!data.learn.catch){data.learn.catch=1;say('Caught it! It stops where you push it.',3,'teach')}
  }
  const was=R.colors(N,G.pushes),kinds=R.colors(N,G.pushes+1),brand=kinds>was,wipe=R.empty(r.b);let got=false;
- G.b=r.b;G.d=d;G.pushes++;G.score+=r.score+wipe*R.clearPrize(N);G.clears+=+wipe;data.seen.push=(data.seen.push||0)+1;G.coming={...arrive(r,d,kinds,brand),links:r.links,brand};
+ chained(r.links);G.b=r.b;G.d=d;G.pushes++;G.score+=r.score+wipe*R.clearPrize(N);G.clears+=+wipe;data.seen.push=(data.seen.push||0)+1;G.coming={...arrive(r,d,kinds,brand),links:r.links,brand};
  if(G.flips<R.HOLD&&++G.load>=R.load(G.earned)){G.load=0;G.earned++;G.flips++;got=true}
  record();save();tip(d);coach();
  await show(r.phases,d);if(wipe)await clear();
@@ -256,7 +258,7 @@ async function roll(){
 }
 // The rules of landing: it may pop, and an empty board pays and gets another tile.
 function land(){
- const e=G.coming,r=R.land(G.b,N,e,e.links);G.coming=null;G.b=r.b;G.score+=r.score;r.wipe=R.empty(r.b);
+ const e=G.coming,r=R.land(G.b,N,e,e.links);G.coming=null;chained(r.links);G.b=r.b;G.score+=r.score;r.wipe=R.empty(r.b);
  if(r.wipe){G.score+=R.clearPrize(N);G.clears++;G.coming={...R.door(r.b,N,e.d,R.colors(N,G.pushes)),links:0}}return r
 }
 async function finish(){
@@ -279,7 +281,7 @@ async function hop(q,d){
  if(roller){wish=[q,d];return}
  const r=R.flip(G.b,N,q,d);if(!r){shove=DIR[d].map(x=>x*K*.04);buzz(5);dirty=true;return}
  busy=true;held=-1;tell=null;const i=tiles.find(i=>i.q===q),hit=tiles.find(i=>i.q===r.to),x0=i.x,y0=i.y,[x,y]=at(r.to),far=hypot(x-x0,y-y0),wipe=R.empty(r.b);
- G.b=r.b;G.flips--;G.score+=r.score+(wipe?R.clearPrize(N):0);if(wipe){G.clears++;G.coming={...R.door(r.b,N,d,R.colors(N,G.pushes)),links:0}}data.seen.flip=1;tally('flip');record();save();coach();
+ chained(r.links);G.b=r.b;G.flips--;G.score+=r.score+(wipe?R.clearPrize(N):0);if(wipe){G.clears++;G.coming={...R.door(r.b,N,d,R.colors(N,G.pushes)),links:0}}data.seen.flip=1;tally('flip');record();save();coach();
  snd('slideR',.5,1.25);i.way=d===2?-1:1;i.q=-8;
  await tween(.34+.03*far,u=>{const s=u**1.25;i.x=x0+(x-x0)*s;i.y=y0+(y-y0)*s;i.up=.3*(1-u)+(.95+.12*far)*sin(pi*u)+.001;i.turn=u<1?u:null});
  i.up=0;i.turn=null;i.q=r.to;hit.q=-9;shove=[0,K*.09];
