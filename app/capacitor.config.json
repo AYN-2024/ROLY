@@ -1,0 +1,13 @@
+{
+  "appId": "com.aynbeirut.roly",
+  "appName": "Holy Roly",
+  "webDir": "www",
+  "backgroundColor": "#041226",
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
