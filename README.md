@@ -2,7 +2,7 @@
 
 [Play Holy Roly](https://ayn-2024.github.io/ROLY/)
 
-Swipe, and every tile slides to the end. 3 or more of a color that touch pop, the rest slide on, and the next pops pay x2, x3, x4. After every push a new tile rolls in from behind it. When the FLIP sign is lit, tap a tile and swipe: it jumps on the next tile and pops it. The run ends when no push can move a tile. Boards are 4x4, 5x5, 6x6 and 7x7, each with its own run and best score.
+Swipe, and every tile slides to the end. 3 or more of a color that touch pop, the rest slide on, and the next pops pay x2, x3, x4. After every push a new tile rolls in from behind it. The controls stay open while it rolls: a swipe takes it from the square it is on, so you can choose where it stops. A run starts with 3 colors and more join as it goes. When the FLIP sign is lit, tap a tile and swipe: it jumps on the next tile and pops it. The run ends when no push can move a tile. Boards are 4x4, 5x5, 6x6 and 7x7, each with its own run and best score.
 
 Progress is saved in this browser on this device.
 
@@ -40,6 +40,7 @@ The shell's screens follow the game's look, never the other way round.
 ## Checking the main game
 
 - `node game/size.js 5` plays 5x5 by script and prints how long runs last. A run has to end on every size, so run it after any change to `SETUP` in `game/rules.js`.
+- Add `?new=1` to the link to see the game as a first-time player. It does not touch the saved runs.
 - `node game/test.cjs 393 780 5 1` plays the page with real touches (needs Playwright). Screenshots go to `/tmp`, or to the folder in `SHOTS`.
 
 ## Player counter
