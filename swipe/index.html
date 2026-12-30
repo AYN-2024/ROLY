@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Holy Roly, swipe to the end</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:TitleBar;src:url(TitleBar.woff)}@font-face{font-family:Geo;src:url(Geo.woff)}
+:root{color-scheme:dark;--p:#0d2a4d;--ink:#f5fbff;--gold:#ffda52;--mint:#5ffcdc}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:radial-gradient(100% 62% at 50% 45%,#107a9c,#0c6084 35%,#0a3c60 58%,#09203e 80%,#061328);color:var(--ink);font:700 18px/1.25 Geo,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;touch-action:none}
+#app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:8px}
+button{font:700 22px/1 TitleBar,Impact,sans-serif;color:inherit;border:0;background:var(--p);border-radius:12px;min-height:46px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #7fd4ff;outline-offset:2px}
+#top{display:flex;gap:6px;align-items:center}h1{flex:1;font:700 30px/1 TitleBar,Impact,sans-serif;margin:0;transform:skew(-7deg);text-shadow:0 3px #071225;white-space:nowrap}
+#top button{min-width:48px;padding:0 10px}#top button.sure{background:var(--gold);color:#1c1500}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#nums{display:flex;justify-content:center;align-items:flex-end;gap:34px;padding-top:12px;text-align:center}
+#nums div{font:700 34px/1 TitleBar,Impact,sans-serif;color:#cfe6f5}#nums div:first-child{font-size:58px;color:var(--gold)}#nums small{display:block;font:700 17px/1 Geo,sans-serif;color:#bbecff;margin-top:3px}
+#stage{flex:1;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%}
+#over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#061328b8;border-radius:18px;text-align:center}#over[hidden]{display:none}
+#over b{font:700 40px/1 TitleBar,Impact,sans-serif}#over strong{font:700 76px/1 TitleBar,Impact,sans-serif;color:var(--gold)}#over button{background:var(--gold);color:#1c1500;font-size:30px;min-height:62px;padding:0 40px;margin-top:8px}
+#say{text-align:center;color:#cfe6f5;min-height:24px;margin:4px 0 8px}
+#sw{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#sw button{min-height:62px;padding:8px 2px 7px;font-size:19px;display:grid;gap:7px;justify-items:center;color:#a9c3d8}
+#sw i{width:38px;height:20px;border-radius:10px;background:#071a33;border:2px solid #46698a;position:relative}#sw i:after{content:'';position:absolute;inset:2px auto 2px 2px;width:12px;border-radius:6px;background:#6f90ad;transition:transform .14s}
+#sw [aria-checked=true]{color:var(--ink);background:#154a72}#sw [aria-checked=true] i{background:var(--gold);border-color:var(--gold)}#sw [aria-checked=true] i:after{background:#1c1500;transform:translateX(18px)}
+@media(max-height:620px){#nums{padding-top:4px}#nums div:first-child{font-size:42px}#nums div{font-size:26px}#sw button{min-height:52px;padding:5px 2px;gap:4px}}
+</style></head><body>
+<div id="app">
+<header id="top"><h1>Holy Roly</h1><button id="new" aria-label="New run"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M18 2v5h-5"/></svg></button><button id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M17 9q2 3 0 6M20 6q4 6 0 12"/></svg></button></header>
+<div id="nums"><div><span id="score">0</span><small>score</small></div><div><span id="best">0</span><small>best</small></div></div>
+<main id="stage"><canvas id="game" aria-label="The board. Swipe or use the arrow keys."></canvas><section id="over" aria-live="polite" hidden><b></b><strong></strong><span></span><button id="go">Again</button></section></main>
+<p id="say" aria-live="polite"></p>
+<nav id="sw" aria-label="Parts of the game"></nav>
+</div>
+<script src="rules.js"></script><script src="art.js"></script><script src="play.js"></script>
+</body></html>
