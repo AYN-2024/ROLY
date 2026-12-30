@@ -1,0 +1,9 @@
+// Makes the link picture, game/preview.jpg, from the game's own tiles. node game/preview.cjs (needs Playwright)
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),root=path.join(__dirname,'..');
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1200,height:630}});
+const f=n=>fs.readFileSync(path.join(root,'game',n)).toString('base64'),code=['rules.js','art.js','play.js'].map(n=>fs.readFileSync(path.join(root,'game',n),'utf8'));
+let html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<link rel="stylesheet"[^>]*>/,()=>'<style>'+fs.readFileSync(path.join(root,'game/shell.css'),'utf8').replace('url(TitleBar.woff)',`url(data:font/woff;base64,${f('TitleBar.woff')})`).replace('url(Geo.woff)',`url(data:font/woff;base64,${f('Geo.woff')})`)+
+`#splash,.ayn-top,#chips,#flip,#coach{display:none!important}#play .ayn-screen{width:640px;max-width:none;margin:0 0 0 540px;padding:10px 0}#logo{position:fixed;z-index:9;left:70px;top:96px;font:700 176px/.95 TitleBar;color:#f5fbff;transform:skew(-7deg);text-shadow:0 8px #071225;text-align:left}#logo b{color:#ffda52}#logo i{font-style:normal;color:#ff746b}#logo p{margin:34px 0 0;font:700 44px/1 TitleBar;color:#5ffcdc;text-shadow:none}</style>`).replace(/<script src[^]*<\/script>/,()=>`<div id="logo">H<b>O</b>L<i>Y</i><br>R<b>O</b>L<i>Y</i><p>Swipe. Pop. Chain.</p></div><script>const tally=()=>{};${code.join('\n')}</script>`);
+await p.setContent(html);await p.evaluate(()=>document.fonts.ready);await p.click('#homePlay',{force:true}).catch(()=>{});await p.waitForTimeout(500);
+await p.evaluate(()=>{const s=__roly;s.data.seen={push:9,flip:1};s.set([1,2,0,0,3, 4,-1,1,2,3, 2,2,0,1,-1, 0,0,4,0,1, 0,3,-1,4,2],{d:0,old:0,score:0,flips:1});});await p.waitForTimeout(900);
+await p.screenshot({path:path.join(__dirname,'preview.jpg'),type:'jpeg',quality:86});await b.close()})()
