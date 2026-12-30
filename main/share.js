@@ -5,7 +5,7 @@
 // label on every step. Opening ?count=off once stops counting on that phone.
 // Nothing is sent until counterCode is the code of a goatcounter.com account, and
 // never from the store apps or a local copy.
-const counterCode='',pageUrl='https://ayn-2024.github.io/ROLY/',tallyKey='roly.tally.main';
+const counterCode='',pageUrl='https://ayn-2024.github.io/ROLY/nine/',tallyKey='roly.tally.main';
 const today=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const tallied=(()=>{
  let saved=null;

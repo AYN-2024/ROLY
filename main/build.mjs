@@ -1,4 +1,4 @@
-// Makes the main page, ../index.html: spin, spin, flick. It is the 2 SPINS version of
+// Makes ../nine/index.html: spin, spin, flick. It was the main page until 30 December 2026. It is the 2 SPINS version of
 // coil/, with the choice of version taken out and a lesson put in.
 // Run from anywhere, last: node max2/build.mjs && node coil/build.mjs && node main/build.mjs
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -148,16 +148,17 @@ swap('The tiles fly that way. From deck 4, up to 2 flicks in a row, then a spin.
 swap('<strong>Slide, or flick your phone</strong>','<strong>Spin, spin, flip</strong>Slide on the board, or flick your phone. ');
 swap('Tap Spin Left or Spin Right, as often as you like. You get 9 moves.','Tap Spin Left or Spin Right. You get 9 moves.');
 
-// Link preview, Share button and player counter. Only the main page has them.
+// Link preview, Share button and player counter.
 const line='Spin, spin, flip. The tiles fly. Line up 3 of a color and clear all 20 decks.';
-const site='https://ayn-2024.github.io/ROLY/';
-swap('<title>Holy Roly</title>',`<title>Holy Roly</title>
+const site='https://ayn-2024.github.io/ROLY/nine/';
+swap('<title>Holy Roly</title>',`<title>Holy Roly, 9 moves</title>
+<meta name="robots" content="noindex">
 <meta name="description" content="${line}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Holy Roly">
 <meta property="og:description" content="${line}">
 <meta property="og:url" content="${site}">
-<meta property="og:image" content="${site}main/preview.jpg">
+<meta property="og:image" content="https://ayn-2024.github.io/ROLY/main/preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">`);
@@ -182,5 +183,5 @@ for(const [from,to] of words)swap(from,to);
 swap('let mainGhost=false;',read('screen.js')+'let mainGhost=false;');
 screen(swap,between);
 swap(between('aria-label="Holy Roly. Clear','"></canvas>'),`aria-label="${spoken}"></canvas>`);
-writeFileSync(at('../index.html'),game);
-console.log(`index.html written, ${(game.length/1e6).toFixed(2)} MB`);
+writeFileSync(at('../nine/index.html'),game);
+console.log(`nine/index.html written, ${(game.length/1e6).toFixed(2)} MB`);
