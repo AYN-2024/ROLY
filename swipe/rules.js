@@ -1,5 +1,5 @@
 // The rules, no drawing. A board is N*N numbers: 0 empty, 1 and up tiles, -1 metal.
-// Directions: 0 right, 1 down, 2 left, 3 up. o = the switches {join,pop,chain,metal,lean}.
+// Directions: 0 right, 1 down, 2 left, 3 up. o = the switches {join,pop,chain,metal,lean,flip}.
 const Rules=(()=>{
  const step=(q,d,N)=>d===0?(q%N<N-1?q+1:-1):d===1?(q+N<N*N?q+N:-1):d===2?(q%N?q-1:-1):(q>=N?q-N:-1);
  const COLORS=4; // tiles in play when Join is off
@@ -44,6 +44,16 @@ const Rules=(()=>{
   const s=push(b,N,d,o.join);if(!s.moves.length)return null;
   const phases=[];return {...settle(b,N,d,o,s,phases,0),phases}
  }
+ // A flip: one tile jumps over empty squares and metal, lands on the next tile that way, and that one pops.
+ const LOAD=15,HOLD=3; // pushes that load one flip, and how many can wait
+ function target(b,N,q,d){let z=q;while((z=step(z,d,N))>=0)if(b[z]>0)return z;return -1}
+ function flip(b,N,q,d,o){
+  const z=target(b,N,q,d);if(z<0||b[q]<1)return null;
+  const a=b.slice(),gain=2*worth(b[z],o),phases=[];a[z]=a[q];a[q]=0;
+  const r=settle(a,N,d,o,{b:a,moves:[],fused:[]},phases,1);
+  return {b:r.b,links:r.links,score:r.score+gain,gain,to:z,phases}
+ }
+ const canFlip=b=>b.filter(v=>v>0).length>1; // checked with target() before a run is ended
  // The new tile. Lean off: it drops on a free square. Lean on: it comes over the high side and rolls to the end.
  function fresh(b,N,d,o,rnd=Math.random,links=0){
   const v=o.join?(rnd()<.9?1:2):1+Math.floor(rnd()*COLORS),free=[...b.keys()].filter(q=>!b[q]);
@@ -67,6 +77,6 @@ const Rules=(()=>{
   for(let k=0;k<2;k++)b=fresh(b,N,-1,o,rnd).b;return b
  }
  const METAL=2;
- return {step,push,groups,swipe,fresh,stuck,begin,METAL,COLORS}
+ return {step,push,groups,swipe,fresh,stuck,begin,METAL,COLORS,target,flip,LOAD,HOLD,anyFlip:(b,N)=>canFlip(b)&&[...b.keys()].some(q=>b[q]>0&&[0,1,2,3].some(d=>target(b,N,q,d)>=0))}
 })();
 if(typeof module!=='undefined')module.exports=Rules;
