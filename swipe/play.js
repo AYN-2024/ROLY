@@ -3,11 +3,13 @@
 const $=s=>document.querySelector(s),stage=$('#stage'),canvas=$('#game'),main=canvas.getContext('2d'),R=Rules,N=4;
 const {PI:pi,sin,cos,max,min,abs,round:near,hypot,floor}=Math,U=x=>max(0,min(1,x));
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+// Six switches. Flip is the one part that is a second move, not a change to the push.
 const PARTS=[['join','Join','Two of the same join into the next one.','Nothing joins. Only threes pop.'],
  ['pop','Pop 3','Three that touch pop.','Threes stay.'],
  ['chain','Chains','After a hit the push goes on, for more points.','One push, one hit.'],
  ['metal','Metal','Two blocks that never move.','No blocks.'],
- ['lean','Lean','The new tile rolls in with your push.','Flat board. The new tile just drops in.']];
+ ['lean','Lean','The new tile rolls in with your push.','Flat board. The new tile just drops in.'],
+ ['flip','Flip','Tap a tile, then swipe. It jumps, lands on the next tile and pops it.','No flips.']];
 // Step on the ladder -> look. After 11 the looks start again, the number keeps counting.
 const LOOK='RBYGVTPOLWK',look=v=>LOOK[(v-1)%LOOK.length];
 
@@ -55,15 +57,20 @@ function drawTray(){
    slab(x,y,.009,dx?g:l,dx?l:g,.05,on?'#ffda52':'#415b7a',on?'#fff39e':'#091d36',1.5)}}
  for(const i of [-1,1])for(const j of [-1,1]){slab(i*m,j*m,.009,.222,.222,.061,'#485f7a','#101c34',2);oval(...P(i*m,j*m,.014),.03*K,.025*K,'#aac7dd')}
 }
-let tiles=[],fx=[],gains=[],big=null;
+let held=-1,tiles=[],fx=[],gains=[],big=null;
 function draw(){
  const now=[...lean,o.lean?G.d:-1,G.over,G.b.map(v=>v<0?1:0).join('')].join();
  if(now!==sheetKey){sheetKey=now;c=under;view=views[1];c.clearRect(0,0,w,h);drawTray();G.b.forEach((v,q)=>v<0&&drawMetal(...at(q)));c=main;view=views[0]}
  c.clearRect(0,0,w,h);c.save();c.translate(...shove);c.drawImage(sheet,0,0,w,h);
- for(const i of [...tiles].sort((a,b)=>a.y-b.y||a.x-b.x)){
-  if(i.size<.02)continue;view.box(i.x,i.y,look(i.v),i.size,0,0,i.flash||0);
+ // The tiles that the lifted one can land on.
+ if(held>=0)for(let d=0;d<4;d++){const z=R.target(G.b,N,held,d);if(z>=0){const [x,y]=at(z);slab(x,y,.006,1.02,1.02,.12,'#5ffcdc66','#5ffcdc',6)}}
+ for(const i of [...tiles].sort((a,b)=>(a.up||0)-(b.up||0)||a.y-b.y||a.x-b.x)){
+  if(i.size<.02)continue;const up=i.up||0,air=up>0;
+  if(air){oval(...P(i.x,i.y,.02),.4*K,.3*K,'#04101f77');const [a,b]=P(i.x,i.y,.15);c.save();c.translate(a,b-up*K);if(i.turn!=null){c.rotate(i.turn*pi*2*i.way);c.scale(1,max(.12,abs(cos(i.turn*pi*2))))}c.translate(-a,-b)}
+  view.box(i.x,i.y,look(i.v),i.size,0,0,i.flash||0);
   if(o.join){const s=i.size,[a,b]=P(i.x,i.y,.3*s),n=''+i.v,f=(n.length>1?.29:.33)*K*s;
-   c.save();c.translate(a,b+(look(i.v)==='R'?.05*K*s:0));c.scale(1,.86);c.font=`700 ${f}px TitleBar,Impact`;c.textAlign='center';c.fillStyle=MatchView.palettes[look(i.v)][4];c.fillText(n,0,f*.36);c.restore()}}
+   c.save();c.translate(a,b+(look(i.v)==='R'?.05*K*s:0));c.scale(1,.86);c.font=`700 ${f}px TitleBar,Impact`;c.textAlign='center';c.fillStyle=MatchView.palettes[look(i.v)][4];c.fillText(n,0,f*.36);c.restore()}
+  if(air)c.restore()}
  MatchView.MatchFX.paint(c,K,(q,z)=>P(...at(q),z),t,fx,false);c.globalAlpha=1;c.restore();
  for(const g of gains){const a=(t-g.at)/.8;if(a<0||a>1)continue;const [x,y]=P(...at(g.q),.5);c.globalAlpha=1-U((a-.55)/.45);c.font=`700 ${.34*K}px TitleBar,Impact`;c.textAlign='center';c.lineWidth=6;c.strokeStyle='#06172c';c.strokeText('+'+g.n,x,y-.45*K*a);c.fillStyle='#fff3c0';c.fillText('+'+g.n,x,y-.45*K*a);c.globalAlpha=1}
  if(big&&t-big.at<.9){const a=max(0,t-big.at),n=big.n,col=['#ffd84d','#ffb02e','#ff8a3c','#ff6a5e','#ff5fa8','#c08bff'][min(5,n-2)],z=min(w*.36,70+16*n),g=.86+.14*min(1,a/.07);
@@ -98,21 +105,22 @@ document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspe
 
 // ---- A run. Every mix of switches keeps its own run and its own best score. ----
 const runs=read('swipe.runs',{}),bests=read('swipe.bests',{});
-o=read('swipe.parts',{join:true,pop:false,chain:false,metal:false,lean:false});
+o=read('swipe.parts',{join:true,pop:false,chain:false,metal:false,lean:false,flip:false});
 const key=()=>PARTS.filter(p=>o[p[0]]).map(p=>p[0]).join('-');
 let busy=false,next=null,shown=0;
 const save=()=>{runs[key()]=G;keep('swipe.runs',runs)};
 const lay=()=>{tiles=[];G.b.forEach((v,q)=>{if(v>0){const [x,y]=at(q);tiles.push({v,q,x,y,size:1})}})};
 function open(anew){
- turn++;jobs.clear();busy=false;next=null;fx=[];gains=[];big=null;const old=runs[key()];
- G=!anew&&old&&!old.over?old:{b:R.begin(N,o),d:-1,score:0,moves:0,chain:0,ms:0,over:false};G.old??=bests[key()]||0;
+ turn++;jobs.clear();busy=false;next=null;held=-1;fx=[];gains=[];big=null;const old=runs[key()];
+ G=!anew&&old&&!old.over?old:{b:R.begin(N,o),d:-1,score:0,moves:0,chain:0,ms:0,over:false};G.old??=bests[key()]||0;G.flips??=1;G.load??=0;
  lay();if(!G.moves)for(const i of tiles){i.size=0;tween(.2,u=>i.size=1-(1-u)**3)}
  tip(G.d);dirty=true;$('#over').hidden=true;save();words(1)
 }
 function words(now){
- if(now)shown=G.score;$('#score').textContent=shown;$('#best').textContent=max(G.old||0,G.score);
+ charge(); if(now)shown=G.score;$('#score').textContent=shown;$('#best').textContent=max(G.old||0,G.score);
  $('#sw').innerHTML=PARTS.map(([k,n])=>`<button role="switch" data-k="${k}" aria-checked="${!!o[k]}">${n}<i></i></button>`).join('');$('#waves').style.display=sound?'':'none'
 }
+function charge(){const e=$('#flips');e.hidden=!o.flip;e.firstChild.textContent=G.flips;e.lastChild.style.setProperty('--k',(G.flips>=R.HOLD?100:G.load/R.LOAD*100)+'%')}
 function count(){const a=shown,b=G.score;if(a===b)return;tween(.25,u=>{shown=near(a+(b-a)*u);$('#score').textContent=shown});$('#best').textContent=max(G.old||0,b)}
 const spring=u=>1+.2*sin(u*pi)*(1-u*.4);
 // Draws what the rules worked out, one phase after the other.
@@ -144,19 +152,47 @@ function pop(p){
  tween(.24,u=>{for(const i of hit){i.flash=.6*U(u*2.2);i.size=u<.4?1+.12*sin(u/.4*pi):max(0,1-((u-.4)/.6)**2)}}).then(()=>tiles=tiles.filter(i=>!hit.includes(i)))
 }
 async function swipe(d){
- if(G.over)return;if(busy){next=d;return}
+ if(G.over)return;if(busy){next=d;return}if(held>=0)return hop(held,d);
  const r=R.swipe(G.b,N,d,o);
  if(!r){shove=DIR[d].map((x,k)=>x*K*(k?.05:.07));buzz(5);dirty=true;return}
  busy=true;const my=turn,f=R.fresh(r.b,N,d,o,Math.random,r.links);
  // Counted and saved at once, so leaving in the middle loses nothing.
  let end=f.b;const more=[];while(end.every(v=>v<1)){const e=R.fresh(end,N,-1,{...o,lean:false});more.push(e);end=e.b}
  G.ms+=min(20000,Date.now()-(swipe.at||Date.now()));swipe.at=Date.now();
- G.b=end;G.d=d;G.score+=r.score+f.score;G.moves++;G.over=R.stuck(end,N,o);const done=G.over,k=key();tip(d);
- if((bests[k]||0)<G.score){bests[k]=G.score;keep('swipe.bests',bests)}save();G.over=false;
+ G.b=end;G.d=d;G.score+=r.score+f.score;G.moves++;if(o.flip&&G.flips<R.HOLD&&++G.load>=R.LOAD){G.load=0;G.flips++}G.over=ended();const done=G.over,k=key();tip(d);
+ if((bests[k]||0)<G.score){bests[k]=G.score;keep('swipe.bests',bests)}save();G.over=false;charge();
  await show(r.phases,d);if(my!==turn)return;
  for(const e of [f,...more])await enter(e,d);if(my!==turn)return;
  count();
- busy=false;if(done)return finish();if(next!=null){const n=next;next=null;swipe(n)}
+ busy=false;if(done)return finish();if(o.flip&&R.stuck(G.b,N,o))$('#say').textContent='No push left. Tap a tile and flip.';if(next!=null){const n=next;next=null;swipe(n)}
+}
+const ended=()=>R.stuck(G.b,N,o)&&!(o.flip&&G.flips>0&&R.anyFlip(G.b,N));
+// ---- The flip ----
+function lift(q){
+ const i=tiles.find(i=>i.q===held);if(i){const my=turn,a=i.up||0;tween(.08,u=>i.up=a*(1-u))}
+ held=q;if(q<0){dirty=true;return}const k=tiles.find(i=>i.q===q);snd('pin1',.6);buzz(8);tween(.1,u=>k.up=.3*u)
+}
+async function hop(q,d){
+ const r=R.flip(G.b,N,q,d,o);if(!r){shove=DIR[d].map(x=>x*K*.04);buzz(5);dirty=true;return}
+ busy=true;held=-1;const my=turn,i=tiles.find(i=>i.q===q),hit=tiles.find(i=>i.q===r.to),x0=i.x,y0=i.y,[x,y]=at(r.to),far=hypot(x-x0,y-y0);
+ G.b=r.b;G.flips--;G.score+=r.score;G.chain=max(G.chain,r.links>1?r.links:0);while(G.b.every(v=>v<1))G.b=R.fresh(G.b,N,-1,{...o,lean:false}).b;
+ G.over=ended();const done=G.over,k=key();if((bests[k]||0)<G.score){bests[k]=G.score;keep('swipe.bests',bests)}save();G.over=false;charge();$('#say').textContent='';
+ snd('slideR',.5,1.25);i.way=d===2?-1:1;i.q=-8;
+ await tween(.34+.03*far,u=>{const s=u**1.25;i.x=x0+(x-x0)*s;i.y=y0+(y-y0)*s;i.up=.3*(1-u)+(.95+.12*far)*sin(pi*u)+.001;i.turn=u<1?u:null});
+ i.up=0;i.turn=null;i.q=r.to;hit.q=-9;shove=[0,K*.09];
+ fx.push({at:t,matches:[],cells:[{q:r.to,color:look(hit.v)}]});gains.push({q:r.to,n:r.gain,at:t+.05});snd('match2',.85);snd('landR',.8);buzz([22,20,40]);
+ tween(.1,u=>hit.size=1-u).then(()=>tiles=tiles.filter(z=>z!==hit));
+ await tween(.2,u=>i.size=1+.22*sin(u*pi)*(1-u*.5));i.size=1;
+ await show(r.phases,d);if(my!==turn)return;
+ if(tiles.filter(z=>z.q>=0).length!==G.b.filter(v=>v>0).length)lay();
+ count();busy=false;dirty=true;if(done)return finish();if(next!=null){const n=next;next=null;swipe(n)}
+}
+// The square under the finger, or -1.
+function cell(x,y){const b=canvas.getBoundingClientRect();let best=-1,far=.6*K;for(let q=0;q<N*N;q++){const [a,c]=P(...at(q),.14),s=hypot(a+b.left-x,(c+b.top-y)/.8);if(s<far){far=s;best=q}}return best}
+function tap(x,y){
+ if(!o.flip||busy||G.over)return;const q=cell(x,y);
+ if(held>=0){for(let d=0;d<4;d++)if(q>=0&&R.target(G.b,N,held,d)===q)return hop(held,d);if(q===held||q<0||G.b[q]<1)return lift(-1)}
+ if(q<0||G.b[q]<1)return;if(!G.flips){$('#say').textContent='No flip yet. Keep pushing to load one.';buzz(5);return}lift(q)
 }
 async function enter(f,d){
  const [x,y]=at(f.to),i={v:f.v,q:f.to,x,y,size:1};
@@ -181,7 +217,7 @@ addEventListener('pointermove',e=>{
  if(!hand||hand.done||e.pointerId!==hand.id)return;const x=e.clientX-hand.x,y=e.clientY-hand.y;if(hypot(x,y)<22)return;
  hand.done=true;openSound();swipe(abs(x)>abs(y)?(x>0?0:2):(y>0?1:3))
 });
-for(const k of ['pointerup','pointercancel'])addEventListener(k,e=>{if(hand&&e.pointerId===hand.id)hand=null});
+addEventListener('pointerup',e=>{if(hand&&e.pointerId===hand.id){const h=hand;hand=null;if(!h.done)tap(h.x,h.y)}});addEventListener('pointercancel',e=>{if(hand&&e.pointerId===hand.id)hand=null});
 addEventListener('keydown',e=>{const d=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(e.key);if(d>=0){e.preventDefault();openSound();swipe(d)}});
 let sure;const calm=()=>{clearTimeout(sure);sure=0;const b=$('#new');b.classList.remove('sure');if(b.dataset.i)b.innerHTML=b.dataset.i};
 document.addEventListener('click',e=>{
@@ -206,5 +242,5 @@ async function send(){
 window.claude?.use?.('db').then(x=>{db=x;send()}).catch(()=>{});
 
 open();size();new ResizeObserver(size).observe(stage);document.fonts?.ready.then(()=>dirty=true);requestAnimationFrame(frame);
-window.__swipe={get G(){return G},get tiles(){return tiles},get busy(){return busy},get o(){return o},set(b,x={}){turn++;jobs.clear();busy=false;Object.assign(G,{b,over:false},x);lay();dirty=true}}
+window.__swipe={get G(){return G},get tiles(){return tiles},get busy(){return busy},get o(){return o},get held(){return held},P,at,set(b,x={}){turn++;jobs.clear();busy=false;held=-1;Object.assign(G,{b,over:false},x);lay();dirty=true}}
 }
