@@ -2,16 +2,17 @@
 {
 const $=s=>document.querySelector(s),stage=$('#stage'),canvas=$('#game'),main=canvas.getContext('2d'),R=Rules,SIZES=[4,5,6,7];
 const {PI:pi,sin,cos,max,min,abs,round:near,hypot,floor}=Math,U=x=>max(0,min(1,x));
-const SAVE='roly.push.v1',data=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))||{}}catch{return {}}})();
-data.runs??={};data.bests??={};data.seen??={};data.mix??={music:100,sfx:100,musicOn:true,sfxOn:true};
-const keep=()=>{try{localStorage.setItem(SAVE,JSON.stringify(data))}catch{}};
+const SAVE='roly.push.v1',NEW=/[?&]new\b/.test(location.search),data=(()=>{try{if(NEW)return {};return JSON.parse(localStorage.getItem(SAVE))||{}}catch{return {}}})();
+data.runs??={};data.bests??={};data.seen??={};data.learn??={};data.mix??={music:100,sfx:100,musicOn:true,sfxOn:true};
+// ?new=1 plays as somebody who has never opened the game, and leaves the real saves alone.
+const keep=()=>{try{if(!NEW)localStorage.setItem(SAVE,JSON.stringify(data))}catch{}};
 const LOOK='RBYGVTPOLW',look=v=>LOOK[(v-1)%LOOK.length];
 let N=SIZES.includes(data.size)?data.size:5;
 
 // ---- The board, seen through the game's own camera ----
 // The tray is painted once on a sheet of its own and reused until it tips.
 const sheet=document.createElement('canvas'),under=sheet.getContext('2d');let c=main,views,sheetKey='';
-let w=1,h=1,K=60,cx=0,cy=0,t=0,lean=[0,0],leanTo=[0,0],shove=[0,0],view,dirty=true,G,held=-1,tiles=[],fx=[],gains=[],big=null,gate=null,still=0;
+let w=1,h=1,K=60,cx=0,cy=0,t=0,lean=[0,0],leanTo=[0,0],shove=[0,0],view,dirty=true,G,held=-1,tiles=[],fx=[],gains=[],big=null,gate=null,rings=null,still=0;
 const grad=(a,b,...k)=>{const g=c.createLinearGradient(0,a,0,b);k.forEach((v,i)=>g.addColorStop(i/(k.length-1),v));return g};
 const style=(f,s,l)=>{if(f){c.fillStyle=f;c.fill()}if(s&&l){c.strokeStyle=s;c.lineWidth=l;c.stroke()}};
 const poly=(p,f,s,l)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();style(f,s,l)};
@@ -37,7 +38,7 @@ function drawMetal(x,y){
  slab(x,y,.12,.9,.87,.08,grad(top,top+K,'#617d94','#3c566d','#30475e'),'#142c43',2);slab(x,y,.124,.8,.76,.066,null,'#92adc47a',1.7);
  for(const i of [-1,1])for(const j of [-1,1]){const [a,b]=P(x+i*.29,y+j*.27,.13);oval(a,b,.06*K,.05*K,'#12263a','#7893aa',1);oval(a,b-.5,.032*K,.028*K,'#8aa3b7')}
 }
-const free=()=>G.b.filter(v=>!v).length,low=()=>free()<=max(3,N-2);
+const free=()=>G.b.filter(v=>!v).length-(G.coming?1:0),low=()=>free()<=max(3,N-2);
 function drawTray(){
  const e=N-5,m=N/2+.11,u=(N-1)/2,red=low()||G.over;
  for(let k=5;k;k--){c.save();c.translate(0,.1*K);slab(0,0,-.37,5.44+e+k*.085,5.44+e+k*.085,.14+k*.05,'#0313231f');c.restore()}
@@ -59,10 +60,12 @@ function draw(){
  if(now!==sheetKey){sheetKey=now;c=under;view=views[1];c.clearRect(0,0,w,h);drawTray();G.b.forEach((v,q)=>v<0&&drawMetal(...at(q)));c=main;view=views[0]}
  c.clearRect(0,0,w,h);c.save();c.translate(...shove);c.drawImage(sheet,0,0,w,h);
  // The door a new tile comes through opens in mint, at the edge behind the push.
- if(gate){const a=U((t-gate.at)/.12)*(1-U((t-gate.at-.4)/.25)),[dx,dy]=DIR[gate.d],[x,y]=at(gate.q),X=x-dx*.62,Y=y-dy*.62;c.globalAlpha=a;
+ if(gate){const a=U((t-gate.at)/.12)*(1-U((t-gate.at-gate.open)/.25)),[dx,dy]=DIR[gate.d],[x,y]=at(gate.q),X=x-dx*.62,Y=y-dy*.62;c.globalAlpha=a;
   slab(X,Y,.012,dx?.3:1,dx?1:.3,.09,'#5ffcdc','#d9fff7',3);
   for(const k of [.16,.42]){const o=P(x-dx*k,y-dy*k,.01),l=P(x-dx*(k+.14)-dy*.2,y-dy*(k+.14)+dx*.2,.01),r=P(x-dx*(k+.14)+dy*.2,y-dy*(k+.14)-dx*.2,.01);c.beginPath();c.moveTo(...l);c.lineTo(...o);c.lineTo(...r);c.strokeStyle='#5ffcdc';c.lineWidth=.08*K;c.stroke()}
   c.globalAlpha=1}
+ // Where the tile rolling in will stop if nobody pushes.
+ if(roller?.e.rolled){const [x,y]=at(roller.e.path.at(-1));slab(x,y,.006,.9,.9,.12,'#5ffcdc22','#5ffcdcaa',3)}
  // The tiles that the lifted one can land on.
  if(held>=0)for(let d=0;d<4;d++){const z=R.target(G.b,N,held,d);if(z>=0){const [x,y]=at(z);slab(x,y,.006,1.02,1.02,.12,'#5ffcdc66','#5ffcdc',6)}}
  for(const i of [...tiles].sort((a,b)=>(a.up||0)-(b.up||0)||a.y-b.y||a.x-b.x)){
@@ -70,6 +73,7 @@ function draw(){
   if(up>0){oval(...P(i.x,i.y,.02),.4*K,.3*K,'#04101f77');const [a,b]=P(i.x,i.y,.15);c.save();c.translate(a,b-up*K);if(i.turn!=null){c.rotate(i.turn*pi*2*i.way);c.scale(1,max(.12,abs(cos(i.turn*pi*2))))}c.translate(-a,-b)}
   view.box(i.x,i.y,look(i.v),i.size,0,0,i.flash||0);if(up>0)c.restore();c.globalAlpha=1
  }
+ {const m=rings?rings.cells:G.first&&!G.pushes&&!busy?[...G.b.keys()].filter(q=>G.b[q]===1):[],k=.5+.5*sin(t*7);for(const q of m){const [x,y]=at(q);slab(x,y,.3,1.02+.07*k,1.02+.07*k,.16,null,'#ffffff',5)}}
  MatchView.MatchFX.paint(c,K,(q,z)=>P(...at(q),z),t,fx,false);c.globalAlpha=1;c.restore();
  for(const g of gains){const a=(t-g.at)/.8;if(a<0||a>1)continue;const [x,y]=P(...at(g.q),.5);c.globalAlpha=1-U((a-.55)/.45);word('+'+g.n,x,y-.45*K*a,max(20,.34*K),'#fff3c0');c.globalAlpha=1}
  if(big&&t-big.at<big.time){const a=max(0,t-big.at),n=big.n,col=big.color||['#ffd84d','#ffb02e','#ff8a3c','#ff6a5e','#ff5fa8','#c08bff'][min(5,n-2)],g=.8+.2*min(1,a/.08)+(a<.3?.12*sin(a*21)*(1-a/.3):0);
@@ -77,12 +81,14 @@ function draw(){
   if(big.n){word('CHAIN',0,-z*.42,z*.46,'#f5fbff',8);word('x'+n,0,z*.62,z*1.15,col,10)}else{word(big.text,0,0,min(w*.15,64),col,10);if(big.sub)word(big.sub,0,w*.13,min(w*.11,46),'#fff3c0',8)}c.restore()}
  if(lesson())drawHand((t-still-.5)%2.6)
 }
-// A fingertip shows the first push and the first flip, until the player has done them.
-const lesson=()=>!busy&&!G.over&&!hand&&t-still>.5&&(!data.seen.push||flipLesson()&&held<0);
-const flipLesson=()=>data.seen.push>=6&&!data.seen.flip&&G.flips>0;
+// A fingertip shows the first push and the first flip, until the player has done them. In the first
+// pushes it also comes back when the player stops, and shows a push that pops.
+const lesson=()=>!busy&&!roller&&!G.over&&!hand&&(!data.seen.push?t-still>.5:flipLesson()?held<0&&t-still>.5:data.seen.push<START&&t-still>2.5&&popWay()>=0);
+const flipLesson=()=>data.seen.push>=START&&!data.seen.flip&&G.flips>0;
+const START=8,popWay=(b=G.b)=>[0,1,2,3].findIndex(d=>R.push(b,N,d)?.links);
 function firstFlip(){for(const d of [0,2,1,3])for(const q of G.b.keys())if(G.b[q]>0){const z=R.target(G.b,N,q,d);if(z>=0)return [q,z]}return null}
 function drawHand(a){
- let A=[-1.1,0],B=[1.1,0],tap=0;if(data.seen.push){const f=firstFlip();if(!f)return;A=at(f[0]);B=at(f[1]);tap=1}
+ const D=DIR[max(0,popWay())];let A=D.map(x=>-1.1*x),B=D.map(x=>1.1*x),tap=0;if(flipLesson()){const f=firstFlip();if(!f)return;A=at(f[0]);B=at(f[1]);tap=1}
  const s=U((a-(tap?1:.6))/.7),u=s*s*(3-2*s),[x,y]=P(A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u,.3),down=tap?a>.35&&a<.6||a>.9&&a<1.8:a>.35&&a<1.5;
  c.globalAlpha=U(a/.25)*(1-U((a-2)/.3));if(down)oval(x,y,.5*K,.5*K,null,'#ffffffaa',3);const r=.3*K*(down?.86:1);oval(x,y,r,r,'#fff5e8dd','#06172c',2.5);c.globalAlpha=1
 }
@@ -92,12 +98,14 @@ const jobs=new Set();let turn=0,last=0;
 const tween=(secs,fn)=>new Promise(ok=>{const my=turn,from=t;jobs.add(()=>{if(my!==turn)return true;const u=U((t-from)/secs);fn?.(u);if(u<1)return false;ok();return true})});
 function frame(now){
  requestAnimationFrame(frame);const dt=min(.05,(now-last)/1000||0);last=now;if($('#play').hidden||$('#settings').open)return;t+=dt;
- let live=jobs.size>0||fx.length||gains.length||big||gate||lesson();
+ let live=jobs.size>0||fx.length||gains.length||big||gate||rings||roller||lesson();
  for(const j of [...jobs])if(j())jobs.delete(j);
  const r=1-Math.exp(-dt*15);for(const k of [0,1]){const a=leanTo[k]-lean[k];if(abs(a)>.0004){lean[k]+=a*r;live=true}else lean[k]=leanTo[k];if(abs(shove[k])>.05){shove[k]*=Math.exp(-dt*18);live=true}else shove[k]=0}
- fx=fx.filter(e=>t-e.at<1);gains=gains.filter(e=>t-e.at<.8);if(big&&t-big.at>big.time)big=null;if(gate&&t-gate.at>.7)gate=null;
+ fx=fx.filter(e=>t-e.at<1);gains=gains.filter(e=>t-e.at<.8);if(big&&t-big.at>big.time)big=null;if(gate&&t-gate.at>gate.open+.3)gate=null;if(rings&&t>rings.till)rings=null;
  if(live||dirty){dirty=false;draw()}
 }
+// A beat to look at something. A swipe that is waiting cuts it short.
+const pause=secs=>new Promise(ok=>{const my=turn,from=t;jobs.add(()=>{if(my!==turn)return true;if(t-from<secs&&next==null)return false;ok();return true})});
 const tip=d=>leanTo=d<0?[0,0]:DIR[d].map(x=>x*.12);
 
 // ---- Sound: the game's own ----
@@ -117,16 +125,29 @@ const buzz=x=>{try{navigator.vibrate?.(x)}catch{}};
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume().catch(()=>{})});
 
 // ---- A run. Every board size keeps its own run and its own best score. ----
-let busy=false,next=null,shown=0,tell=null;
+// busy: tiles are sliding or popping, a swipe waits in `next`. roller: the new tile is on its way in,
+// and a swipe catches it on the square it is on. wish: a flip that waits until that tile has landed.
+let busy=false,next=null,shown=0,tell=null,roller=null,flow=0,wish=null,counting=0;
 const best=()=>data.bests[N]||0,mine=()=>data.runs[N];
 const save=()=>{data.runs[N]=G;keep()};
 const sit=()=>{tiles=[];G.b.forEach((v,q)=>{if(v>0){const [x,y]=at(q);tiles.push({v,q,x,y,size:1})}})};
 const ended=()=>R.stuck(G.b,N)&&!(G.flips>0&&R.anyFlip(G.b,N));
+const stop=()=>{turn++;flow++;jobs.clear();busy=false;next=roller=wish=null;held=-1};
+// The very first board: 3 reds on a slant, with their rows and columns kept clear, so they meet and
+// pop whichever way it is pushed. That leaves room for less metal than in later runs.
+function first(){
+ const pick=a=>a.splice(floor(Math.random()*a.length),1)[0],r=floor(Math.random()*(N-2)),l=floor(Math.random()*(N-2)),way=Math.random()<.5,b=Array(N*N).fill(0);
+ for(let i=0;i<3;i++)b[(r+i)*N+l+(way?i:2-i)]=1;
+ const rest=[...b.keys()].filter(q=>(floor(q/N)<r||floor(q/N)>r+2)&&(q%N<l||q%N>l+2)),edge=x=>x===0||x===N-1,room=rest.filter(q=>!(edge(q%N)&&edge(floor(q/N))));
+ for(let k=0;k<R.SETUP[N].metal&&room.length;){const q=pick(room);if([0,1,2,3].every(d=>{const w=R.step(q,d,N);return w<0||b[w]>=0})){b[q]=-1;k++}}
+ const open=rest.filter(q=>!b[q]);for(let i=0;i<N-3&&open.length;i++)b[pick(open)]=2+i%2;return b
+}
 function deal(anew){
- turn++;jobs.clear();busy=false;next=null;held=-1;fx=[];gains=[];big=gate=tell=null;const old=mine();
- G=!anew&&old&&!old.over?old:{b:R.begin(N),d:-1,score:0,pushes:0,chain:0,clears:0,flips:1,load:0,earned:0,over:false,old:best()};
+ stop();fx=[];gains=[];big=gate=rings=tell=null;const old=mine(),start=!data.seen.push&&first();
+ G=!anew&&old&&!old.over?old:{b:start||R.begin(N),first:!!start,d:-1,score:0,pushes:0,chain:0,clears:0,flips:1,load:0,earned:0,over:false,old:best()};
+ while(G.coming)land();
  sit();if(!G.pushes)for(const i of tiles){i.size=0;tween(.2,u=>i.size=1-(1-u)**3)}
- lean=[0,0];tip(G.d);still=t;dirty=true;shown=G.score;$('#over').hidden=true;save();panel()
+ lean=[0,0];tip(G.d);still=t;dirty=true;shown=G.score;$('#over').hidden=true;record();save();panel();if(ended())finish()
 }
 // Everything around the board: score, room left, the flip sign and one line of words.
 function say(text,secs=2.6,tone=''){tell={text,tone,till:Date.now()+secs*1000};clearTimeout(say.t);say.t=setTimeout(coach,secs*1000+30);coach()}
@@ -134,13 +155,12 @@ function coach(){
  const n=free(),s=data.seen,e=$('#coach');let x='',tone='';
  if(G.over);
  else if(held>=0)x='Swipe toward a lit tile. You land on it and it pops.';
- else if(!busy&&R.stuck(G.b,N))x='No push left. Flip a tile to stay alive.',tone='warn';
+ else if(!busy&&!roller&&R.stuck(G.b,N))x='No push left. Flip a tile to stay alive.',tone='warn';
  else if(tell&&Date.now()<tell.till){x=tell.text;tone=tell.tone}
- else if(low()&&G.pushes)x=n?(n===1?'1 square':n+' squares')+' free. When no tile can move, the run ends.':'Board full. Find a push that moves.',tone='warn';
- else if(!s.push)x='Swipe. Every tile slides to the end.';
- else if(s.push<3)x='A new tile rolls in from behind your push. The spot is luck.';
- else if(s.push<6)x='3 or more of a color that touch pop.';
- else if(flipLesson())x='Flip ready. Tap a tile, then swipe.';
+ else if(!s.push)x='Swipe any way. Make 3 of a color touch.',tone='teach';
+ else if(low()&&G.pushes)x=n>0?(n===1?'1 square':n+' squares')+' free. When no tile can move, the run ends.':'Board full. Find a push that moves.',tone='warn';
+ else if(flipLesson())x='Flip ready. Tap a tile, then swipe.',tone='teach';
+ else if(s.push<START)x='Push so that 3 of a color touch.',tone='teach';
  e.textContent=x;e.className=tone
 }
 function panel(){
@@ -149,7 +169,7 @@ function panel(){
  const f=$('#flip'),on=G.flips>0,goal=R.load(G.earned),left=goal-G.load;f.classList.toggle('on',on);f.style.setProperty('--k',(G.flips>=R.HOLD?100:100*G.load/goal)+'%');
  f.children[1].textContent=on?'FLIP READY':'FLIP IN '+left+(left===1?' PUSH':' PUSHES');f.children[2].textContent=G.flips;coach()
 }
-function count(){const a=shown,b=G.score;panel();if(a===b)return;const e=$('#sc');e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');tween(.25,u=>{shown=near(a+(b-a)*u);e.textContent=shown})}
+function count(){const a=shown,b=G.score;panel();if(a===b)return;const e=$('#sc');e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');const my=++counting;tween(.25,u=>{if(my!==counting)return;shown=near(a+(b-a)*u);e.textContent=shown})}
 function record(){if(G.score>best())data.bests[N]=G.score}
 async function show(phases,d){
  for(const [n,p] of phases.entries()){
@@ -159,7 +179,10 @@ async function show(phases,d){
    await tween(n?.14:.13,u=>{const k=u**1.7;for(const g of goes){g.i.x=g.x0+(g.x-g.x0)*k;g.i.y=g.y0+(g.y-g.y0)*k}});
    for(const g of goes)g.i.q=g.b;snd('landR',.55);buzz(8);shove=DIR[d].map((x,k)=>x*K*(k?.035:.05))
   }else{
-   pop(p);if(p.link>1){G.chain=max(G.chain,p.link);big={n:p.link,at:t,time:1};shove=DIR[d].map(x=>x*K*.06*min(4,p.link))}
+   // The first pops hold for a beat, with the tiles that touch ringed, so the reason is seen.
+   const L=data.learn;L.pop=(L.pop||0)+1;if(L.pop<4){if(L.pop<2)say('3 of the same color touch, so they pop.',3,'teach');rings={cells:p.pops.flat(),at:t,till:t+(L.pop<2?.75:.3)};await pause(L.pop<2?.75:.3);rings=null}
+   if(L.pop===1&&p.link<2)big={text:'3 OF A COLOR',sub:'TOUCH = POP!',color:'#5ffcdc',at:t,time:1.5};
+   pop(p);if(p.link>1){if(!L.chain){L.chain=1;say('The rest slid on and popped again. That is a chain, it pays x2.',4,'teach')}G.chain=max(G.chain,p.link);big={n:p.link,at:t,time:1};shove=DIR[d].map(x=>x*K*.06*min(4,p.link))}
    await tween(p.link>1?.42:.34)
   }
  }
@@ -176,34 +199,65 @@ async function clear(){
  const prize=R.clearPrize(N);big={text:'BOARD CLEAR!',sub:'+'+prize,color:'#5ffcdc',at:t,time:1.7};snd('win',.9);buzz([30,40,60,40,90]);
  fx.push({at:t+.05,matches:[],cells:[...G.b.keys()].filter(q=>G.b[q]>=0&&(q+floor(q/N))%2===0).map((q,i)=>({q,color:LOOK[i%4]}))});await tween(.75)
 }
+// A push. While the new tile rolls in, the push takes it from the square it is on.
 async function swipe(d){
  if(!G||G.over)return;if(busy){next=d;return}if(held>=0)return hop(held,d);
- const r=R.push(G.b,N,d);
- if(!r){shove=DIR[d].map((x,k)=>x*K*(k?.05:.07));buzz(5);dirty=true;return}
+ let b=G.b,q=-1;
+ if(roller){const e=roller.e;if(e.rolled&&d===e.d)return;q=e.path[roller.k];b=R.put(b,q,e.v)}
+ const r=R.push(b,N,d);
+ if(!r){if(roller){next=d;roller.rush=true;return}shove=DIR[d].map((x,k)=>x*K*(k?.05:.07));buzz(5);dirty=true;return}
  // Worked out and saved at once, so leaving in the middle loses nothing. The drawing follows.
- busy=true;const my=turn,was=R.colors(N,G.pushes),kinds=R.colors(N,G.pushes+1),brand=kinds>was,wipe=R.empty(r.b),in1=R.enter(r.b,N,d,kinds,Math.random,r.links,brand?kinds:0),comes=[in1];let b=in1.b;
- const wipe2=R.empty(b);while(R.empty(b)){const e=R.enter(b,N,d,kinds);comes.push(e);b=e.b}
- let got=false;G.b=b;G.d=d;G.pushes++;G.score+=r.score+in1.score+(wipe+wipe2)*R.clearPrize(N);G.clears+=wipe+wipe2;data.seen.push=(data.seen.push||0)+1;
+ busy=true;next=null;
+ if(roller){ // Caught.
+  const i=roller.i,x0=i.x,y0=i.y,[x,y]=at(q),seen=t-roller.at>.15;flow++;roller=null;gate=null;i.q=q;i.up=0;i.size=1;tween(.3,u=>i.flash=.7*(1-u));if(seen)buzz(12);
+  if(!r.phases[0].moves.some(m=>m[0]===q))tween(.08,u=>{i.x=x0+(x-x0)*u;i.y=y0+(y-y0)*u});
+  if(seen&&!data.learn.catch){data.learn.catch=1;say('Caught it! It stops where you push it.',3,'teach')}
+ }
+ const was=R.colors(N,G.pushes),kinds=R.colors(N,G.pushes+1),brand=kinds>was,wipe=R.empty(r.b);let got=false;
+ G.b=r.b;G.d=d;G.pushes++;G.score+=r.score+wipe*R.clearPrize(N);G.clears+=+wipe;data.seen.push=(data.seen.push||0)+1;G.coming={...arrive(r,d,kinds,brand),links:r.links,brand};
  if(G.flips<R.HOLD&&++G.load>=R.load(G.earned)){G.load=0;G.earned++;G.flips++;got=true}
- const end=ended(),had=G.old>0&&shown>G.old;G.over=end;record();save();G.over=false;tip(d);coach();
- await show(r.phases,d);if(my!==turn)return;if(wipe){await clear();if(my!==turn)return}
- for(const [n,e] of comes.entries()){await roll(e,d,brand&&!n);if(my!==turn)return;if(!n&&wipe2){await clear();if(my!==turn)return}}
+ record();save();tip(d);coach();
+ await show(r.phases,d);if(wipe)await clear();
  if(got){const f=$('#flip');f.classList.remove('new');void f.offsetWidth;f.classList.add('new');snd('pin4',.8);buzz([10,30,20]);say('Flip ready. Tap a tile, then swipe.')}
  if(brand)say('A new color joins. It gets harder from here.',3);
- if(!had&&G.old>0&&G.score>G.old)say('New best! Keep going.',3,'win');
- rest(end)
+ count();roll()
+}
+// The tile that comes in is luck. Only in a new player's first pushes it is one that leaves a pop to make.
+function arrive(r,d,kinds,brand){
+ const one=()=>R.door(r.b,N,d,kinds,Math.random,brand?kinds:0);let e=one();
+ if(data.seen.push<=START)for(let k=0;k<60;k++){const x=one(),l=R.land(r.b,N,x);if(!l.phases.length&&popWay(l.b)>=0){e=x;break}}
+ return e
 }
 function rest(end){
- busy=false;still=t;count();if(end)return finish();if(next!=null){const n=next;next=null;swipe(n)}
+ busy=false;still=t;count();if(G.old>0&&G.score>G.old&&!G.told){G.told=true;say('New best! Keep going.',3,'win')}if(end)return finish();
+ if(wish){const [q,d]=wish;wish=null;if(held===q)return hop(q,d)}
+ if(next!=null){const n=next;next=null;swipe(n)}
 }
-async function roll(e,d,brand){
- const [x,y]=at(e.to),i={v:e.v,q:e.to,x,y,size:1};
- if(e.rolled){ // It waits a moment outside the edge, then rolls all the way down.
-  const [a,b]=at(e.from),X=a-DIR[d][0]*1.15,Y=b-DIR[d][1]*1.15,quick=next!=null;Object.assign(i,{x:X,y:Y,size:.2});gate={q:e.from,d,at:t};tiles.push(i);
-  await tween(quick?.05:brand?.3:.12,u=>i.size=.2+.8*u);if(brand){i.flash=.6;tween(.4,u=>i.flash=.6*(1-u))}
-  await tween(quick?.1:.17,u=>{const k=u**1.4;i.x=X+(x-X)*k;i.y=Y+(y-Y)*k});snd('landR',.35)
- }else{i.up=.9;tiles.push(i);await tween(.18,u=>i.up=.9*(1-u*u)+.001);i.up=0;snd('landR',.35)}
- dirty=true;if(e.phases.length)await show(e.phases,d)
+// The new tile waits at the door, then rolls square by square. The controls stay open all the way.
+async function roll(){
+ const e=G.coming,my=++flow,d=e.d,L=data.learn,[a,b]=at(e.path[0]),i={v:e.v,q:-5,size:.2},end=R.land(G.b,N,e,e.links).b;
+ // When landing there would end the run and a push can still save it, it rolls slowly.
+ const doom=R.stuck(end,N)&&!(G.flips&&R.anyFlip(end,N))&&e.path.some(q=>[0,1,2,3].some(k=>R.push(R.put(G.b,q,e.v),N,k)));
+ const teach=!L.catch&&data.seen.push>2&&e.path.length>1&&(L.tries||0)<6,slow=doom||teach||!L.tile,wait=slow?.5:e.brand?.45:.24,each=slow?.24:.125;
+ const back=e.rolled?1.15:0,place=p=>{i.x=a+DIR[d][0]*p;i.y=b+DIR[d][1]*p};place(-back);if(!e.rolled)i.up=.9;
+ roller={i,e,k:0,at:t,rush:false};tiles.push(i);if(e.rolled)gate={q:e.path[0],d,at:t,open:wait+.15};busy=false;dirty=true;
+ if(doom)say('Last chance! Swipe before it lands.',2.5,'warn');
+ else if(!L.tile){L.tile=1;say('After every push a new tile rolls in.',3,'teach')}
+ else if(teach){L.tries=(L.tries||0)+1;say('Swipe while it rolls in to choose where it stops.',2.6,'teach')}else coach();
+ const n=next;next=null;if(n!=null){swipe(n);if(my!==flow)return}
+ const run=turn,far=e.path.length-1;let p=-back,was=t,left=wait;
+ await new Promise(ok=>jobs.add(()=>{
+  if(run!==turn||my!==flow)return true;let dt=(t-was)*(roller.rush||wish?4:1);was=t;i.size=min(1,.2+(t-roller.at)/.1);if(e.brand)i.flash=.6*(1-U((t-roller.at)/.6));
+  if(left>0){left-=dt;if(!e.rolled)i.up=.9*U(left/wait);return left<=0&&!e.rolled?(ok(),true):false}
+  p=min(far,p+dt/each);place(p);roller.k=max(0,min(far,near(p)));if(p<far)return false;ok();return true}));
+ busy=true;roller=null;i.q=e.path[far];i.up=0;i.size=1;i.flash=0;place(far);snd('landR',.35);
+ const r=land();record();save();if(r.phases.length&&held>=0)lift(-1);dirty=true;coach();
+ await show(r.phases,d);if(r.wipe)await clear();if(G.coming){count();return roll()}rest(ended())
+}
+// The rules of landing: it may pop, and an empty board pays and gets another tile.
+function land(){
+ const e=G.coming,r=R.land(G.b,N,e,e.links);G.coming=null;G.b=r.b;G.score+=r.score;r.wipe=R.empty(r.b);
+ if(r.wipe){G.score+=R.clearPrize(N);G.clears++;G.coming={...R.door(r.b,N,e.d,R.colors(N,G.pushes)),links:0}}return r
 }
 async function finish(){
  G.over=true;save();record();held=-1;coach();const my=turn,rec=G.score>G.old&&G.score>0;tally('run-end');
@@ -222,18 +276,17 @@ function lift(q){
  held=q;still=t;dirty=true;coach();if(q<0)return;const k=tiles.find(i=>i.q===q);snd('pin1',.6);buzz(8);tween(.1,u=>k.up=.3*u)
 }
 async function hop(q,d){
+ if(roller){wish=[q,d];return}
  const r=R.flip(G.b,N,q,d);if(!r){shove=DIR[d].map(x=>x*K*.04);buzz(5);dirty=true;return}
- busy=true;held=-1;tell=null;const my=turn,i=tiles.find(i=>i.q===q),hit=tiles.find(i=>i.q===r.to),x0=i.x,y0=i.y,[x,y]=at(r.to),far=hypot(x-x0,y-y0),wipe=R.empty(r.b),comes=[];let b=r.b;
- while(R.empty(b)){const e=R.enter(b,N,d,R.colors(N,G.pushes));comes.push(e);b=e.b}
- G.b=b;G.flips--;G.score+=r.score+(wipe?R.clearPrize(N):0);if(wipe)G.clears++;data.seen.flip=1;tally('flip');const end=ended();G.over=end;record();save();G.over=false;coach();
+ busy=true;held=-1;tell=null;const i=tiles.find(i=>i.q===q),hit=tiles.find(i=>i.q===r.to),x0=i.x,y0=i.y,[x,y]=at(r.to),far=hypot(x-x0,y-y0),wipe=R.empty(r.b);
+ G.b=r.b;G.flips--;G.score+=r.score+(wipe?R.clearPrize(N):0);if(wipe){G.clears++;G.coming={...R.door(r.b,N,d,R.colors(N,G.pushes)),links:0}}data.seen.flip=1;tally('flip');record();save();coach();
  snd('slideR',.5,1.25);i.way=d===2?-1:1;i.q=-8;
- await tween(.34+.03*far,u=>{const s=u**1.25;i.x=x0+(x-x0)*s;i.y=y0+(y-y0)*s;i.up=.3*(1-u)+(.95+.12*far)*sin(pi*u)+.001;i.turn=u<1?u:null});if(my!==turn)return;
+ await tween(.34+.03*far,u=>{const s=u**1.25;i.x=x0+(x-x0)*s;i.y=y0+(y-y0)*s;i.up=.3*(1-u)+(.95+.12*far)*sin(pi*u)+.001;i.turn=u<1?u:null});
  i.up=0;i.turn=null;i.q=r.to;hit.q=-9;shove=[0,K*.09];
  fx.push({at:t,matches:[],cells:[{q:r.to,color:look(hit.v)}]});gains.push({q:r.to,n:r.gain,at:t+.05});snd('match2',.85);snd('landR',.8);buzz([22,20,40]);
  tween(.1,u=>hit.size=1-u).then(()=>tiles=tiles.filter(z=>z!==hit));
- await tween(.2,u=>i.size=1+.22*sin(u*pi)*(1-u*.5));if(my!==turn)return;i.size=1;
- await show(r.phases,d);if(my!==turn)return;if(wipe){await clear();if(my!==turn)return}
- for(const e of comes){await roll(e,d);if(my!==turn)return}rest(end)
+ await tween(.2,u=>i.size=1+.22*sin(u*pi)*(1-u*.5));i.size=1;
+ await show(r.phases,d);if(wipe)await clear();if(G.coming){count();return roll()}rest(ended())
 }
 
 // ---- Touch: the push starts as soon as the finger has clearly moved ----
@@ -253,7 +306,7 @@ addEventListener('keydown',e=>{if($('#play').hidden||settings.open||!$('#over').
 // ---- The shell: home, how to play, settings ----
 const settings=$('#settings');
 function home(){
- turn++;jobs.clear();if(G&&!$('#play').hidden)held=-1;$('#play').hidden=true;$('#home').hidden=false;$('#home').dataset.view='home';
+ stop();$('#play').hidden=true;$('#home').hidden=false;$('#home').dataset.view='home';
  $('#sizes').innerHTML=SIZES.map(n=>`<button type="button" data-n="${n}" aria-pressed="${n===N}">${n}x${n}<small>${data.bests[n]||'New'}</small></button>`).join('');
  const g=mine();$('#homePlay').firstChild.textContent=g&&!g.over&&g.pushes?'CONTINUE':'PLAY'
 }
@@ -274,5 +327,5 @@ for(const k of ['music','sfx']){$(`#${k}Toggle`).addEventListener('click',()=>{o
 home();const splash=$('#splash'),leave=()=>{if(splash.classList.contains('out'))return;splash.classList.add('out');setTimeout(()=>splash.remove(),300)};
 splash.addEventListener('pointerdown',leave);addEventListener('keydown',leave,{once:true});setTimeout(leave,1400);
 new ResizeObserver(size).observe(stage);document.fonts?.ready.then(()=>dirty=true);requestAnimationFrame(frame);
-window.__roly={get G(){return G},get N(){return N},get tiles(){return tiles},get busy(){return busy},get held(){return held},data,P,at,set(b,x={}){turn++;jobs.clear();busy=false;next=null;held=-1;Object.assign(G,{b,over:false},x);shown=G.score;sit();dirty=true;panel()}}
+window.__roly={get G(){return G},get N(){return N},get tiles(){return tiles},get busy(){return busy||!!roller},get sliding(){return busy},get roller(){return roller},get held(){return held},data,P,at,set(b,x={}){stop();rings=big=gate=tell=null;Object.assign(G,{b,over:false,coming:null,first:false},x);shown=G.score;sit();dirty=true;panel()}}
 }
