@@ -70,13 +70,13 @@ const Rules=(()=>{
   return {...r,v,from:q,to:q,join:false,phases}
  }
  const stuck=(b,N,o)=>[0,1,2,3].every(d=>!push(b,N,d,o.join).moves.length);
- function begin(N,o,rnd=Math.random,metal=METAL){
+ function begin(N,o,rnd=Math.random,metal=METAL[N]){
   let b=Array(N*N).fill(0);
   // Blocks stay off the corners and never touch, so a corner can still be built on.
   if(o.metal)for(let k=0;k<metal;k++){const c=[...b.keys()].filter(q=>!b[q]&&!((q%N===0||q%N===N-1)&&(q<N||q>=N*N-N))&&[0,1,2,3].every(d=>{const w=step(q,d,N);return w<0||b[w]>=0}));b[c[Math.floor(rnd()*c.length)]]=-1}
   for(let k=0;k<2;k++)b=fresh(b,N,-1,o,rnd).b;return b
  }
- const METAL=2;
+ const METAL={4:2,5:3,6:5}; // about one square in eight
  return {step,push,groups,swipe,fresh,stuck,begin,METAL,COLORS,target,flip,LOAD,HOLD,anyFlip:(b,N)=>canFlip(b)&&[...b.keys()].some(q=>b[q]>0&&[0,1,2,3].some(d=>target(b,N,q,d)>=0))}
 })();
 if(typeof module!=='undefined')module.exports=Rules;

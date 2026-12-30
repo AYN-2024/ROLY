@@ -1,15 +1,15 @@
 // Swipe to the end: the page around rules.js. art.js holds the game's own tiles and pops.
 {
-const $=s=>document.querySelector(s),stage=$('#stage'),canvas=$('#game'),main=canvas.getContext('2d'),R=Rules,N=4;
+const $=s=>document.querySelector(s),stage=$('#stage'),canvas=$('#game'),main=canvas.getContext('2d'),R=Rules,SIZES=[4,5,6];let N=5;
 const {PI:pi,sin,cos,max,min,abs,round:near,hypot,floor}=Math,U=x=>max(0,min(1,x));
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 // Six switches. Flip is the one part that is a second move, not a change to the push.
-const PARTS=[['join','Join','Two of the same join into the next one.','Nothing joins. Only threes pop.'],
- ['pop','Pop 3','Three that touch pop.','Threes stay.'],
- ['chain','Chains','After a hit the push goes on, for more points.','One push, one hit.'],
- ['metal','Metal','Two blocks that never move.','No blocks.'],
- ['lean','Lean','The new tile rolls in with your push.','Flat board. The new tile just drops in.'],
- ['flip','Flip','Tap a tile, then swipe. It jumps, lands on the next tile and pops it.','No flips.']];
+const PARTS=[['join','Join','Two of the same join into the next one.'],
+ ['pop','Pop 3','Three or more of the same that touch pop.'],
+ ['chain','Chains','After a pop the rest slide on, and can pop again.'],
+ ['metal','Metal','Blocks that never move. Tiles stop against them.'],
+ ['lean','Lean','The new tile rolls in with your push.'],
+ ['flip','Flip','Tap a tile, then swipe. It jumps on the next one and pops it.']];
 // Step on the ladder -> look. After 11 the looks start again, the number keeps counting.
 const LOOK='RBYGVTPOLWK',look=v=>LOOK[(v-1)%LOOK.length];
 
@@ -105,8 +105,9 @@ document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspe
 
 // ---- A run. Every mix of switches keeps its own run and its own best score. ----
 const runs=read('swipe.runs',{}),bests=read('swipe.bests',{});
-o=read('swipe.parts',{join:true,pop:false,chain:false,metal:false,lean:false,flip:false});
-const key=()=>PARTS.filter(p=>o[p[0]]).map(p=>p[0]).join('-');
+o=read('swipe.parts',{join:false,pop:true,chain:true,metal:true,lean:true,flip:true});
+const key=()=>PARTS.filter(p=>o[p[0]]).map(p=>p[0]).join('-')+(N===4?'':'@'+N);
+N=SIZES.includes(read('swipe.size',5))?read('swipe.size',5):5;
 let busy=false,next=null,shown=0;
 const save=()=>{runs[key()]=G;keep('swipe.runs',runs)};
 const lay=()=>{tiles=[];G.b.forEach((v,q)=>{if(v>0){const [x,y]=at(q);tiles.push({v,q,x,y,size:1})}})};
@@ -114,11 +115,11 @@ function open(anew){
  turn++;jobs.clear();busy=false;next=null;held=-1;fx=[];gains=[];big=null;const old=runs[key()];
  G=!anew&&old&&!old.over?old:{b:R.begin(N,o),d:-1,score:0,moves:0,chain:0,ms:0,over:false};G.old??=bests[key()]||0;G.flips??=1;G.load??=0;
  lay();if(!G.moves)for(const i of tiles){i.size=0;tween(.2,u=>i.size=1-(1-u)**3)}
- tip(G.d);dirty=true;$('#over').hidden=true;save();words(1)
+ tip(G.d);sheetKey='';dirty=true;$('#say').textContent='';$('#over').hidden=true;save();words(1)
 }
 function words(now){
  charge(); if(now)shown=G.score;$('#score').textContent=shown;$('#best').textContent=max(G.old||0,G.score);
- $('#sw').innerHTML=PARTS.map(([k,n])=>`<button role="switch" data-k="${k}" aria-checked="${!!o[k]}">${n}<i></i></button>`).join('');$('#waves').style.display=sound?'':'none'
+ $('#sw').innerHTML=PARTS.map(([k,n,say])=>`<button role="switch" data-k="${k}" aria-checked="${!!o[k]}">${n}<i></i><p>${say}</p></button>`).join('');const z=$('#size');z.textContent=N+'x'+N;z.setAttribute('aria-label','Board size '+N+' by '+N+'. Tap to change.');$('#waves').style.display=sound?'':'none'
 }
 function charge(){const e=$('#flips');e.hidden=!o.flip;e.firstChild.textContent=G.flips;e.lastChild.style.setProperty('--k',(G.flips>=R.HOLD?100:G.load/R.LOAD*100)+'%')}
 function count(){const a=shown,b=G.score;if(a===b)return;tween(.25,u=>{shown=near(a+(b-a)*u);$('#score').textContent=shown});$('#best').textContent=max(G.old||0,b)}
@@ -210,25 +211,26 @@ function finish(){
 }
 
 // ---- Touch: the push starts as soon as the finger has clearly moved ----
-let hand=null;
+let hand=null,eat=false; // A swipe may start on a switch: then it is a swipe, not a press.
 const app=$('#app');
-app.addEventListener('pointerdown',e=>{if(e.target.closest('button')||hand)return;openSound();hand={id:e.pointerId,x:e.clientX,y:e.clientY,done:false}});
+app.addEventListener('pointerdown',e=>{if(hand)return;const b=e.target.closest('button');if(b&&!b.dataset.k)return;eat=false;openSound();hand={id:e.pointerId,x:e.clientX,y:e.clientY,done:false,on:!!b}});
 addEventListener('pointermove',e=>{
  if(!hand||hand.done||e.pointerId!==hand.id)return;const x=e.clientX-hand.x,y=e.clientY-hand.y;if(hypot(x,y)<22)return;
- hand.done=true;openSound();swipe(abs(x)>abs(y)?(x>0?0:2):(y>0?1:3))
+ hand.done=true;eat=hand.on;openSound();swipe(abs(x)>abs(y)?(x>0?0:2):(y>0?1:3))
 });
-addEventListener('pointerup',e=>{if(hand&&e.pointerId===hand.id){const h=hand;hand=null;if(!h.done)tap(h.x,h.y)}});addEventListener('pointercancel',e=>{if(hand&&e.pointerId===hand.id)hand=null});
+addEventListener('pointerup',e=>{if(hand&&e.pointerId===hand.id){const h=hand;hand=null;if(!h.done&&!h.on)tap(h.x,h.y)}});addEventListener('pointercancel',e=>{if(hand&&e.pointerId===hand.id)hand=null});
 addEventListener('keydown',e=>{const d=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(e.key);if(d>=0){e.preventDefault();openSound();swipe(d)}});
 let sure;const calm=()=>{clearTimeout(sure);sure=0;const b=$('#new');b.classList.remove('sure');if(b.dataset.i)b.innerHTML=b.dataset.i};
 document.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b)return;openSound();
+ const b=e.target.closest('button');if(!b)return;if(eat&&b.dataset.k&&e.detail){eat=false;return}openSound();
  if(b.id==='new'){if(!sure&&G.moves&&!G.over){b.dataset.i=b.innerHTML;b.textContent='New run?';b.classList.add('sure');sure=setTimeout(calm,2500)}else{calm();if(!G.over)note(key(),true);open(true)}return}
  calm();if(b.id==='go')open(true);
+ else if(b.id==='size'){N=SIZES[(SIZES.indexOf(N)+1)%SIZES.length];keep('swipe.size',N);snd('pin1',.6);open();size()}
  else if(b.id==='mute'){sound=!sound;keep('swipe.sound',sound);if(sound)openSound();else ac?.suspend();words()}
  else if(b.dataset.k){const k=b.dataset.k;o[k]=!o[k];let extra='';
   // Something has to clear the board: Join, Pop 3 or both.
   if(!o.join&&!o.pop){const other=k==='join'?'pop':'join';o[other]=true;extra=other==='pop'?' Pop 3 came on.':' Join came on.'}
-  keep('swipe.parts',o);snd('pin1',.6);const p=PARTS.find(p=>p[0]===k);open();$('#say').textContent=p[o[k]?2:3]+extra;document.querySelector(`[data-k=${k}]`)?.focus({preventScroll:true})}
+  keep('swipe.parts',o);snd('pin1',.6);open();$('#say').textContent=extra.trim();document.querySelector(`[data-k=${k}]`)?.focus({preventScroll:true})}
 });
 
 // ---- Finished runs are saved with the page, per mix ----
@@ -236,11 +238,11 @@ const wait=[];let db=null,saving=false;
 function note(k,quit){if(!G.moves)return;wait.push([k,{score:G.score,moves:G.moves,top:max(...G.b),chain:G.chain,secs:near(G.ms/1000),at:new Date().toISOString(),...(quit?{quit}:{})}]);send()}
 async function send(){
  if(!db||saving)return;saving=true;
- try{while(wait.length){const k=wait[0][0],mine=wait.filter(x=>x[0]===k),d=db.doc('runs/'+k),s=await d.get(),old=s.exists?s.data().runs||[]:[];
+ try{while(wait.length){const k=wait[0][0],mine=wait.filter(x=>x[0]===k),d=db.doc('runs/'+k.replace('@','-size')),s=await d.get(),old=s.exists?s.data().runs||[]:[];
   await d.set({runs:[...old,...mine.map(x=>x[1])].slice(-200)});for(const x of mine)wait.splice(wait.indexOf(x),1)}}catch{}saving=false
 }
 window.claude?.use?.('db').then(x=>{db=x;send()}).catch(()=>{});
 
 open();size();new ResizeObserver(size).observe(stage);document.fonts?.ready.then(()=>dirty=true);requestAnimationFrame(frame);
-window.__swipe={get G(){return G},get tiles(){return tiles},get busy(){return busy},get o(){return o},get held(){return held},P,at,set(b,x={}){turn++;jobs.clear();busy=false;held=-1;Object.assign(G,{b,over:false},x);lay();dirty=true}}
+window.__swipe={get N(){return N},get G(){return G},get tiles(){return tiles},get busy(){return busy},get o(){return o},get held(){return held},P,at,set(b,x={}){turn++;jobs.clear();busy=false;held=-1;Object.assign(G,{b,over:false},x);lay();dirty=true}}
 }
