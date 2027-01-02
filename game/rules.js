@@ -31,8 +31,8 @@ const Rules=(()=>{
   let score=0;
   for(;;){
    const g=groups(b,N);if(!g.length)break;
-   links++;b=b.slice();let gain=0;for(const c of g)gain+=10*c.length*(c.length-1);gain*=links;score+=gain;
-   for(const q of g.flat())b[q]=0;phases.push({pops:g,link:links,gain,b});
+   links++;const was=b;b=b.slice();let gain=0;for(const c of g)gain+=10*c.length*(c.length-1);gain*=links;score+=gain;
+   for(const q of g.flat())b[q]=0;phases.push({pops:g,colors:g.map(c=>was[c[0]]),link:links,gain,b});
    const s=slide(b,N,d);if(!s.moves.length)break;b=s.b;phases.push({moves:s.moves,b})
   }
   return {b,links,score,phases}

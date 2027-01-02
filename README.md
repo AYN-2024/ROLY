@@ -12,7 +12,7 @@ All versions are listed on the [versions page](https://ayn-2024.github.io/ROLY/v
 
 | Page | What it is | Made by |
 | --- | --- | --- |
-| `/` | The main game: swipe to the end, inside the AYN Beirut shell. The rules are in `game/rules.js`, the screen in `game/play.js`, the look in `game/shell.css` | edited by hand, no build |
+| `/` | The main game: swipe to the end, inside the AYN Beirut shell. The rules are in `game/rules.js`, the screen in `game/play.js`, the 60 levels and the daily board in `game/levels.js`, the look in `game/shell.css` | edited by hand, no build |
 | `/nine/` | The main game until 30 December 2026: 9 moves, any 2 spins load 1 flip, 20 decks | `main/build.mjs`, from `coil/index.html` |
 | `/swipe/` | The test page the main game grew out of, with a switch for each part | edited by hand |
 | `/seven/` | An earlier main game, until 27 December 2026: 7 moves to spin or flick, in the same shell | `shell/build.mjs`, from `lab/index.html` and the rules and decks in `seven/` |
@@ -41,6 +41,8 @@ The shell's screens follow the game's look, never the other way round.
 
 - `node game/size.js 5` plays 5x5 by script and prints how long runs last. A run has to end on every size, so run it after any change to `SETUP` in `game/rules.js`.
 - Add `?new=1` to the link to see the game as a first-time player. It does not touch the saved runs.
+- `node game/tune.mjs ./rules.js ./levels.js 21 27` (run inside `game/`) measures levels 21 to 27 by script and prints new `FIT` rows for `game/levels.js`. Run it for every level after any change to the rules, because the push limits were measured with them.
+- `node game/test-levels.cjs 360 640` checks the levels, the daily board, the looks and saves from before them.
 - `node game/test.cjs 393 780 5 1` plays the page with real touches (needs Playwright). Screenshots go to `/tmp`, or to the folder in `SHOTS`.
 
 ## Player counter
