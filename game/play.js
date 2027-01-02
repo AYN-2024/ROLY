@@ -7,14 +7,30 @@ data.runs??={};data.bests??={};data.seen??={};data.learn??={};data.mix??={music:
 // ?new=1 plays as somebody who has never opened the game, and leaves the real saves alone.
 const keep=()=>{try{if(!NEW)localStorage.setItem(SAVE,JSON.stringify(data))}catch{}};
 const LOOK='RBYGVTPOLW',look=v=>LOOK[(v-1)%LOOK.length];
+// ---- The package: a level, the daily board, or null for endless play ----
+let MODE=null,tinting=null;data.stars??={};data.days??={};data.look??='night';
+const slot=()=>MODE?MODE.kind==='level'?'L'+MODE.n:'D'+MODE.key:N,luck=k=>MODE?Levels.rng(MODE.seed,k):Math.random,kindsAt=p=>MODE?.k||R['colors'](N,p);
+const left=g=>g.t==='pop'?max(0,g.n-(G.got?.[g.v]||0)):g.t==='score'?max(0,g.n-G.score):g.t==='chain'?+(G.chain<g.n):+(G.clears<1);
+const won=()=>MODE.goals.length>0&&MODE.goals.every(g=>!left(g)),out=()=>G.pushes>=MODE.limit;
+// A look turns the tray and its metal around the color wheel. Tiles never change, so they stay as easy to tell apart.
+const looks={night:{name:'NIGHT',need:0},lagoon:{name:'MINT',need:8,h:-42,s:1.25},dusk:{name:'DUSK',need:30,h:66,s:1.1},ember:{name:'EMBER',need:80,h:152,s:.95}};
+const tinted={};
+function tint(x){
+ const L=tinting;if(!L?.h||typeof x!=='string'||x[0]!=='#')return x;const key=L.h+x;if(tinted[key])return tinted[key];
+ const [r,g,b]=[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)/255),M=max(r,g,b),m=min(r,g,b),d=M-m,l=(M+m)/2;let H=0;if(d)H=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;
+ // Gold, mint and the red warning keep their color: only the blues turn.
+ if(!d||H<2.9||H>4.3||x.startsWith('#5ffcdc'))return tinted[key]=x;
+ const S=min(1,d/(1-abs(2*l-1))*L.s);return tinted[key]=`hsla(${(H*60+L.h+360)%360},${S*100}%,${l*100}%,${x.length>7?parseInt(x.slice(7),16)/255:1})`
+}
+
 let N=SIZES.includes(data.size)?data.size:5;
 
 // ---- The board, seen through the game's own camera ----
 // The tray is painted once on a sheet of its own and reused until it tips.
 const sheet=document.createElement('canvas'),under=sheet.getContext('2d');let c=main,views,sheetKey='';
 let w=1,h=1,K=60,cx=0,cy=0,t=0,lean=[0,0],leanTo=[0,0],shove=[0,0],view,dirty=true,G,held=-1,tiles=[],fx=[],gains=[],big=null,gate=null,rings=null,still=0;
-const grad=(a,b,...k)=>{const g=c.createLinearGradient(0,a,0,b);k.forEach((v,i)=>g.addColorStop(i/(k.length-1),v));return g};
-const style=(f,s,l)=>{if(f){c.fillStyle=f;c.fill()}if(s&&l){c.strokeStyle=s;c.lineWidth=l;c.stroke()}};
+const grad=(a,b,...k)=>{const g=c.createLinearGradient(0,a,0,b);k.forEach((v,i)=>g.addColorStop(i/(k.length-1),tint(v)));return g};
+const style=(f,s,l)=>{f=tint(f);s=tint(s);if(f){c.fillStyle=f;c.fill()}if(s&&l){c.strokeStyle=s;c.lineWidth=l;c.stroke()}};
 const poly=(p,f,s,l)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();style(f,s,l)};
 const line=(a,b,s,l)=>{c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=s;c.lineWidth=l;c.stroke()};
 const oval=(x,y,a,b,f,s,l)=>{if(a<=0||b<=0)return;c.beginPath();c.ellipse(x,y,a,b,0,0,pi*2);style(f,s,l)};
@@ -40,7 +56,7 @@ function drawMetal(x,y){
 }
 const free=()=>G.b.filter(v=>!v).length-(G.coming?1:0),low=()=>free()<=max(3,N-2);
 function drawTray(){
- const e=N-5,m=N/2+.11,u=(N-1)/2,red=low()||G.over;
+ const e=N-5,m=N/2+.11,u=(N-1)/2,red=low()||G.over&&!G.won;
  for(let k=5;k;k--){c.save();c.translate(0,.1*K);slab(0,0,-.37,5.44+e+k*.085,5.44+e+k*.085,.14+k*.05,'#0313231f');c.restore()}
  for(const [z,a,b,r,f,s,l] of [[-.37,5.48,5.49,.14,'#061d33'],[-.29,5.51,5.5,.14,'#081527','#061223',3],[-.21,5.54,5.5,.14,'#223753','#142b49',2],[-.13,5.53,5.51,.14,'#345173','#547794',2],[-.042,5.52,5.5,.14,'#172c45','#0d213b',4],[-.032,5.48,5.46,.12,red?'#4a2030':'#203653',red?'#ff7a68':'#688aa4',red?4:1.5],[-.02,5.1,5.1,.047,'#122d49','#071e36',2]])slab(0,0,z,a+e,b+e,r,f,s,l);
  const top=P(0,-N/2)[1],bot=P(0,N/2)[1];
@@ -56,8 +72,8 @@ function drawTray(){
 }
 const word=(s,x,y,z,f,l=6)=>{c.font=`700 ${z}px TitleBar,Impact`;c.textAlign='center';c.lineWidth=l;c.strokeStyle='#06172c';c.strokeText(s,x,y);c.fillStyle=f;c.fillText(s,x,y)};
 function draw(){
- const now=[...lean,G.d,G.over,low(),G.b.map(v=>v<0?1:0).join('')].join();
- if(now!==sheetKey){sheetKey=now;c=under;view=views[1];c.clearRect(0,0,w,h);drawTray();G.b.forEach((v,q)=>v<0&&drawMetal(...at(q)));c=main;view=views[0]}
+ const now=[data.look,...lean,G.d,G.over,low(),G.b.map(v=>v<0?1:0).join('')].join();
+ if(now!==sheetKey){sheetKey=now;c=under;view=views[1];c.clearRect(0,0,w,h);tinting=looks[data.look];drawTray();G.b.forEach((v,q)=>v<0&&drawMetal(...at(q)));tinting=null;c=main;view=views[0]}
  c.clearRect(0,0,w,h);c.save();c.translate(...shove);c.drawImage(sheet,0,0,w,h);
  // The door a new tile comes through opens in mint, at the edge behind the push.
  if(gate){const a=U((t-gate.at)/.12)*(1-U((t-gate.at-gate.open)/.25)),[dx,dy]=DIR[gate.d],[x,y]=at(gate.q),X=x-dx*.62,Y=y-dy*.62;c.globalAlpha=a;
@@ -128,16 +144,17 @@ document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspe
 // busy: tiles are sliding or popping, a swipe waits in `next`. roller: the new tile is on its way in,
 // and a swipe catches it on the square it is on. wish: a flip that waits until that tile has landed.
 let busy=false,next=null,shown=0,tell=null,roller=null,flow=0,wish=null,counting=0;
-const best=()=>data.bests[N]||0,mine=()=>data.runs[N];
-const save=()=>{data.runs[N]=G;keep()};
+const best=()=>data.bests[slot()]||0,mine=()=>data.runs[slot()];
+const save=()=>{data.runs[slot()]=G;keep()};
 // The longest chain is noted with the move that makes it, before the save, not when it is drawn.
-const chained=n=>{if(n>1)G.chain=max(G.chain,n)};
+const chained=(r,hit)=>{if(r.links>1)G.chain=max(G.chain,r.links);G.got??={};if(hit)G.got[hit]=(G.got[hit]||0)+1;for(const p of r.phases)p.pops?.forEach((g,i)=>G.got[p.colors[i]]=(G.got[p.colors[i]]||0)+g.length)};
 const sit=()=>{tiles=[];G.b.forEach((v,q)=>{if(v>0){const [x,y]=at(q);tiles.push({v,q,x,y,size:1})}})};
-const ended=()=>R.stuck(G.b,N)&&!(G.flips>0&&R.anyFlip(G.b,N));
+const ended=()=>MODE&&(won()||out())||R.stuck(G.b,N)&&!(G.flips>0&&R.anyFlip(G.b,N));
 const stop=()=>{turn++;flow++;jobs.clear();busy=false;next=roller=wish=null;held=-1};
 // The very first board: 3 reds on a slant, with their rows and columns kept clear, so they meet and
 // pop whichever way it is pushed. That leaves room for less metal than in later runs.
 function first(){
+ const Math=Object.assign(Object.create(globalThis.Math),{random:MODE?luck(-2):globalThis.Math.random});
  const pick=a=>a.splice(floor(Math.random()*a.length),1)[0],r=floor(Math.random()*(N-2)),l=floor(Math.random()*(N-2)),way=Math.random()<.5,b=Array(N*N).fill(0);
  for(let i=0;i<3;i++)b[(r+i)*N+l+(way?i:2-i)]=1;
  const rest=[...b.keys()].filter(q=>(floor(q/N)<r||floor(q/N)>r+2)&&(q%N<l||q%N>l+2)),edge=x=>x===0||x===N-1,room=rest.filter(q=>!(edge(q%N)&&edge(floor(q/N))));
@@ -145,8 +162,8 @@ function first(){
  const open=rest.filter(q=>!b[q]);for(let i=0;i<N-3&&open.length;i++)b[pick(open)]=2+i%2;return b
 }
 function deal(anew){
- stop();fx=[];gains=[];big=gate=rings=tell=null;const old=mine(),start=!data.seen.push&&first();
- G=!anew&&old&&!old.over?old:{b:start||R.begin(N),first:!!start,d:-1,score:0,pushes:0,chain:0,clears:0,flips:1,load:0,earned:0,over:false,old:best()};
+ stop();fx=[];gains=[];big=gate=rings=tell=null;const old=mine(),start=(MODE?MODE.n===1:!data.seen.push)&&first();
+ G=!anew&&old&&!old.over?old:{b:start||R.begin(N,luck(-1)),first:!!start,d:-1,score:0,pushes:0,chain:0,clears:0,flips:1,load:0,earned:0,over:false,old:MODE?.kind==='level'?0:best()};
  while(G.coming)land();
  sit();if(!G.pushes)for(const i of tiles){i.size=0;tween(.2,u=>i.size=1-(1-u)**3)}
  lean=[0,0];tip(G.d);still=t;dirty=true;shown=G.score;$('#over').hidden=true;record();save();panel();if(ended())finish()
@@ -154,8 +171,9 @@ function deal(anew){
 // Everything around the board: score, room left, the flip sign and one line of words.
 function say(text,secs=2.6,tone=''){tell={text,tone,till:Date.now()+secs*1000};clearTimeout(say.t);say.t=setTimeout(coach,secs*1000+30);coach()}
 function coach(){
- const n=free(),s=data.seen,e=$('#coach');let x='',tone='';
+ if(MODE)goals();const n=free(),s=data.seen,e=$('#coach');let x='',tone='';
  if(G.over);
+ else if(MODE&&(won()||out()));
  else if(held>=0)x='Swipe toward a lit tile. You land on it and it pops.';
  else if(!busy&&!roller&&R.stuck(G.b,N))x='No push left. Flip a tile to stay alive.',tone='warn';
  else if(tell&&Date.now()<tell.till){x=tell.text;tone=tell.tone}
@@ -172,7 +190,7 @@ function panel(){
  f.children[1].textContent=on?'FLIP READY':'FLIP IN '+left+(left===1?' PUSH':' PUSHES');f.children[2].textContent=G.flips;coach()
 }
 function count(){const a=shown,b=G.score;panel();if(a===b)return;const e=$('#sc');e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');const my=++counting;tween(.25,u=>{if(my!==counting)return;shown=near(a+(b-a)*u);e.textContent=shown})}
-function record(){if(G.score>best())data.bests[N]=G.score}
+function record(){if(G.score>best())data.bests[slot()]=G.score}
 async function show(phases,d){
  for(const [n,p] of phases.entries()){
   if(p.moves){
@@ -203,7 +221,7 @@ async function clear(){
 }
 // A push. While the new tile rolls in, the push takes it from the square it is on.
 async function swipe(d){
- if(!G||G.over)return;if(busy){next=d;return}if(held>=0)return hop(held,d);
+ if(!G||G.over||MODE&&(won()||out()))return;if(busy){next=d;return}if(held>=0)return hop(held,d);
  let b=G.b,q=-1;
  if(roller){const e=roller.e;if(e.rolled&&d===e.d)return;q=e.path[roller.k];b=R.put(b,q,e.v)}
  const r=R.push(b,N,d);
@@ -215,8 +233,8 @@ async function swipe(d){
   if(!r.phases[0].moves.some(m=>m[0]===q))tween(.08,u=>{i.x=x0+(x-x0)*u;i.y=y0+(y-y0)*u});
   if(seen&&!data.learn.catch){data.learn.catch=1;say('Caught it! It stops where you push it.',3,'teach')}
  }
- const was=R.colors(N,G.pushes),kinds=R.colors(N,G.pushes+1),brand=kinds>was,wipe=R.empty(r.b);let got=false;
- chained(r.links);G.b=r.b;G.d=d;G.pushes++;G.score+=r.score+wipe*R.clearPrize(N);G.clears+=+wipe;data.seen.push=(data.seen.push||0)+1;G.coming={...arrive(r,d,kinds,brand),links:r.links,brand};
+ const was=kindsAt(G.pushes),kinds=kindsAt(G.pushes+1),brand=kinds>was,wipe=R.empty(r.b);let got=false;
+ chained(r);G.b=r.b;G.d=d;G.pushes++;G.score+=r.score+wipe*R.clearPrize(N);G.clears+=+wipe;data.seen.push=(data.seen.push||0)+1;G.coming={...arrive(r,d,kinds,brand),links:r.links,brand};
  if(G.flips<R.HOLD&&++G.load>=R.load(G.earned)){G.load=0;G.earned++;G.flips++;got=true}
  record();save();tip(d);coach();
  await show(r.phases,d);if(wipe)await clear();
@@ -226,8 +244,8 @@ async function swipe(d){
 }
 // The tile that comes in is luck. Only in a new player's first pushes it is one that leaves a pop to make.
 function arrive(r,d,kinds,brand){
- const one=()=>R.door(r.b,N,d,kinds,Math.random,brand?kinds:0);let e=one();
- if(data.seen.push<=START)for(let k=0;k<60;k++){const x=one(),l=R.land(r.b,N,x);if(!l.phases.length&&popWay(l.b)>=0){e=x;break}}
+ const roll1=luck(G.pushes),one=()=>R.door(r.b,N,d,kinds,roll1,brand?kinds:0);let e=one();
+ if(data.seen.push<=START&&(!MODE||MODE.n===1))for(let k=0;k<60;k++){const x=one(),l=R.land(r.b,N,x);if(!l.phases.length&&popWay(l.b)>=0){e=x;break}}
  return e
 }
 function rest(end){
@@ -258,10 +276,11 @@ async function roll(){
 }
 // The rules of landing: it may pop, and an empty board pays and gets another tile.
 function land(){
- const e=G.coming,r=R.land(G.b,N,e,e.links);G.coming=null;chained(r.links);G.b=r.b;G.score+=r.score;r.wipe=R.empty(r.b);
- if(r.wipe){G.score+=R.clearPrize(N);G.clears++;G.coming={...R.door(r.b,N,e.d,R.colors(N,G.pushes)),links:0}}return r
+ const e=G.coming,r=R.land(G.b,N,e,e.links);G.coming=null;chained(r);G.b=r.b;G.score+=r.score;r.wipe=R.empty(r.b);
+ if(r.wipe){G.score+=R.clearPrize(N);G.clears++;G.coming={...R.door(r.b,N,e.d,kindsAt(G.pushes),luck(G.pushes+5000)),links:0}}return r
 }
 async function finish(){
+ if(MODE)return finishMode();
  G.over=true;save();record();held=-1;coach();const my=turn,rec=G.score>G.old&&G.score>0;tally('run-end');
  shove=[0,K*.08];snd('landL',.9);buzz([40,60,90]);dirty=true;
  // The board goes dark tile by tile, so the end is seen before it is read.
@@ -281,7 +300,7 @@ async function hop(q,d){
  if(roller){wish=[q,d];return}
  const r=R.flip(G.b,N,q,d);if(!r){shove=DIR[d].map(x=>x*K*.04);buzz(5);dirty=true;return}
  busy=true;held=-1;tell=null;const i=tiles.find(i=>i.q===q),hit=tiles.find(i=>i.q===r.to),x0=i.x,y0=i.y,[x,y]=at(r.to),far=hypot(x-x0,y-y0),wipe=R.empty(r.b);
- chained(r.links);G.b=r.b;G.flips--;G.score+=r.score+(wipe?R.clearPrize(N):0);if(wipe){G.clears++;G.coming={...R.door(r.b,N,d,R.colors(N,G.pushes)),links:0}}data.seen.flip=1;tally('flip');record();save();coach();
+ chained(r,G.b[r.to]);G.b=r.b;G.flips--;G.score+=r.score+(wipe?R.clearPrize(N):0);if(wipe){G.clears++;G.coming={...R.door(r.b,N,d,kindsAt(G.pushes),luck(G.pushes+5000)),links:0}}data.seen.flip=1;tally('flip');record();save();coach();
  snd('slideR',.5,1.25);i.way=d===2?-1:1;i.q=-8;
  await tween(.34+.03*far,u=>{const s=u**1.25;i.x=x0+(x-x0)*s;i.y=y0+(y-y0)*s;i.up=.3*(1-u)+(.95+.12*far)*sin(pi*u)+.001;i.turn=u<1?u:null});
  i.up=0;i.turn=null;i.q=r.to;hit.q=-9;shove=[0,K*.09];
@@ -309,26 +328,107 @@ addEventListener('keydown',e=>{if($('#play').hidden||settings.open||!$('#over').
 
 // ---- The shell: home, how to play, settings ----
 const settings=$('#settings');
-function home(){
- stop();$('#play').hidden=true;$('#home').hidden=false;$('#home').dataset.view='home';
+function home(v){
+ v=typeof v==='string'?v:MODE?.kind==='level'?'levels':MODE?'daily':'endless';MODE=null;N=SIZES.includes(data.size)?data.size:5;
+ stop();$('#play').hidden=true;$('#home').hidden=false;$('#home').dataset.view=v;document.documentElement.dataset.look=data.look;shell(v);
  $('#sizes').innerHTML=SIZES.map(n=>`<button type="button" data-n="${n}" aria-pressed="${n===N}">${n}x${n}<small>${data.bests[n]||'New'}</small></button>`).join('');
  const g=mine();$('#homePlay').firstChild.textContent=g&&!g.over&&g.pushes?'CONTINUE':'PLAY'
 }
-function play(anew){openSound();$('#home').hidden=true;$('#play').hidden=false;data.size=N;deal(anew);size()}
-$('#sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;if(n===N)return play();N=n;data.size=n;keep();home();$(`[data-n="${n}"]`).focus({preventScroll:true})});
-$('#homePlay').addEventListener('click',()=>play());$('#back').addEventListener('click',home);$('#overHome').addEventListener('click',home);$('#again').addEventListener('click',()=>deal(true));
+function play(anew){openSound();$('#home').hidden=true;$('#play').hidden=false;if(!MODE)data.size=N;frameMode();deal(anew);size()}
+$('#sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;if(n===N)return play();N=n;data.size=n;keep();home('endless');$(`[data-n="${n}"]`).focus({preventScroll:true})});
+$('#homePlay').addEventListener('click',()=>play());$('#back').addEventListener('click',home);$('#overHome').addEventListener('click',home);$('#again').addEventListener('click',again);
 for(const id of ['#shellGear','#gear'])$(id).addEventListener('click',()=>{const inGame=!$('#play').hidden;$('#setNew').hidden=!inGame||G.over;unsure();mixer();settings.showModal()});
 for(const id of ['#done','#closeSettings'])$(id).addEventListener('click',()=>settings.close());
 settings.addEventListener('click',e=>{if(e.target===settings&&e.detail){const b=settings.getBoundingClientRect();if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)settings.close()}});
 let from='';$('#howToPlay').addEventListener('click',()=>{from=$('#play').hidden?'home':'play';settings.close();$('#play').hidden=true;$('#home').hidden=false;$('#home').dataset.view='help'});
-$('#helpDone').addEventListener('click',()=>{if(from==='play'){$('#home').hidden=true;$('#play').hidden=false;size()}else home()});
+$('#helpDone').addEventListener('click',()=>{if(from==='play'){$('#home').hidden=true;$('#play').hidden=false;size()}else home('home')});
 // Starting over asks once more, on the button itself.
 const unsure=()=>{$('#setNew').textContent='START OVER';$('#setNew').dataset.sure=''};
 $('#setNew').addEventListener('click',e=>{if(!e.target.dataset.sure&&G.pushes){e.target.dataset.sure=1;e.target.textContent='TAP AGAIN TO START OVER';return}settings.close();deal(true)});
-$('#setShare').addEventListener('click',e=>shareGame(e.currentTarget,best(),N+'x'+N));$('#overShare').addEventListener('click',e=>shareGame(e.currentTarget,G.score,N+'x'+N));
+$('#setShare').addEventListener('click',e=>{const s=SIZES.includes(data.size)?data.size:5;shareGame(e.currentTarget,data.bests[s]||0,s+'x'+s)});$('#overShare').addEventListener('click',e=>shareGame(e.currentTarget,G.score,MODE?'today’s board':N+'x'+N));
 function mixer(){for(const k of ['music','sfx']){$(`#${k}Toggle`).setAttribute('aria-checked',mix[k+'On']);const v=$(`#${k}Volume`);v.value=mix[k];v.style.setProperty('--value',mix[k]+'%');$(`#${k}Value`).textContent=mix[k]+'%'}levels()}
 for(const k of ['music','sfx']){$(`#${k}Toggle`).addEventListener('click',()=>{openSound();mix[k+'On']=!mix[k+'On'];keep();mixer()});$(`#${k}Volume`).addEventListener('input',e=>{mix[k]=+e.target.value;if(mix[k])mix[k+'On']=true;keep();mixer()})}
-home();const splash=$('#splash'),leave=()=>{if(splash.classList.contains('out'))return;splash.classList.add('out');setTimeout(()=>splash.remove(),300)};
+// ---- The package's screens: home, levels, daily, endless, looks ----
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.2 3 6.5 7 .8-5.200 4.800 1.400 7L12 17.800 5.800 21.300l1.400-7L2 9.500l7-.8Z"/></svg>',ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+const total=()=>Object.values(data.stars).reduce((a,b)=>a+b,0),upTo=()=>{let n=1;while(n<Levels.count&&data.stars[n])n++;return n};
+const NAMES=['','red','blue','yellow','green','purple'],stars=(k,of=3)=>Array.from({length:of},(_,i)=>`<i class="star${i<k?' on':''}">${STAR}</i>`).join('');
+const dayKey=(off=0)=>{const d=new Date();d.setDate(d.getDate()+off);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
+const today_=()=>Levels.daily(dayKey(),+dayKey().replace(/-/g,''));
+// One tile or a small tray, painted with the game's own brushes on another canvas.
+function small(cv,N2,board,look_,tip2,side){
+ const keepAll=[N,G,K,cx,cy,c,view,lean,w,h,tinting],d=min(2,devicePixelRatio||1),W=side||cv.clientWidth,H=side||cv.clientHeight;if(!W||!H)return;
+ if(cv.width!==near(W*d)||cv.height!==near(H*d)){cv.width=near(W*d);cv.height=near(H*d)}
+ const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.lineJoin=x.lineCap='round';
+ N=N2;G={b:board,d:-1,over:false};c=x;w=W;h=H;lean=tip2||[0,0];
+ if(side){K=W*1.02;cx=W/2;cy=H/2+.1*K;N=1}else{K=min(W*.91/(N+.62),H*.9/((N+.62)*.78+.35));cx=W/2;cy=H/2+.08*K}
+ view=MatchView.paint({K,ctx:x,P,poly,round:oval,grad,line,face:()=>0});
+ if(!side){const f=board.filter(v=>!v).length;if(f<9)G.b=[...board,...Array(9).fill(0)];tinting=looks[look_];drawTray();board.forEach((v,q)=>v<0&&drawMetal(...at(q)));tinting=null}
+ board.forEach((v,q)=>v>0&&view.box(...at(q),look(v),1,0,0,0));[N,G,K,cx,cy,c,view,lean,w,h,tinting]=keepAll
+}
+const SHOW=[2,0,0,3,3, 1,-1,0,0,2, 0,0,0,0,0, 4,0,0,-1,1, 1,1,0,4,4],calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let heroAt=0;
+(function sway(now){requestAnimationFrame(sway);if($('#home').hidden||$('#home').dataset.view!=='home'||now-heroAt<32||heroAt&&calm)return;heroAt=now||1;const s=(now||0)/1000;small($('#hero canvas'),5,SHOW,data.look,[.13*sin(s*.9),.05*sin(s*.63+1)])})(0);
+const waves=n=>18+[16,42,61,56,30,4,0][(n-1)%7]*1.02;
+let peek='';
+function shell(v){
+ const n=upTo(),T=total(),D=today_(),b=data.bests['D'+D.key],soon=Object.values(looks).find(l=>l.need>T);
+ $('#stars').innerHTML=`<i class="star on">${STAR}</i><b>${T}</b>`;$('#viewName').textContent=v.toUpperCase();
+ $('#next').innerHTML=`<span>LEVEL ${n}</span>${ARROW}`;
+ const tab=(k,small_)=>{const e=$(`[data-go=${k}]`);e.innerHTML=`<span>${k.toUpperCase()}</span><small>${small_}</small>`};
+ tab('levels',Object.keys(data.stars).length+' of '+Levels.count);tab('daily',b?'Today: '+b:'New board');tab('endless','Best '+max(0,...SIZES.map(s=>data.bests[s]||0)));tab('looks',soon?soon.need-T+(soon.need-T===1?' star to go':' stars to go'):'All yours');
+ if(v==='levels'){
+  const H=8.6,all=Levels.count,y=k=>(all-k)*H+5,pt=k=>[waves(k)/3.2+2.4,y(k)];
+  $('#map').innerHTML=`<div style="height:${all*H+4}rem"><svg viewBox="0 0 32 ${all*H+4}" aria-hidden="true"><path d="${Array.from({length:all},(_,i)=>(i?'L':'M')+pt(i+1).map(z=>z.toFixed(2)).join(' ')).join('')}"/></svg>`+Array.from({length:all},(_,i)=>{const k=i+1,s=data.stars[k],open=k<=n,[a,o]=pt(k);return `<button type="button" data-level="${k}" class="${s?'c'+(Levels.level(k).goals[0].v||''):''} ${s?'past':open?'here':'shut'}" style="left:${a}rem;top:${o}rem" ${open?'':'disabled'} aria-label="Level ${k}${s?', '+s+' stars':open?'':', locked'}"><b>${k}</b>${s?`<span>${stars(s)}</span>`:''}</button>`}).join('')+'</div>';
+  $('#map .here,#map [data-level="'+n+'"]')?.scrollIntoView({block:'center'})
+ }
+ if(v==='daily'){
+  $('#week').innerHTML=Array.from({length:7},(_,i)=>{const k=dayKey(i-6),p=data.days[k];return `<div class="${p?'did':''}${i===6?' now':''}"><small>${new Date(k+'T12:00').toLocaleDateString('en',{weekday:'short'})}</small><b>${+k.slice(8)}</b></div>`}).join('');
+  const played=Object.keys(data.days).length;
+  $('#dayNote').textContent='Everyone gets this same board today. 60 pushes. How high can you go?';$('#dayBest').innerHTML=b?`${b}<small>Your best today</small>`:played?`${played}<small>${played===1?'day':'days'} played. Missing one takes nothing away.</small>`:'';
+  const r=data.runs['D'+D.key];$('#dayPlay').innerHTML=`<span>${r&&!r.over&&r.pushes?'CONTINUE':b?'PLAY AGAIN':'PLAY TODAY'}</span>${ARROW}`
+ }
+ if(v==='looks'){
+  if(!looks[peek])peek=data.look;const L=looks[peek];
+  $('#lookList').innerHTML=Object.entries(looks).map(([k,l])=>`<button type="button" data-look="${k}" class="l-${k}" aria-pressed="${k===peek}"><i></i><b>${l.name}</b><small>${k===data.look?'In use':T>=l.need?'Yours':l.need+' stars'}</small></button>`).join('');
+  $('#lookNote').textContent=T>=L.need?'On your board now. Tiles stay the same in every look.':`${L.need-T} more stars and it is yours. Win levels to earn them.`;
+  document.documentElement.dataset.look=peek;requestAnimationFrame(()=>small($('#lookShow canvas'),5,SHOW,peek))
+ }
+}
+function open(m){MODE=m;N=m.N;play()}
+const go=(s,f)=>$(s).addEventListener('click',f);
+go('#next',()=>open(Levels.level(upTo())));go('#dayPlay',()=>open(today_()));go('#up',()=>{peek='';home('home')});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)home(b.dataset.go)});
+go('#map',e=>{const b=e.target.closest('[data-level]');if(b)open(Levels.level(+b.dataset.level))});
+go('#lookList',e=>{const b=e.target.closest('[data-look]');if(!b)return;peek=b.dataset.look;if(total()>=looks[peek].need){data.look=peek;keep()}shell('looks')});
+// ---- Around the board ----
+function frameMode(){
+ $('#overShare').hidden=MODE?.kind==='level';
+ $('#flip').classList.remove('new'); const lv=MODE?.kind==='level';$('#sc').hidden=lv;$('#goal').hidden=!lv;$('#pushes').hidden=!MODE;$('#bestChip').hidden=lv;$('#overBack').textContent=lv?'LEVELS':MODE?'DAILY':'BOARDS';
+ if(!lv)return;
+ $('#goal').innerHTML=`<small>LEVEL ${MODE.n}</small><div>${MODE.goals.map(g=>g.t==='pop'?'<span><canvas></canvas><b></b></span>':`<span class="wide">${g.t==='chain'?'CHAIN x'+g.n:g.t==='clear'?'CLEAR THE BOARD':'SCORE <b></b>'}</span>`).join('')}</div>`;
+ const cs=[...$('#goal').querySelectorAll('canvas')];MODE.goals.filter(g=>g.t==='pop').forEach((g,i)=>small(cs[i],1,[g.v],'night',null,40))
+}
+function goals(){
+ const n=max(0,MODE.limit-G.pushes);$('#pushes b').textContent=n;$('#pushes span').textContent=n===1?'push left':'pushes left';$('#pushes').classList.toggle('few',n<6&&!G.over);
+ if(MODE.kind!=='level')return;[...$('#goal').querySelectorAll('div>span')].forEach((e,i)=>{const k=left(MODE.goals[i]),b=e.querySelector('b');e.classList.toggle('done',!k);if(b)b.textContent=MODE.goals[i].t==='score'&&!k?MODE.goals[i].n:k||'✓'});
+}
+function again(){
+ if(MODE?.kind==='level'&&G.won){if(MODE.n>=Levels.count)return home('levels');MODE=Levels.level(MODE.n+1);N=MODE.N;frameMode();deal(true);return size()}deal(true)
+}
+async function finishMode(){
+ tally('run-end');const L=MODE.kind==='level',W=L&&won(),full=!W&&!out(),my=turn,rec=!L&&G.score>G.old&&G.score>0;G.over=true;G.won=W||!L&&!full;held=-1;roller=null;
+ const s=W?G.pushes<=MODE.s3?3:G.pushes<=MODE.s2?2:1:0,before=total(),had=data.stars[MODE.n]||0;
+ if(W)data.stars[MODE.n]=max(s,had);if(!L)data.days[MODE.key]=1;record();save();coach();dirty=true;
+ if(W){snd('win',.9);buzz([30,40,60]);big={text:'DONE!',color:'#5ffcdc',at:t,time:1.1};fx.push({at:t+.05,matches:[],cells:tiles.map(i=>({q:i.q,color:look(i.v)})).filter(z=>z.q>=0)});await tween(1)}
+ else{if(rec)snd('win',.9);else snd('landL',.9);const all=[...tiles].sort((a,b)=>a.y-b.y||a.x-b.x);await tween(.35);if(my!==turn)return;if(!rec)await tween(.6,u=>all.forEach((i,n)=>i.dead=n<u*all.length))}
+ if(my!==turn)return;
+ const e=$('#over'),need=MODE.goals.filter(g=>left(g)),T=total(),prize=Object.values(looks).find(l=>l.need>before&&l.need<=T);
+ e.querySelector('h2').textContent=W?'LEVEL '+MODE.n:L?full?'BOARD FULL':'SO CLOSE':rec?'NEW BEST!':'THAT IS TODAY';
+ $('#won').hidden=!W;$('#won').innerHTML=W?stars(s):'';e.querySelector('strong').textContent=L?'':G.score;e.querySelector('strong').hidden=L;
+ $('#why').textContent=W?`${G.pushes} pushes.`+(s<3?` ${MODE.s3} or fewer gives 3 stars.`:' That is all 3 stars.'):L?'Still to do: '+need.map(g=>g.t==='pop'?`${left(g)} ${NAMES[g.v]}`:g.t==='score'?left(g)+' points':g.t==='chain'?'a chain of '+g.n:'an empty board').join(', ')+'. Same start every try, so now you know it.':full?'The board filled up before the pushes ran out.':'60 pushes used. A new board comes tomorrow.';
+ $('#sum').textContent=prize?'New look: '+prize.name+'. It is under Looks.':'';$('#again').firstChild.textContent=W?MODE.n<Levels.count?'NEXT LEVEL':'ALL LEVELS':'TRY AGAIN';e.hidden=false
+}
+
+home('home');const splash=$('#splash'),leave=()=>{if(splash.classList.contains('out'))return;splash.classList.add('out');setTimeout(()=>splash.remove(),300)};
 splash.addEventListener('pointerdown',leave);addEventListener('keydown',leave,{once:true});setTimeout(leave,1400);
 new ResizeObserver(size).observe(stage);document.fonts?.ready.then(()=>dirty=true);requestAnimationFrame(frame);
 window.__roly={get G(){return G},get N(){return N},get tiles(){return tiles},get busy(){return busy||!!roller},get sliding(){return busy},get roller(){return roller},get held(){return held},data,P,at,set(b,x={}){stop();rings=big=gate=tell=null;Object.assign(G,{b,over:false,coming:null,first:false},x);shown=G.score;sit();dirty=true;panel()}}

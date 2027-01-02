@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='7' fill='%233a96ff'/%3E%3Cpath d='M16 5L27 16 16 27 5 16Z' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game/shell.css?v=2">
+<link rel="stylesheet" href="game/shell.css?v=3">
 </head>
 <body>
 <!-- The AYN shell: opening screen, home, how to play and settings, in the game's own look. -->
@@ -27,11 +27,19 @@
 </div></div>
 <div id="home" data-view="home"><div class="ayn-screen">
  <div class="ayn-top">
-  <span></span>
-  <button id="shellGear" class="ayn-btn icon on-home" type="button" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 2h4.4l.6 2.5 1.5.9 2.5-.8 2.2 3.8-1.9 1.8v3.6l1.9 1.8-2.2 3.8-2.5-.8-1.5.9-.6 2.5H9.8l-.6-2.5-1.5-.9-2.5.8L3 15.6l1.9-1.8v-3.6L3 8.4l2.2-3.8 2.5.8 1.5-.9Z"/><circle cx="12" cy="12" r="3.35"/></svg></button>
+  <div id="stars" class="on-home" aria-label="Stars"></div><button id="up" class="ayn-btn icon on-levels on-daily on-endless on-looks" type="button" aria-label="Home"><svg viewBox="0 0 24 24" stroke-width="4" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2 id="viewName" class="ayn-heading on-levels on-daily on-endless on-looks"></h2>
+  <button id="shellGear" class="ayn-btn icon on-home on-levels on-daily on-endless on-looks" type="button" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 2h4.4l.6 2.5 1.5.9 2.5-.8 2.2 3.8-1.9 1.8v3.6l1.9 1.8-2.2 3.8-2.5-.8-1.5.9-.6 2.5H9.8l-.6-2.5-1.5-.9-2.5.8L3 15.6l1.9-1.8v-3.6L3 8.4l2.2-3.8 2.5.8 1.5-.9Z"/><circle cx="12" cy="12" r="3.35"/></svg></button>
  </div>
  <h1 class="ayn-title on-home" aria-label="Holy Roly">H<b>O</b>L<i>Y</i><br>R<b>O</b>L<i>Y</i></h1>
- <div id="sizes" class="on-home" role="group" aria-label="Board size"></div>
+ <div id="hero" class="on-home"><canvas aria-hidden="true"></canvas></div>
+ <div id="map" class="on-levels"></div>
+ <div id="day" class="on-daily"><div id="week"></div><p id="dayNote"></p><strong id="dayBest"></strong></div>
+ <p id="endNote" class="on-endless">No goal and no end in sight. Last as long as you can.</p>
+ <div id="looks" class="on-looks"><div id="lookShow"><canvas aria-hidden="true"></canvas></div><div id="lookList"></div><p id="lookNote"></p></div>
+ <div class="ayn-dock on-home"><button id="next" class="ayn-btn go" type="button"></button>
+  <div class="tabs"><button class="ayn-btn" data-go="levels" type="button"></button><button class="ayn-btn" data-go="daily" type="button"></button><button class="ayn-btn" data-go="endless" type="button"></button><button class="ayn-btn" data-go="looks" type="button"></button></div></div>
+ <div class="ayn-dock on-daily"><button id="dayPlay" class="ayn-btn go" type="button"></button></div>
+ <div id="sizes" class="on-endless" role="group" aria-label="Board size"></div>
  <h2 class="ayn-heading on-help">HOW TO PLAY</h2>
  <ul id="homeNotes" class="on-help">
   <li><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(41 23)"><rect width="18" height="18" rx="4" fill="#269aff" stroke="#d7f9ff" stroke-width="2"/><path d="M9 4l5 5-5 5-5-5z" fill="#fff"/></g><path d="M5 32h26M23 24l8 8-8 8" fill="none" stroke="#ffda52" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><strong>Swipe</strong>Every tile slides to the end that way.</div></li>
@@ -41,7 +49,7 @@
   <li><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(3 3)"><rect width="18" height="18" rx="4" fill="#269aff" stroke="#d7f9ff" stroke-width="2"/><path d="M9 4l5 5-5 5-5-5z" fill="#fff"/></g><g transform="translate(3 23)"><rect width="18" height="18" rx="4" fill="#ff5b59" stroke="#ffe1cf" stroke-width="2"/><path d="M9 4l5 9H4z" fill="#fff"/></g><g transform="translate(3 43)"><rect width="18" height="18" rx="4" fill="#269aff" stroke="#d7f9ff" stroke-width="2"/><path d="M9 4l5 5-5 5-5-5z" fill="#fff"/></g><g transform="translate(23 3)"><rect width="18" height="18" rx="4" fill="#ff5b59" stroke="#ffe1cf" stroke-width="2"/><path d="M9 4l5 9H4z" fill="#fff"/></g><g transform="translate(23 23)"><rect width="18" height="18" rx="4" fill="#269aff" stroke="#d7f9ff" stroke-width="2"/><path d="M9 4l5 5-5 5-5-5z" fill="#fff"/></g><g transform="translate(23 43)"><rect width="18" height="18" rx="4" fill="#ff5b59" stroke="#ffe1cf" stroke-width="2"/><path d="M9 4l5 9H4z" fill="#fff"/></g><g transform="translate(43 3)"><rect width="18" height="18" rx="4" fill="#269aff" stroke="#d7f9ff" stroke-width="2"/><path d="M9 4l5 5-5 5-5-5z" fill="#fff"/></g><g transform="translate(43 23)"><rect width="18" height="18" rx="4" fill="#ff5b59" stroke="#ffe1cf" stroke-width="2"/><path d="M9 4l5 9H4z" fill="#fff"/></g><g transform="translate(43 43)"><rect width="18" height="18" rx="4" fill="#269aff" stroke="#d7f9ff" stroke-width="2"/><path d="M9 4l5 5-5 5-5-5z" fill="#fff"/></g></svg><div><strong>How a run ends</strong>The board is full and no push moves a tile. New colors join as you go. An empty board pays a prize.</div></li>
  </ul>
  <div class="ayn-dock">
-  <button id="homePlay" class="ayn-btn go on-home" type="button"><span>PLAY</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  <button id="homePlay" class="ayn-btn go on-endless" type="button"><span>PLAY</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   <button id="helpDone" class="ayn-btn go on-help" type="button"><span>GOT IT</span></button>
  </div>
 </div></div>
@@ -49,17 +57,17 @@
 <main id="play" hidden><div class="ayn-screen">
  <div class="ayn-top">
   <button id="back" class="ayn-btn icon" type="button" aria-label="Home"><svg viewBox="0 0 24 24" stroke-width="4" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-  <div id="sc" aria-label="Score">0</div>
+  <div id="sc" aria-label="Score">0</div><div id="goal" hidden></div>
   <button id="gear" class="ayn-btn icon" type="button" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 2h4.4l.6 2.5 1.5.9 2.5-.8 2.2 3.8-1.9 1.8v3.6l1.9 1.8-2.2 3.8-2.5-.8-1.5.9-.6 2.5H9.8l-.6-2.5-1.5-.9-2.5.8L3 15.6l1.9-1.8v-3.6L3 8.4l2.2-3.8 2.5.8 1.5-.9Z"/><circle cx="12" cy="12" r="3.35"/></svg></button>
  </div>
- <div id="chips"><div>Best <b id="best">0</b></div><div id="room"><b>0</b> free</div></div>
+ <div id="chips"><div id="pushes" hidden><b>0</b> <span>pushes left</span></div><div id="bestChip">Best <b id="best">0</b></div><div id="room"><b>0</b> free</div></div>
  <div id="stage"><canvas id="game" aria-label="The board. Swipe or use the arrow keys to push every tile."></canvas></div>
  <div id="flip"><i></i><span></span><b></b></div>
  <p id="coach" aria-live="polite"></p>
  <section id="over" aria-live="polite" hidden>
-  <h2 class="ayn-heading"></h2><p id="why"></p><strong></strong><p id="sum"></p>
+  <h2 class="ayn-heading"></h2><div id="won" hidden></div><p id="why"></p><strong></strong><p id="sum"></p>
   <button id="again" class="ayn-btn go" type="button"><span>PLAY AGAIN</span></button>
-  <div class="two"><button id="overHome" class="ayn-btn" type="button"><span>BOARDS</span></button><button id="overShare" class="ayn-btn" type="button"><span>SHARE</span></button></div>
+  <div class="two"><button id="overHome" class="ayn-btn" type="button"><span id="overBack">BOARDS</span></button><button id="overShare" class="ayn-btn" type="button"><span>SHARE</span></button></div>
  </section>
 </div></main>
 
@@ -78,6 +86,6 @@
  <button id="setShare" type="button">SHARE</button>
  <button id="done" type="button">DONE</button>
 </dialog>
-<script src="game/rules.js?v=2"></script><script src="game/art.js?v=2"></script><script src="game/share.js?v=2"></script><script src="game/play.js?v=4"></script>
+<script src="game/rules.js?v=3"></script><script src="game/art.js?v=3"></script><script src="game/share.js?v=3"></script><script src="game/levels.js?v=1"></script><script src="game/play.js?v=5"></script>
 </body>
 </html>
