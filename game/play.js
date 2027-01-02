@@ -295,7 +295,9 @@ function cell(x,y){const b=canvas.getBoundingClientRect();let best=-1,far=.62*K;
 function tap(x,y,on){
  if(busy||G.over)return;if(on?.closest('#flip')){if(G.flips&&held<0)say('Tap a tile, then swipe.');return}
  const q=cell(x,y);if(held>=0){for(let d=0;d<4;d++)if(q>=0&&R.target(G.b,N,held,d)===q)return hop(held,d);if(q===held||q<0||G.b[q]<1)return lift(-1)}
- if(q<0||G.b[q]<1)return;if(!G.flips){const n=R.load(G.earned)-G.load;say('No flip yet. '+n+(n===1?' more push loads one.':' more pushes load one.'));buzz(5);return}lift(q)
+ if(q<0||G.b[q]<1)return;if(!G.flips){const n=R.load(G.earned)-G.load;say('No flip yet. '+n+(n===1?' more push loads one.':' more pushes load one.'));buzz(5);return}
+ // A tile with nothing to land on is not lifted: it would hold every swipe for a flip that cannot be made.
+ if(![0,1,2,3].some(d=>R.target(G.b,N,q,d)>=0)){if(held>=0)lift(-1);buzz(5);return}lift(q)
 }
 $('#play').addEventListener('pointerdown',e=>{openSound();if(hand||e.target.closest('button')||!$('#over').hidden)return;hand={id:e.pointerId,x:e.clientX,y:e.clientY,on:e.target,done:false};dirty=true});
 addEventListener('pointermove',e=>{if(!hand||hand.done||e.pointerId!==hand.id)return;const x=e.clientX-hand.x,y=e.clientY-hand.y;if(hypot(x,y)<22)return;hand.done=true;swipe(abs(x)>abs(y)?(x>0?0:2):(y>0?1:3))});

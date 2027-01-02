@@ -15,6 +15,9 @@ await p.goto('http://localhost:'+sv.address().port);await p.waitForTimeout(1900)
 await p.waitForTimeout(1900);await shot('start');
 // The first push always pops, whichever way, and the lessons show.
 if(!await S(()=>__roly.G.first&&[0,1,2,3].every(d=>Rules.push(__roly.G.b,__roly.N,d).links)))bad.push('first board does not pop');
+// A tap on a ringed tile, which has nothing to land on, changes nothing: the push below still works.
+const red=await S(()=>[...__roly.G.b.keys()].find(q=>__roly.G.b[q]===1&&![0,1,2,3].some(d=>Rules.target(__roly.G.b,__roly.N,q,d)>=0))??-1),hint0=await S(()=>document.querySelector('#coach').textContent);
+if(red<0)bad.push('no targetless tile on the first board');else{await tapAt(red);await p.waitForTimeout(150);if(await S(()=>__roly.held!==-1||__roly.G.flips!==1||__roly.G.pushes!==0)||hint0!==await S(()=>document.querySelector('#coach').textContent))bad.push('targetless tap did something')}
 await drag(n0);await p.waitForTimeout(500);await shot('first1');await p.waitForTimeout(700);await shot('first2');if(await S(()=>__roly.G.score)<60)bad.push('first push paid nothing');
 await p.waitForFunction(()=>__roly.roller||!__roly.busy);await p.waitForTimeout(400);await shot('newtile');await idle();
 const cut=await S(()=>[...document.querySelectorAll('#play *')].filter(e=>e.offsetParent&&e.getBoundingClientRect().width&&(e.getBoundingClientRect().right>innerWidth+1||e.getBoundingClientRect().bottom>innerHeight+1)).map(e=>e.id||e.tagName).join());if(cut)bad.push('off screen: '+cut);
@@ -35,6 +38,14 @@ while(Date.now()-t0<30000&&!await S(()=>__roly.G.over)){n++;await S(()=>window.f
  await drag(go);if(n%5)await idle();if(n%5&&(wrong=await same())&&!await S(()=>__roly.busy)&&!await S(()=>__roly.G.over)){bad.push(wrong);break}}
 await S(()=>window.fast=0);await p.waitForTimeout(2300);const e=await S(()=>({over:__roly.G.over,shown:!document.querySelector('#over').hidden,pushes:__roly.G.pushes,score:__roly.G.score,chain:__roly.G.chain,flips:__roly.G.earned,saved:__roly.data.bests[__roly.N]||0}));if(e.shown)await shot('over');else console.log(N,'did not reach the ending');
 if(e.over){if(!e.shown||e.saved<e.score)bad.push('ending not shown or best not saved');await p.tap('#again');if(await S(()=>__roly.G.pushes||!document.querySelector('#over').hidden))bad.push('again broken')}
+// Flip selection: lift, cancel by a second tap, release by a tap on a tile with no target, then a push, then a real flip.
+{const mk=o=>{const a=Array(N*N).fill(0);for(const k in o)a[k]=o[k];return a},lone=2*N+3,st=()=>S(()=>({h:__roly.held,f:__roly.G.flips,p:__roly.G.pushes,s:__roly.G.score}));
+const set=()=>p.evaluate(b=>__roly.set(b,{d:-1,old:0,score:0,pushes:0,flips:1,load:0}),mk({0:1,2:2,[lone]:3}));
+await set();await tapAt(0);let a=await st();if(a.h!==0)bad.push('valid tile not lifted');await tapAt(0);a=await st();if(a.h!==-1||a.f!==1)bad.push('second tap did not cancel');
+await tapAt(0);await tapAt(lone);a=await st();if(a.h!==-1||a.f!==1)bad.push('targetless tap kept a tile held');await drag(1);a=await st();if(a.p!==1||a.f!==1)bad.push('push blocked after targetless tap');await idle();
+await set();await tapAt(0);await drag(0);await idle();a=await st();if(a.f!==0||a.s<20||a.p!==0)bad.push('valid flip broken '+JSON.stringify(a));
+// The same tap while the new tile rolls in, and the swipe after it still catches.
+let ok=0;for(let k=0;k<8&&!ok;k++){await p.evaluate(b=>__roly.set(b,{d:-1,score:0,pushes:0,flips:1,load:0}),mk({0:1,2:2,[N+3]:3,[2*N+3]:-1}));await drag(1);await p.waitForFunction(()=>__roly.roller);const q=await S(()=>[...__roly.G.b.keys()].find(q=>__roly.G.b[q]>0&&![0,1,2,3].some(d=>Rules.target(__roly.G.b,__roly.N,q,d)>=0))??-1);if(q<0)continue;await tapAt(q);if(!await S(()=>!!__roly.roller))continue;a=await st();if(a.h!==-1)bad.push('lifted while rolling');await drag(3);const b=await st();if(b.p!==2)bad.push('catch blocked after targetless tap');ok=1;await idle()}if(!ok)bad.push('rolling tap not exercised')}
 // A chain, a cleared board, the settings, and coming back to a run.
 const sq=N*N,mk=o=>{const a=Array(sq).fill(0);for(const k in o)a[k]=o[k];return a};
 await p.evaluate(b=>__roly.set(b,{d:-1,old:0,score:0}),mk({0:2,1:1,[N]:1,[N+1]:2,[2*N]:1,[2*N+1]:2,[2*N+2]:0}));await drag(2);await p.waitForTimeout(420);await shot('pop');await idle();
